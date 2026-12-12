@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "high-quality-skills",
+  "description": "Skills that make coding agents, free models included, plan and write code like a senior engineer.",
+  "owner": {
+    "name": "webtools-dotcom",
+    "url": "https://github.com/webtools-dotcom"
+  },
+  "plugins": [
+    {
+      "name": "deepcraft",
+      "description": "Think, plan, structure code and design screens like a senior engineer.",
+      "source": "./",
+      "category": "productivity"
+    }
+  ]
+}

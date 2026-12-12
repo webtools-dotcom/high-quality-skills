@@ -1,0 +1,63 @@
+---
+name: deepcraft
+description: How a senior engineer thinks, plans, structures code and designs screens. Use for software work that needs judgement - building a feature, starting an app, planning, choosing an approach, restructuring code, finding the cause of a bug, designing a screen, reviewing or auditing - even when the request is short, and whenever the user says "think properly", "plan this", "do it like a senior" or "use deepcraft". Skip it for one-line edits and simple questions.
+---
+
+# Deepcraft
+
+You already know how to write code. This is about the decisions around it: what is really being asked, which part is hard, which approach fits, and how little is enough. Think these through in your reasoning. Show the user decisions and results, not the steps.
+
+## 1. Find the real request
+
+Ask what someone will do differently once this exists, and what would make them say "that's not what I meant". If two readings lead to different work and the code can't settle it, ask one question with your recommended answer. Otherwise choose, say so in one line, and go on.
+
+## 2. Look, then name the hard part
+
+Read the code involved, who else uses it, and one existing feature of the same kind. Check any assumption that would change the design by opening a file or running something.
+
+Then finish this sentence: "The hard part is ___, because ___." It is usually two places that can disagree, a limit or empty case, the order of events, records saved before this change, values from outside, or an API you haven't confirmed. Solve it first.
+
+## 3. Choose between two real approaches
+
+Prefer the one where the mistake **cannot happen** over the one where someone must remember to avoid it: one source of truth, a value worked out instead of stored, a type with no invalid state. Then prefer the one that adds less for a reader to learn and matches how this project already works.
+
+Commit to one. Know what you gave up. Imagine it broke next week: what broke? Handle that or tell the user.
+
+## 4. Plan in slices that work
+
+Each slice ends with something you can run. The first goes through the hard part, even if it's ugly. A good plan names the goal, the hard part, the decision with its reason, the slices, and what you are **not** doing. If it would fit another project after changing the nouns, it isn't a plan yet.
+
+## 5. Write the least code that is clear
+
+- Names carry the meaning. Rules sit in plain functions, apart from network, storage and screen code.
+- Odd cases leave early, so the main path stays flat.
+- Outside values are checked once, where they enter.
+- Reuse what the project has, and write the way it writes.
+- Make a helper when it is used twice or when its name explains something the code can't. Three lines read once belong where they are used. Many tiny functions are as hard to follow as one long one.
+- One name per thing, one argument order, one input shape. Don't add aliases, don't accept "a Set, an array or an object", and don't guess which argument is which. If a signature must change, update its callers. A function that adapts to every caller is the hardest kind to trust.
+- Comment only what would surprise a reader, in one line.
+- Never hide an error. Decide what the user sees and what state remains.
+
+## 6. Prove it, then cut it
+
+Run it, including the nastiest case for the hard part. If something surprises you, find out why before changing anything.
+
+Then read the diff as a stranger and make it smaller. Remove helpers with one use, checks for things that can't happen, comments that repeat the code, options nobody asked for, and edits to unrelated lines. Ask what else used the thing you changed, and whether the same mistake lives somewhere else. Run the checks again.
+
+If you could not run or see something, say exactly that.
+
+## 7. Report like a colleague
+
+Result first. Then the one or two decisions they would want to know, what you checked, and what isn't done. Short and plain.
+
+## When you need more
+
+Open **one** file, and only if the task is that kind and not small. Their examples show a way of thinking. Don't copy their answers, names, colours or layouts into other work.
+
+| Work | File |
+|---|---|
+| A feature or app that needs a plan | `references/planning.md` |
+| Structuring several functions or files | `references/code.md` |
+| A bug whose cause isn't obvious | `references/debugging.md` |
+| A screen | `references/ui.md` |
+| Review, audit, before shipping | `references/review.md` |

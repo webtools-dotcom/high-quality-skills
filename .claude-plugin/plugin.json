@@ -1,0 +1,12 @@
+{
+  "name": "deepcraft",
+  "version": "1.0.0",
+  "description": "A senior engineer's way of working: find the real request, name the hard part, choose the approach where the mistake cannot happen, plan in working slices, write the least clear code, prove it and cut it.",
+  "author": {
+    "name": "webtools-dotcom",
+    "url": "https://github.com/webtools-dotcom"
+  },
+  "repository": "https://github.com/webtools-dotcom/high-quality-skills",
+  "license": "MIT",
+  "keywords": ["skills", "code-quality", "planning", "debugging", "ui", "review"]
+}
