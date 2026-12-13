@@ -1,6 +1,6 @@
 # Screens: design with a reason
 
-Generated screens look generic because every choice was the default, and every model has the same defaults. A good screen looks like it was made for one job. Work in this order: decide, find the screen's idea of its own, write the design down as values, build with sample data, then check with a tool and with a screenshot.
+Generated screens look generic because every choice was the default, and every model has the same defaults. Work in this order: decide, find the screen's idea of its own, write the design down as values, build with sample data, check with the tool and a screenshot.
 
 ## 1. Decide before you draw
 
@@ -44,11 +44,11 @@ This is where a screen stops being generic. List five real things from the subje
 - A bus pass app: the pass as a card that looks like the real pass.
 - A credit book for a shop: the ruled ledger page with a red margin (see `build.md`).
 
-These are examples of the method. Don't reuse them; find the one in your subject. If the result would fit another app after changing the words, you haven't found it yet. One idea done well beats five decorations, and it must still be fast to use: the idea serves the question, never the other way round.
+Don't reuse these; find the one in your subject. If the result would fit another app after changing the words, you haven't found it yet. The idea serves the question, never the other way round.
 
 ## 2. Write the design down as values
 
-Before any component, put the design at the top of the stylesheet as CSS variables (or in the theme file the project already has), and use only these afterwards. A colour or size that isn't a variable is a mistake you can search for.
+Before any component, put the design at the top of the stylesheet as CSS variables (or in the project's theme file) and use only these.
 
 ```css
 :root {
@@ -107,26 +107,19 @@ These are the marks of a generated screen. If one appears, replace it with somet
 
 ## 5. Open on believable sample data
 
-A first-time user should see the idea working in one second. On first open, load sample data that looks like a real month of this person's life: local names and places, amounts in the local currency, a mix of states (paid, late, ahead, one with a very long name). Put a strip at the top: "Sample data · Clear". Clearing leaves an empty state that says what to do first. Sample data lives in one place in the code, apart from the logic. Never open on an empty form or a grid of zeros.
+A first-time user should see the idea working in one second. On first open, load a believable month of this person's life: local names, local currency, a mix of states (paid, late, ahead, a very long name), with a "Sample data · Clear" strip. Clearing leaves an empty state that says what to do first. Sample data lives in one place, apart from the logic (how to seed and clear it safely: `flaws.md`). Never open on an empty form or a grid of zeros.
 
 ## 6. Details a careful person adds
 
 - Numbers as people read them: `n.toLocaleString("en-IN")` gives ₹1,25,000 in India; use the person's locale.
 - Dates as people say them: "Today", "Fri 12 Dec", "3 days late".
-- Inputs: `inputmode="numeric"` for amounts, today as the default date, the last choice remembered.
-- Undo for 5 seconds instead of "Are you sure?". No `alert()`.
-- After an action, show the result in place: the row turns paid, the count changes.
+- `inputmode="numeric"` for amounts, today as the default date, the last choice remembered.
+- Undo for 5 seconds instead of "Are you sure?" or `alert()`; after an action, show the result in place.
 - Share where people share: `navigator.share`, or a WhatsApp link `https://wa.me/?text=` with the message already written.
 
 ## 7. Check it with a tool, then with your eyes
 
-If a message starting "deepcraft check found" appears after you save a file, a hook already ran the checker: fix what it lists. Otherwise, if you can run commands, run it yourself on the files you made (the path is this skill's folder):
-
-```
-node <skill folder>/scripts/ui-check.mjs index.html
-```
-
-It runs Impeccable's free rule-based detector through `npx` and adds a scan for emoji used as icons. If Chrome or Edge is installed it also opens the page, clicks every button and reports any error, so you learn that a screen is dead before the user does. It finds gradients, AI colours, side stripes, low contrast and more, with line numbers, without any AI model. Fix every finding, run it again, and stop after two rounds. Report what it found and what is left. If it can't run, say so, and search your own code for the marks in section 3 (`gradient`, `uppercase`, emoji, hex codes outside `:root`).
+A message starting "deepcraft check found" after you save means a hook ran the checker: fix what it lists. Otherwise run it yourself: `node <skill folder>/scripts/ui-check.mjs index.html app.js`. It finds the marks in section 3, low contrast and dead buttons, with line numbers. Fix, run it again once, and report what is left. If it can't run, say so and search your code for `gradient`, `uppercase`, emoji and hex codes outside `:root`.
 
 Then look. If you have a browser or screenshot tool, take a screenshot with the sample data at 375 px and at laptop width (and in dark mode if it exists), and answer in writing:
 

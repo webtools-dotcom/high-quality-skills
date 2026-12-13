@@ -1,6 +1,6 @@
 # Building a whole app: one worked example, start to finish
 
-This is how a strong engineer builds a prototype someone will really use. Read it before any whole app. The subject here is one example; copy the order of thinking, not the shop, the colours or the layout.
+How a strong engineer builds a prototype someone will really use. Copy the order of thinking, not the shop, the colours or the layout.
 
 **Request:** "I run a kirana shop in Indore. Customers buy on credit (udhaar) and pay back later, some in parts. Build me a simple app on my phone to replace my credit notebook. Plain HTML, CSS and JS, data in localStorage."
 
@@ -37,9 +37,7 @@ function balanceOf(entries, customerId) {
 
 List what the real world of this subject has: the cloth-bound notebook with ruled pages, the red margin line, figures written in two columns, the owner's habit of drawing a line under a cleared account, the WhatsApp message "bhaiya, ₹1,240 baaki hai".
 
-Pick the one whose **shape fits the data**: the notebook page. A customer's page looks like a ledger page: date, item, a "gave" column and a "got" column, and a running balance, on faint ruled lines with a thin red margin. When the balance reaches zero, a line is drawn across, as the owner would. Everything else in the app stays plain. One idea, carried out well, beats five decorations.
-
-The other real thing that fits is the reminder message, so "Remind" opens WhatsApp with the text already written in the owner's words, including the amount and since when.
+Pick the one whose **shape fits the data**: the notebook page. A customer's page looks like a ledger page: date, item, "gave" and "got" columns and a running balance, on faint ruled lines with a red margin; a cleared account gets a line drawn across. Everything else stays plain. "Remind" opens WhatsApp with the message already written, amount and since when included.
 
 ## 4. Layout from the question
 
@@ -47,23 +45,13 @@ The other real thing that fits is the reminder message, so "Remind" opens WhatsA
 - Recording is the most frequent action, so it is a **fixed button at the bottom**, in thumb reach. It opens a short sheet: customer (search as you type, recent ones first), amount (`inputmode="numeric"`), two big buttons, **Gave on credit** and **Got paid**. Date defaults to today.
 - The customer page is the ledger page from step 3.
 
-## 5. Design values first
+## 5. Design values, sample data, details
 
-The accent comes from the notebook: the red of the margin line, used only for the margin, the total owed and the main button. Paper-white background, ink-dark text, one system font with clear sizes. All of it goes into CSS variables before any component (see `ui.md`).
+- The accent is the red of the margin line, used only for the margin, the total owed and the main button; paper-white background, ink-dark text. All of it in CSS variables first (see `ui.md`).
+- First open shows a shop a month in: 12 customers with local names (Sharma ji, Rukhsana Bi, Patel Medical), ₹40 to ₹3,200, one paid ahead, one owing for 45 days, one very long name, and a "Sample data · Clear" strip (rules in `ui.md` and `flaws.md`).
+- `₹1,25,000` (`toLocaleString("en-IN")`), "Yesterday", "19 days"; "Saved · Undo" instead of `alert()`; every entry editable and deletable, because typos happen at a busy counter.
 
-## 6. Open on believable sample data
-
-On first open, show a shop that has been running for a month: 12 customers with local names (Sharma ji, Rukhsana Bi, Patel Medical), amounts from ₹40 to ₹3,200, one who paid more than owed, one owing for 45 days, one very long name. A strip at the top says "Sample data · Clear" and clearing it leaves a helpful empty state: "No customers yet. Tap Add entry when someone takes goods on credit." Never open on an empty form: the owner should see the idea working in the first second.
-
-## 7. Details a careful person adds
-
-- Amounts as people read them: `₹1,25,000` (`n.toLocaleString("en-IN")`), never `125000.00`.
-- Dates as people say them: "Today", "Yesterday", "Fri 12 Dec", "19 days".
-- After saving, the sheet closes, the row updates in place and a small bar says "Saved · Undo" for five seconds. No `alert()`, no "Are you sure?" for things that can be undone.
-- Any entry can be edited or deleted from the ledger page, because typos happen at a busy counter.
-- Names are always put into the page with `textContent`, never `innerHTML`.
-
-## 8. Build in working slices
+## 6. Build in working slices
 
 1. Entries, `balanceOf` and "since when" as plain functions in their own file (`ledger.js`), with a few `node --test` cases: credit 500, credit 300, pay 600 means balance 200, owed since the date of the 300; and one case that crosses a month end. Money and date rules are where wrong numbers hide, and a test finds them in a second.
 2. The record sheet and the home list, saving to localStorage with a version number in the stored object.
@@ -71,19 +59,9 @@ On first open, show a shop that has been running for a month: 12 customers with 
 4. Sample data, WhatsApp reminder, empty and error states.
 5. Look at it, at 375 px and laptop width, and fix what looks off.
 
-## 9. Check, then report
+## 7. Check, then report
 
-Run the skill's checker on every page and script (`node <skill folder>/scripts/ui-check.mjs index.html app.js`) and fix every error it lists, then run `flaws.md`. Work one balance through by hand and compare it with the screen. Then report like this:
+Run the skill's checker once on every page and script (not after each edit; a hook may already do that) and fix what it lists, then go through `flaws.md`. Work one balance through by hand and compare it with the screen. Report like this:
 
 > Built the credit book: home shows ₹18,450 out on credit and who to remind first; recording takes two taps and a number. Balances are always worked out from the entries, so editing or deleting a wrong entry can't leave a wrong total. Customer pages look like the notebook, and Remind writes the WhatsApp message for you. Checked: a hand-worked balance, partial and over-payment, a 45-day-old credit, 375 px width. Not done: backup to a file, more than one shop.
 
-## The pattern, for any app
-
-1. Picture the person and their moment; find the one question.
-2. Name the hard part; store what happened and compute the rest.
-3. Write down the rules the request implies.
-4. Pick one idea from the subject's real world whose shape fits the data.
-5. Choose layout from the question, design values first.
-6. Open on believable sample data.
-7. Add the careful details.
-8. Build in slices, check with a tool and by hand, report plainly.

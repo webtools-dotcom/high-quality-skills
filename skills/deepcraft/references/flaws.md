@@ -1,6 +1,6 @@
 # Flaw hunt: the bugs a careful reviewer finds later
 
-Code that "works" in a first test usually still has these. Each comes with a way to catch it. Go through every one that applies to what you built, **try it on your own code**, fix what fails, and only then call it done. A clean read is not a check: run it, or trace one real value through by hand.
+Code that "works" in a first test usually still has these. **Try each one that applies on your own code**, fix what fails, then call it done. A clean read is not a check: run it, or trace one real value through by hand.
 
 ## 1. Dates and time
 
@@ -27,8 +27,9 @@ Write each implied rule as one line, then put one real case of it through your c
 - If the request has "A or B", store one field with two values, not two yes/no fields that allow both or neither. Same for "X, Y or both".
 - Required fields are required in the form and checked in the code that saves. Phone numbers, amounts and dates are checked where they enter.
 - Deleting something removes or handles what points to it.
-- Saved data from an older version, a broken saved value, or another app's data under the same key doesn't crash the page. A `try` around `JSON.parse` is not enough: parsed data with the wrong shape (`null`, `[]`, `{}`) crashes later. Inside the `try`, take each field with a fallback (`customers: Array.isArray(d?.customers) ? d.customers : []`) and use a key named after the app (`tiffin.v1`). In tests of 18 generated apps, 13 crashed this way. And when saved data can't be read at all, don't replace it with sample data or an empty list and save over it: that deletes the person's records after one cut-off save. Leave it where it is (or copy it to another key first), show a message, and start from empty in memory. In tests, 13 of 20 generated apps lost data this way, one of them Opus's.
-- A page kept open past midnight moves to the new day. A phone in a kitchen or at a front desk stays open for days, so "today" worked out once when the page loads keeps showing yesterday's counts and records new entries on the wrong day. Work out today's date each time it is used, and render again on `visibilitychange`. In tests, 7 of 24 generated apps kept yesterday's date.
+- Saved data from an older version, a broken value, or another app's data under the same key doesn't crash the page. A `try` around `JSON.parse` is not enough: data with the wrong shape (`null`, `[]`, `{}`) crashes later. Take each field with a fallback (`customers: Array.isArray(d?.customers) ? d.customers : []`) under a key named after the app (`tiffin.v1`). 13 of 18 generated apps crashed this way.
+- Saved data that can't be read at all is never replaced with sample data or an empty list and saved over: one cut-off save would delete the person's records. Leave it (or copy it to another key first), show a message, start from empty in memory. 13 of 20 generated apps lost data this way.
+- A page kept open past midnight moves to the new day: a phone at a counter stays open for days. Work out today's date each time it is used and render again on `visibilitychange`, never once at load. 7 of 24 generated apps kept yesterday's date.
 - Sample data goes in once, on the very first open (keep a `seeded` flag), never "whenever the list is empty", or it comes back after Clear. Mark sample records (`sample: true`) so Clear removes only them and never what the person added, and hide the sample strip once real data exists. Sample records never count in real totals.
 
 ## 5. Everything the request asked for
@@ -41,7 +42,7 @@ Names and notes typed by a person must not be put into `innerHTML` or an `onclic
 
 ## 7. Every state, on a phone
 
-Empty (first open), one item, very many items, a very long name, and a failed save. Each one looks intentional at 375 px wide, with no sideways scroll and tap targets of at least 44 px.
+Empty, one item, very many, a very long name, a failed save: each looks intentional at 375 px (see `ui.md`, craft rules).
 
 ## 8. Leftovers
 
@@ -49,4 +50,4 @@ Variables that are computed and never used, functions nobody calls, a second cop
 
 ## 9. Claims
 
-Your report says only what you actually ran or looked at. "Tested ✓" for something you didn't run is the worst flaw on this list, because it stops anyone from checking.
+Your report says only what you actually ran or looked at. "Tested" for something you didn't run is the worst flaw here, because it stops anyone from checking.

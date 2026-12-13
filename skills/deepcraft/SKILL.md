@@ -7,11 +7,11 @@ description: How a senior engineer thinks, plans, structures code and designs sc
 
 You already know how to write code. This is about the decisions around it: what is really being asked, which part is hard, which approach fits, and how little is enough. Think these through in your reasoning. Show the user decisions and results, not the steps.
 
-**When you build an app, a feature or a screen, read `references/flaws.md` now, before writing code**, so you avoid its traps instead of finding them later. You will check your work against it again at the end. For a whole app or prototype, also read `references/build.md`: one app built start to finish, the way a strong engineer thinks it through.
+**Building an app, a feature or a screen? Read `references/flaws.md` now, before writing code**, and check your work against it again at the end. For a whole app, also read `references/build.md` (one app built start to finish).
 
 ## 1. Find the real request
 
-Picture the person using it: where they are, what is in their hands, what they do just before and after. Most good decisions come from this picture. Ask what they will do differently once this exists, and what would make them say "that's not what I meant". If two readings lead to different work and the code can't settle it, ask one question with your recommended answer. Otherwise choose, say so in one line, and go on.
+Picture the person using it: where they are, what is in their hands, what they do just before and after. Most good decisions come from this picture. If two readings lead to different work and the code can't settle it, ask one question with your recommended answer. Otherwise choose, say so in one line, and go on.
 
 ## 2. Look, then name the hard part
 
@@ -27,7 +27,7 @@ Commit to one. Know what you gave up. Imagine it broke next week: what broke? Ha
 
 ## 4. Plan in slices that work
 
-Each slice ends with something you can run. The first goes through the hard part, even if it's ugly. A good plan names the goal, the hard part, the decision with its reason, the slices, and what you are **not** doing. If it would fit another project after changing the nouns, it isn't a plan yet. When you were asked to build, the plan is for you: keep going and build it in the same turn. Stop at a plan only when the person asked for one.
+Each slice ends with something you can run. The first goes through the hard part, even if it's ugly. A plan names the goal, the hard part, the decision with its reason, the slices, and what you are **not** doing; if it would fit another project after changing the nouns, it isn't a plan yet. Asked to build? Keep going and build it in the same turn. Stop at a plan only when asked for one.
 
 ## 5. Write the least code that is clear
 
@@ -35,32 +35,28 @@ Each slice ends with something you can run. The first goes through the hard part
 - Odd cases leave early, so the main path stays flat.
 - Outside values are checked once, where they enter.
 - Reuse what the project has, and write the way it writes.
-- Make a helper when it is used twice or when its name explains something the code can't. Three lines read once belong where they are used. Many tiny functions are as hard to follow as one long one.
+- Make a helper when it is used twice or its name explains something the code can't. Many tiny functions are as hard to follow as one long one.
 - Store what happened (entries, payments, bookings) and compute totals, balances and statuses from it. A stored total goes wrong the first time something is edited.
-- One name per thing, one argument order, one input shape. Don't add aliases, don't accept "a Set, an array or an object", and don't guess which argument is which. If a signature must change, update its callers. A function that adapts to every caller is the hardest kind to trust.
+- One name per thing, one argument order, one input shape. No aliases, no "a Set, an array or an object". If a signature must change, update its callers.
 - Comment only what would surprise a reader, in one line.
 - Never hide an error. Decide what the user sees and what state remains.
-- **Give it one idea of its own**, the thing a careful person thinks of and a hurried one doesn't: the main view in the shape of something from the subject's real world, a smart default, undo instead of a warning, sharing where people already share. One, done well, and it must make the main task faster, not slower.
-- A screen looks like it belongs to its subject. For any screen, open `references/ui.md`: write the colours, sizes and spacing as CSS variables first, avoid its "never do these" list (purple gradients, rows of identical stat cards, emoji as icons, all-caps labels), and run its checker before you finish.
+- **Give it one idea of its own**: the main view in the shape of something from the subject's real world, a smart default, undo instead of a warning, sharing where people already share. One, done well, and it must make the main task faster.
+- For any screen, open `references/ui.md`: design values as CSS variables first, and none of its "never do these" (purple gradients, rows of identical stat cards, emoji as icons, all-caps labels).
 
 ## 6. Prove it, then cut it
 
 Run it, including the nastiest case for the hard part. If something surprises you, find out why before changing anything.
 
-Then read the diff as a stranger and make it smaller. Remove helpers with one use, checks for things that can't happen, comments that repeat the code, options nobody asked for, and edits to unrelated lines. Ask what else used the thing you changed, and whether the same mistake lives somewhere else. Run the checks again.
+Then read the diff as a stranger and make it smaller: remove one-use helpers, checks for things that can't happen, comments that repeat the code, options nobody asked for, edits to unrelated lines. Ask what else used what you changed, and whether the same mistake lives elsewhere.
 
-**Before you call a feature or app done, hunt for flaws.** Open `references/flaws.md` (always, on top of any other file) and try each item that applies on your own code. The ones that catch almost every first version:
+**Before you call a feature or app done, hunt for flaws.** Run the skill's checker once on your pages and scripts (`node <skill folder>/scripts/ui-check.mjs index.html app.js`): it opens the page, clicks every button, tries old and broken saved data and lists every error. If "deepcraft check found" messages appear after you save, a hook already runs it on every save: fix what they list instead of running it again yourself, and run it only once at the end. Then try each item of `references/flaws.md` that applies on your own code. The ones that catch almost every first version:
 
-- A page that breaks before anyone uses it: the code looks up an element ID the page doesn't have, or calls a function that was never written. In tests, 4 of 28 generated apps were dead on load or on a button. Run the skill's checker on your files (`node <skill folder>/scripts/ui-check.mjs index.html app.js`): it opens the page, clicks every button, reloads it with old saved data and lists every error.
-- A day worked out with `toISOString()` is the UTC day, not the user's.
-- A loop over a month that assumes 30 days, or bills from the 1st for someone who joined later.
-- Two yes/no fields for one either-or choice, so "both" or "neither" can be saved.
-- Something the person keeps that can be added but not edited or removed.
-- Typed names put into `innerHTML` or an inline `onclick`.
-- A price or count you never checked against one case worked out by hand.
-- A rule the request implies but nobody wrote down, such as a payment made in advance counting for later months. Work one such case through the code.
+- An element ID the page doesn't have, or a function that was never written (4 of 28 generated apps were dead on load or on a button).
+- `toISOString()` for a day (that is the UTC day), a month assumed to have 30 days, billing from the 1st for someone who joined later.
+- Two yes/no fields for one either-or choice; something that can be added but not edited or removed; typed names in `innerHTML` or an inline `onclick`.
+- A price, count or implied rule (a payment in advance covering later months) never worked through for one real case by hand.
 
-In your report, list the flaw checks you ran and what each one found. If you could not run or see something, say exactly that. Never write "tested" or a tick for what you didn't run.
+In your report, list the checks you ran and what each found. Never write "tested" or a tick for what you didn't run.
 
 ## 7. Report like a colleague
 
@@ -68,7 +64,7 @@ Result first. Then the one or two decisions they would want to know, what you ch
 
 ## When you need more
 
-Open **one** of these, and only if the task is that kind and not small, plus `references/flaws.md` before finishing any feature or app. Their examples show a way of thinking. Don't copy their answers, names, colours or layouts into other work.
+Open only the file for this kind of task, if it isn't small. Their examples show a way of thinking; don't copy their names, colours or layouts.
 
 | Work | File |
 |---|---|
