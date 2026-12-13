@@ -238,6 +238,21 @@ One Gemini Flash build per task in Antigravity, with the current skill and hook,
 
 **DeepSeek in OpenCode with the same checks.** One DeepSeek V4.1 Flash (free) build per task. In the first comparison DeepSeek's tiffin build broke on a button because 5 functions were never written. This time the hook reported, across the three builds, functions called but never written, sample data that came back after Clear, and saved data overwritten on the next open; DeepSeek fixed every one, and all three builds end with every check passing. Turf took 26 minutes and society 29. Tiffin hit the 30-minute limit while still working, but what it left passes every check. Not judged blind.
 
+**Blind judging of these builds.** Same judge and prompt, four builds per task, all builds' screenshots taken from an empty browser:
+
+| Task | Opus, no skill | DeepSeek + skill | Gemini + skill, new rule | Gemini + skill, before it |
+|---|---|---|---|---|
+| Tiffin | 6/6, 2nd | **8/7, 1st** | 6/6, 3rd | 5/4, 4th |
+| Society | 4/4, 4th | **8/7, 1st** | 6/5.5, 2nd | 6/3.5, 3rd |
+| Turf | **6.5/7, 1st** | 7/6, 2nd | 5/5, 3rd | 5/4, 4th |
+| Average | 5.5/5.7 | **7.7/6.7** | 5.7/5.5 | 5.3/3.8 |
+
+- DeepSeek, the free model, ranked first in two of three tasks and second in the third.
+- The Gemini builds made with the saved-data rule beat the ones made before it in every task (code 5.5 against 3.8). The judge called the older builds' overwrite of saved data "catastrophic data loss".
+- Opus scored lower here than in the previous round (5.5/5.7 against 7.0/7.0) for the same builds. Scores are relative to the other builds in the pool, and this judge counted saved data that gets overwritten against Opus as well. Compare ranks within a round, not scores across rounds.
+- What still costs points: money counted by the day the game is played (DeepSeek turf), a "today" date fixed when the page opens and stale after midnight (Gemini tiffin and turf), and a save that is refused silently while the app says "saved" (Gemini society).
+- One build per model per task and one judge run, so a single rank can swing. The judge cost about $2.70.
+
 **A mistake found in the judging itself:** the screenshot browser profiles were reused between rounds, and pages opened as files share one storage, so some first-screen screenshots showed data left by other builds. The judge noticed and said it scored from the code. This affected every build in every round at random, not one model; the script now starts each screenshot from an empty profile.
 
 ## Screens
