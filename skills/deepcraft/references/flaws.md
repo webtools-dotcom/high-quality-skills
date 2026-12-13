@@ -18,7 +18,9 @@ Code that "works" in a first test usually still has these. Each comes with a way
 
 ## 3. Rules the request implies
 
-Each sentence of the request carries rules nobody spelled out. "Flats can pay several months in advance" means a flat that paid three months ahead is **not** unpaid this month, and its balance can't go negative or vanish. "Customers can skip days" means a skip on a day already billed changes that bill. Write each implied rule as one line, then put one real case of it through your code by hand.
+Each sentence of the request carries rules nobody spelled out. "Flats can pay several months in advance" means a flat that paid three months ahead is **not** unpaid this month, and its balance can't go negative or vanish. "Customers can skip days" means a skip on a day already billed changes that bill. Money owed over time needs a start: store a start month for each member or customer (default: the month the app is first used), never a fixed date in the code, or everyone appears to owe for months they were never billed. "Paid for this month" means this month is covered by what they have paid in total, not that some payment is dated this month. Keep payments as entries and compute what each covers (see `code.md`, "Derive, don't store").
+
+Write each implied rule as one line, then put one real case of it through your code by hand.
 
 ## 4. Data that can't make sense
 

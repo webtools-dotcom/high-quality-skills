@@ -1,6 +1,6 @@
 # Screens: design with a reason
 
-Generated screens look generic because every choice was the default, and every model has the same defaults. A good screen looks like it was made for one job. Work in this order: decide, write the design down as values, build, then check with a tool.
+Generated screens look generic because every choice was the default, and every model has the same defaults. A good screen looks like it was made for one job. Work in this order: decide, find the screen's idea of its own, write the design down as values, build with sample data, then check with a tool and with a screenshot.
 
 ## 1. Decide before you draw
 
@@ -21,6 +21,30 @@ Answer these in your plan, one line each:
 **Senior thinking:** the mess manager opens it at 10 in the morning, on a phone, about to tell the cook how much rice to make. So the screen answers **how many people will eat lunch today?** "**214** for lunch" goes at the top, large, with the reason under it: "38 fewer than last Tuesday, 2nd years have an exam". The main button is "Send to kitchen". Kilos to cook ("Rice 26 kg, dal 11 kg") beat a chart. One chart stays: predicted against actual this week, because trust comes from seeing it was right before. The accent comes from what a mess has (yellow dal, steel plates) and is used only for the number and the button. Empty state: "Nobody has marked lunch yet. Usually they start by 9."
 
 A big number is right when it **is** the answer, like 214 here. A row of big numbers in cards as decoration is the generic look.
+
+### Layout comes from the question
+
+| The screen's question | Layout that fits |
+|---|---|
+| How much or how many, right now? | One answer, large, with its reason under it; the breakdown as a short list below |
+| Who or what needs action? | A list sorted by urgency, one action button on each row |
+| Where does each thing stand? (seats, rooms, slots, flats) | A map in the real arrangement: a grid of floors, a day as rows of hours, a calendar |
+| How did it change? | One chart, with the point that matters labelled in words |
+| Compare items | A list or table with aligned numbers, not cards |
+| Do one task | One short form, smart defaults, the main button in thumb reach |
+
+Most apps have one main question per screen. Pick its row, and let the rest of the screen serve it.
+
+### One idea of its own
+
+This is where a screen stops being generic. List five real things from the subject's world: objects, documents, places, habits, the words people use. Pick the one whose **shape fits the data**, and build the main view in that shape. Everything else stays plain.
+
+- A parking lot: the lot itself as a grid of bays, filled or empty.
+- A clinic queue: the big token number on the wall, "Now seeing 27".
+- A bus pass app: the pass as a card that looks like the real pass.
+- A credit book for a shop: the ruled ledger page with a red margin (see `build.md`).
+
+These are examples of the method. Don't reuse them; find the one in your subject. If the result would fit another app after changing the words, you haven't found it yet. One idea done well beats five decorations, and it must still be fast to use: the idea serves the question, never the other way round.
 
 ## 2. Write the design down as values
 
@@ -79,9 +103,22 @@ These are the marks of a generated screen. If one appears, replace it with somet
 - **Layout follows content:** a list beats cards when people compare. A table on a phone becomes rows, not a sideways scroll.
 - **Access:** real buttons, links and labels. Visible keyboard focus. Contrast as above.
 - **Every state:** loading that keeps the layout still, empty with a next step, an error that says what to do, one item, very many items, very long names.
-- **Feels finished:** open on real or clearly labelled sample data, never on an empty form. Fewer things, each done well.
+- **Feels finished:** fewer things, each done well.
 
-## 5. Check it with a tool, then with your eyes
+## 5. Open on believable sample data
+
+A first-time user should see the idea working in one second. On first open, load sample data that looks like a real month of this person's life: local names and places, amounts in the local currency, a mix of states (paid, late, ahead, one with a very long name). Put a strip at the top: "Sample data · Clear". Clearing leaves an empty state that says what to do first. Sample data lives in one place in the code, apart from the logic. Never open on an empty form or a grid of zeros.
+
+## 6. Details a careful person adds
+
+- Numbers as people read them: `n.toLocaleString("en-IN")` gives ₹1,25,000 in India; use the person's locale.
+- Dates as people say them: "Today", "Fri 12 Dec", "3 days late".
+- Inputs: `inputmode="numeric"` for amounts, today as the default date, the last choice remembered.
+- Undo for 5 seconds instead of "Are you sure?". No `alert()`.
+- After an action, show the result in place: the row turns paid, the count changes.
+- Share where people share: `navigator.share`, or a WhatsApp link `https://wa.me/?text=` with the message already written.
+
+## 7. Check it with a tool, then with your eyes
 
 If you can run commands and `npx` works, run the free checker on the files you made:
 
@@ -91,6 +128,13 @@ npx impeccable detect index.html
 
 It finds gradients, AI colours, side stripes, low contrast and more, with line numbers, without any AI model. Fix every finding, run it again, and stop after two rounds. Report what it found and what is left. If it can't run, say so, and search your own code for the marks in section 3 (`gradient`, `uppercase`, emoji, hex codes outside `:root`).
 
-Then look: open it with real content at 375 px and at laptop width, in light and dark if both exist. Look for boxes inside boxes, labels touching the field above, uneven gaps and cut-off text. Squint: the answer should still stand out. Use the keyboard once. If you can't open it, say the look has not been checked.
+Then look. If you have a browser or screenshot tool, take a screenshot with the sample data at 375 px and at laptop width (and in dark mode if it exists), and answer in writing:
+
+1. Where does the eye land first? It should be the answer to the screen's question.
+2. Would this screen fit a different app if you changed the words? If yes, the idea of its own is missing.
+3. Any mark from section 3?
+4. Boxes inside boxes, labels touching fields, uneven gaps, cut-off text, a big empty area?
+
+Fix what you find, take one more screenshot, and stop. If you can't see it, say the look has not been checked.
 
 Get one complete, working version first, then improve it once. Endless polishing of a half-finished page helps nobody.

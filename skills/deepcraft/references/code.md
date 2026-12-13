@@ -117,6 +117,29 @@ const allSelected = items.length > 0 && selected.length === items.length;
 
 Before adding state, ask: can I work this out from what I already have?
 
+The same goes for money and time. Don't store `balance`, `monthsPaid` or `isPaid`. Store what happened, and compute the rest:
+
+```js
+// Stored: member { id, name, startMonth: "2026-04" }, payment { id, memberId, amount, date }
+// Dues exist for each month from startMonth to this month. Payments pay the oldest month first;
+// what is left over covers future months.
+function monthStatus(member, payments, thisMonth, fee) {
+  const months = monthsBetween(member.startMonth, thisMonth); // ["2026-04", ..., "2026-12"]
+  let left = payments.filter((p) => p.memberId === member.id).reduce((s, p) => s + p.amount, 0);
+  const status = months.map((month) => {
+    const covered = left >= fee;
+    if (covered) left -= fee;
+    return { month, covered };
+  });
+  const unpaid = status.filter((m) => !m.covered).length;
+  // `left` is a part payment toward the oldest unpaid month, or, if all are paid, money for months ahead.
+  if (unpaid === 0) return { status, owed: 0, advance: left };
+  return { status, owed: unpaid * fee - left, advance: 0 };
+}
+```
+
+Worked by hand with a fee of 2,500 from October to December: 7,500 paid owes 0; 10,000 paid owes 0 with 2,500 ahead; 3,000 paid owes 4,500. Editing or deleting a payment is now always right, paying three months ahead marks the coming months as paid, and "since when" falls out of the first uncovered month. The start month is stored, never guessed: without it, the app bills from some arbitrary date and everyone appears to owe for years.
+
 ## 4. A component that says one thing
 
 Average: a 300-line `Dashboard` that fetches, filters, formats dates and draws three sections, with conditions nested four deep.
@@ -210,7 +233,41 @@ export function holdTable(heldTables: Set<number>, tableId: number) {
 
 If an existing signature has to change, change it and update the callers and tests. A second way to call the same thing is never cheaper than that.
 
-## 9. Last look before finishing
+## 9. A plain HTML app: one state, one render
+
+Without a framework, code turns into scattered `getElementById` calls that each change a bit of the page, until the page and the data disagree. Keep one shape:
+
+```js
+const state = load();                 // one object: { version: 1, customers: [], entries: [] }
+
+function update(change) {             // every user action goes through here
+  change(state);
+  save(state);
+  render();
+}
+
+function render() {                   // builds the visible screen from state, every time
+  const list = document.querySelector("#customers");
+  list.replaceChildren(...rowsFor(state).map(customerRow));
+}
+
+function customerRow(row) {
+  const li = document.createElement("li");
+  li.textContent = row.name;          // typed text never goes through innerHTML
+  return li;
+}
+
+document.addEventListener("click", (e) => {   // one listener; buttons carry data-action and data-id
+  const button = e.target.closest("[data-action]");
+  if (button?.dataset.action === "delete") update((s) => removeEntry(s, button.dataset.id));
+});
+```
+
+- `load()` survives broken or old saved data: `try { JSON.parse(...) } catch { return fresh() }`, and checks `version`.
+- Rules (`balanceOf`, `monthStatus`) are plain functions above, with no DOM, so they can be checked in Node.
+- Sample data is one constant, used only by `fresh()`.
+
+## 10. Last look before finishing
 
 - Is there a shorter version that is just as clear? Write that one.
 - Could a new person find the main rule in under a minute?

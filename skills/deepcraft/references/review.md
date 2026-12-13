@@ -17,6 +17,10 @@ For each flow, follow a value from where it enters to where it is stored or show
 7. **Failure:** what does the user see, and is the data still right?
 8. **Design:** two sources of truth, the same rule in two places, code nobody uses.
 
+## Reviewing a whole app or prototype
+
+Use it the way its person would, before reading the code. With realistic values, on a 375 px screen: add something, change it, delete it, come back tomorrow (change the date), pay early, pay late, pay part. Most flaws people find later are found this way in ten minutes: a missing edit, a total that doesn't match the rows, a "late" that isn't, a screen that breaks with a long name. Then list every noun and verb in the request and point to where each works. Then go through `flaws.md`. Then read the code with the list above.
+
 ## Confirm before reporting
 
 Every finding needs: the exact input or steps, what happens, what should happen, and the line. Trigger it by running it when you can. Then try to prove yourself wrong: is it already prevented by a caller, a type, the framework or the database?

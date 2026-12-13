@@ -14,11 +14,12 @@ Most AI code passes its tests and is still hard to live with: too long, split in
 6. **Prove it, then cut it:** run the nastiest case, then make the diff smaller.
 7. **Report like a colleague:** result, key decision, what was checked, what isn't done.
 
-It ships as one short `SKILL.md` plus six reference files. The agent reads `flaws.md` for every build and opens the others only when the task needs them:
+It ships as one short `SKILL.md` plus seven reference files. The agent reads `flaws.md` for every build and opens the others only when the task needs them:
 
 | File | Opened for |
 |---|---|
-| [`references/planning.md`](skills/deepcraft/references/planning.md) | a feature or app that needs a plan |
+| [`references/build.md`](skills/deepcraft/references/build.md) | a whole app or prototype, read first: one app built start to finish |
+| [`references/planning.md`](skills/deepcraft/references/planning.md) | a feature that needs a plan |
 | [`references/code.md`](skills/deepcraft/references/code.md) | structuring several functions or files |
 | [`references/debugging.md`](skills/deepcraft/references/debugging.md) | a bug whose cause isn't obvious |
 | [`references/ui.md`](skills/deepcraft/references/ui.md) | any screen: design values first, a ban list, and a free checker |

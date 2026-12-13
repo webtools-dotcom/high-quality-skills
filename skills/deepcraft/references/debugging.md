@@ -28,6 +28,7 @@ The report names a symptom. The cause is usually somewhere else. The fix is easy
 
 ## The method
 
+0. **Look at what changed last.** Most bugs arrive with the most recent change: read that diff first.
 1. **Reproduce it.** Find the smallest input that fails every time. If you can't, collect more facts before touching code.
 2. **Read the whole error.** The first error matters most. Later ones are often echoes. Note the exact value that was wrong.
 3. **Walk back from the wrong value** to the first place it is wrong. Print values at the halfway point and cut the search in half each time.
@@ -36,6 +37,7 @@ The report names a symptom. The cause is usually somewhere else. The fix is easy
 6. **Fix where all callers pass through,** not where it was noticed.
 7. **Search for twins,** by the name and by the shape of the mistake.
 8. **Keep one test** that failed before and passes now.
+9. **Think about data already saved.** A fixed rule doesn't fix the records the old code wrote. Say what happens to them, or offer a repair.
 
 ## When stuck
 

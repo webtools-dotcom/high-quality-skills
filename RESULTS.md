@@ -84,6 +84,39 @@ Earlier society scores: 4 and 4 without the skill, 4 and 5.5 with it.
 - **Not yet good design:** two builds still open on a grid of big-number cards, which the rules ban; one has a large empty gap; and one uses a dark navy look. That last build read an older copy of the skill installed on the test machine. The screens are calm and plain rather than special.
 - None of the models ran the checker. The test harness blocked the `npx` command they tried first, so this part is untested.
 
+## Thinking like a stronger model: build.md, layout and sample data
+
+I wrote down how I build a prototype myself and turned it into `references/build.md`: a credit book for a kirana shop, built start to finish. It covers:
+- picturing the person
+- the hard part, solved by storing what happened and computing balances from it
+- the rules the request implies
+- one idea taken from the subject's real world
+- a layout chosen from the screen's question
+- realistic sample data
+- careful details (₹1,25,000 formatting, undo, WhatsApp sharing)
+- a hand-checked total
+
+`ui.md` gained a table for choosing the layout from the screen's question, a method for finding the screen's "idea of its own", a sample-data rule and a screenshot self-check. `code.md` gained the ledger pattern, which was checked by running it, and a one-state, one-render structure for plain HTML apps. `review.md` and `debugging.md` gained a step each.
+
+Eight Haiku 4.5 builds, including an app type the skill had never seen (a cricket turf booking app), with the global skill copy moved aside so the no-skill runs couldn't see it:
+
+| | Turf, no skill (2) | Turf, `/deepcraft` (2) | Tiffin, `/deepcraft` (2) | Society, `/deepcraft` (2) |
+|---|---|---|---|---|
+| Read `build.md`, `flaws.md`, `ui.md` | — | 2 of 2 | 2 of 2 | 2 of 2 |
+| Opens on labelled sample data | 0 | 2 | 1 | 2 |
+| Purple palette, emoji in the header | 1 and 2 | 0 | 0 | 0 |
+| Impeccable findings | 3, 5 | 2, 2 | 1, 5 | 0, 3 |
+
+![Round 2 at 375 px](docs/ui-round2.png)
+
+- The turf builds now open on a pitch-by-hour grid with sample bookings and "collected today" at the top. The no-skill builds open on an empty grid under a gradient header.
+- **Still wrong in round 2:** both society builds guessed when billing started, a date fixed in the code. `flaws.md`, which every build reads, now says to store a start month and to count a month as paid only when the total paid covers it. A rerun with two society builds then did both: each stored a start month, and computed balances and "paid this month" from the payments.
+- **Still weak:**
+  - Some builds use ✓ as an icon.
+  - One tiffin build shows its "Saved · Undo" bar on first load.
+  - Two builds crashed when another app's saved data was in the same browser storage, so "broken saved data must not crash" is still not followed.
+  - No build ran the checker or took a screenshot of itself, even when allowed. Those steps need a stronger nudge or a hook.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.
