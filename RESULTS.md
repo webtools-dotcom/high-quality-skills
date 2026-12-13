@@ -217,6 +217,25 @@ Each round below rebuilt the three apps twice with Haiku 4.5. The judge scored t
 
   Opus gets these right without any skill. Gemini Flash with the skill scored 5 to 6 for code in the first comparison, so the gap is narrower with the free models the skill is meant for than with Haiku 4.5.
 
+## Gemini Flash with the current skill and checks
+
+One Gemini Flash build per task in Antigravity, with the current skill and hook, judged blind against the same Opus builds and the best Haiku build from round four.
+
+| Task | Opus, no skill (UI/code) | Gemini Flash + skill | Haiku 4.5 + skill |
+|---|---|---|---|
+| Tiffin | 8/7, 1st | 6/6, 2nd | 3/2, 4th |
+| Society | 6/6, 2nd | **8/7, 1st** | 3/2, 3rd |
+| Turf | 7/8, 1st | 7/6, 2nd | 3/3, 3rd |
+| Average | 7.0/7.0 | 7.0/6.3 | 3.0/2.3 |
+
+- All three Gemini builds passed every check: no dead page, no crash on old saved data, sample data stays cleared, and their own tests pass. Each put the business rules in a separate file with tests without being pushed to.
+- On society, the judge ranked Gemini first, above Opus: "a floor-by-floor 4x6 board" and "a separate, validated ledger with oldest-first allocation".
+- On tiffin, the new Gemini build scored 6/6 against 6/5 for the Gemini build from the first comparison, which was in the same pool.
+- What still separates Gemini from Opus, in the judge's words for two of the three builds: unreadable saved data is "silently overwritten with sample data". The app no longer crashes, but a broken save is replaced with demo records and the original is lost. No check catches this yet.
+- One build per task, so treat single scores with care. The judge cost about $2.
+
+**A mistake found in the judging itself:** the screenshot browser profiles were reused between rounds, and pages opened as files share one storage, so some first-screen screenshots showed data left by other builds. The judge noticed and said it scored from the code. This affected every build in every round at random, not one model; the script now starts each screenshot from an empty profile.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.
