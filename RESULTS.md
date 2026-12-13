@@ -132,7 +132,41 @@ The checker now runs by itself after every edit to a UI file, through a hook (Cl
 
 Earlier builds broke when the browser held old or foreign data under the same storage key. To measure it, 18 generated apps were loaded with junk, `{}`, `[]` and `null` in their saved data: 13 crashed, 5 survived. Most crashing apps did wrap `JSON.parse` in `try`, but then used the result as-is, so data with the wrong shape crashed them later. The apps that survived took each field with a fallback inside the `try` (`data.customers || []`).
 
-The checker now flags this pattern. On those 18 apps it flags all 13 that crash and none of the 5 that don't. It was tuned on the same apps, so expect it to do worse on new code. `flaws.md` now shows the safe pattern.
+The checker now flags this pattern. On those 18 apps it flags all 13 that crash and none of the 5 that don't. It was tuned on the same apps, so expect it to do worse on new code. `flaws.md` now shows the safe pattern. On three new Opus builds it raised no false alarms: all three check the shape of saved data, and the checker passed them.
+
+## Blind comparison with Opus
+
+Claude Opus 5.5 built the tiffin, society and turf apps once each, without the skill. A separate judge (Claude Sonnet 5.5) scored them against the free-model builds made with the skill. The judge saw each build's files under a letter, plus phone and desktop screenshots of the first screen, and was not told which model made which. It read the code but did not run the apps.
+
+| Task | Build (with skill unless noted) | UI | Code | Rank |
+| --- | --- | --- | --- | --- |
+| Tiffin | Opus, no skill | 7 | 8 | 1 |
+| Tiffin | Gemini Flash, no hook | 7 | 5 | 2 |
+| Tiffin | Gemini Flash, hook | 5 | 6 | 3 |
+| Tiffin | Haiku 4.5, hook (1) | 4 | 2 | 4 |
+| Tiffin | DeepSeek V4.1 Flash, hook | 5 | 3 | 5 |
+| Tiffin | Haiku 4.5, hook (2) | 3 | 1 | 6 |
+| Society | Opus, no skill | 7 | 7 | 1 |
+| Society | Haiku 4.5, hook (1) | 3 | 3 | 2 |
+| Society | Haiku 4.5, hook (2) | 4 | 2 | 3 |
+| Turf | Opus, no skill | 7 | 7 | 1 |
+| Turf | Haiku 4.5, hook (2) | 3 | 2 | 2 |
+| Turf | Haiku 4.5, hook (1) | 2 | 2 | 3 |
+
+- **Opus is still ahead on every task.** Gemini Flash came closest; on tiffin its UI score tied Opus.
+- **The gap is mostly broken features, not looks.**
+  - Both Haiku turf apps fail on load because of a wrong element ID.
+  - One Haiku tiffin app has no "Add customer" button.
+  - The DeepSeek build calls five view functions it never wrote, which the judge read as unfinished; that run had hit the 15-minute limit.
+  - Both Haiku society apps get the month arithmetic wrong.
+
+  The judge's comment on turf: these suggest the app "was never opened and checked".
+- **What Opus did that the others did not:** it kept the money and date rules in a separate module, wrote tests, checked the shape of saved data, and showed the arithmetic behind each bill.
+- **Limits:**
+  - One Opus build per task.
+  - One judge model.
+  - The judge did not run the apps.
+  - File layout hints at the model: the Haiku builds are single files.
 
 ## Screens
 
