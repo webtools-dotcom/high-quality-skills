@@ -234,6 +234,8 @@ One Gemini Flash build per task in Antigravity, with the current skill and hook,
 - What still separates Gemini from Opus, in the judge's words for two of the three builds: unreadable saved data is "silently overwritten with sample data". The app no longer crashes, but a broken save is replaced with demo records and the original is lost. No check catches this yet.
 - One build per task, so treat single scores with care. The judge cost about $2.
 
+**Follow-up: a check for overwritten saved data.** The page check now cuts each saved value in half, as a cut-off save would, opens the page and reports if the original is gone from storage. On 20 earlier builds it flagged 13: all three Gemini builds, 9 of 12 Haiku builds and the Opus society build, which the judge had also faulted for saving over unreadable data. The Opus tiffin build passed this check but was also faulted, because it saves over the data later, on the next edit; the check only sees what happens on opening. A page that keeps unreadable data passes (covered by a test). Not yet measured: whether models fix it when told.
+
 **A mistake found in the judging itself:** the screenshot browser profiles were reused between rounds, and pages opened as files share one storage, so some first-screen screenshots showed data left by other builds. The judge noticed and said it scored from the code. This affected every build in every round at random, not one model; the script now starts each screenshot from an empty profile.
 
 ## Screens

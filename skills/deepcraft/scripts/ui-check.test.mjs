@@ -62,3 +62,19 @@ test("reports a failing rule test by name", () => {
     assert.match(f[0], /bill for June/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+import { smokeFindings, findBrowser } from "./page-check.mjs";
+const storePage = (load) => `<!doctype html><p id="o"></p><script>
+let list; ${load}
+document.getElementById("o").textContent = list.map((c) => c.name).join(", ");
+</script>`;
+const SEED = `const SAMPLE = [{ name: "Asha Kulkarni", plan: "veg" }, { name: "Ravi Deshmukh", plan: "nonveg" }];`;
+test("flags unreadable saved data replaced on the next open, accepts data kept", { skip: !findBrowser() && "no Chrome or Edge" }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "dc-page-"));
+  try {
+    writeFileSync(join(dir, "bad.html"), storePage(`${SEED} try { list = JSON.parse(localStorage.getItem("c")) ?? SAMPLE; } catch { list = SAMPLE; } localStorage.setItem("c", JSON.stringify(list));`));
+    writeFileSync(join(dir, "good.html"), storePage(`${SEED} const raw = localStorage.getItem("c"); try { list = raw ? JSON.parse(raw) : SAMPLE; if (!Array.isArray(list)) list = []; if (!raw) localStorage.setItem("c", JSON.stringify(list)); } catch { list = []; }`));
+    assert.match((await smokeFindings(join(dir, "bad.html"))).join("\n"), /replaced it/);
+    assert.deepEqual(await smokeFindings(join(dir, "good.html")), []);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

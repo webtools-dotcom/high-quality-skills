@@ -4,7 +4,8 @@
 //   staticFindings(dir)  element IDs the code looks up that no page or script creates,
 //                        and functions that are called but never defined.
 //   smokeFindings(html)  opens the page in a headless Chrome or Edge, clicks every button,
-//                        then reloads it with junk saved data, and reports the errors thrown.
+//                        checks that sample data stays cleared and unreadable saved data is not
+//                        overwritten, then reloads it with junk saved data, and reports what broke.
 //                        Skipped silently when no browser is found or Node has no WebSocket.
 //                        Set DEEPCRAFT_BROWSER to a browser's path to choose one.
 
@@ -103,7 +104,7 @@ export function staticFindings(dir) {
 
 // --- 3. load the page and click everything ------------------------------------------------
 
-function findBrowser() {
+export function findBrowser() {
   const env = process.env.DEEPCRAFT_BROWSER;
   if (env) return existsSync(env) ? env : null;
   const pf = [process.env.PROGRAMFILES, process.env["PROGRAMFILES(X86)"], process.env.LOCALAPPDATA].filter(Boolean);
@@ -197,6 +198,18 @@ export async function smokeFindings(htmlFile, { maxClicks = 40 } = {}) {
       const cameBack = cleared < before * 0.85 && reopened > cleared + (before - cleared) * 0.6;
       if (cameBack || (await evaluate(`!!(${FIND_CLEAR})`)))
         errors.push('after clearing the sample data and opening the page again, the sample data is back. Put sample data in only on the very first open (keep a "seeded" flag), and make Clear remove only the sample records, never ones the person added');
+    }
+
+    // Saved data that can't be read (a cut-off write) must survive the next open, not be replaced.
+    step = "reloading with saved data that can't be read";
+    const saved = (await evaluate(`Object.entries(localStorage).filter(([, v]) => /^[[{]/.test(v) && v.length > 20)`)) ?? [];
+    if (saved.length) {
+      const broken = saved.map(([k, v]) => [k, v.slice(0, Math.floor(v.length / 2))]);
+      await evaluate(`${JSON.stringify(broken)}.forEach(([k, v]) => localStorage.setItem(k, v))`);
+      await open();
+      const lost = await evaluate(`(() => { const all = Object.values(localStorage); return ${JSON.stringify(broken)}.filter(([, v]) => !all.includes(v)).map(([k]) => k); })()`);
+      if (lost?.length)
+        errors.push(`after the saved data under "${lost[0]}" was made unreadable (as after a cut-off save), the next open replaced it, so the person's records are gone for good. When saved data can't be read, leave it where it is or copy it to another key first, show a message, and don't save over it`);
     }
 
     // Old or foreign data under the same keys, as after an earlier version of the app.
