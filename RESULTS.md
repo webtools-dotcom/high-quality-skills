@@ -124,7 +124,9 @@ The checker now runs by itself after every edit to a UI file, through a hook (Cl
 - The hook fired, and the model acted on it. In the tiffin build it wrote "Fixing the contrast and emoji issues the UI checker found", then darkened the accent colour and removed the emoji.
 - Problems left at the end: tiffin 1, society 0, turf 0. Without the hook, the same skill builds ended with 0 to 5.
 - Once, the model made several edits at once and one report arrived after a later edit, so it looked stale. Each report now says when it checked the file.
-- Only three builds: three more were cut short by a usage limit, not by the hook. The OpenCode and Antigravity hooks were tested outside those tools, not inside them.
+- Only three builds: three more were cut short by a usage limit, not by the hook.
+- **OpenCode with DeepSeek V4.1 Flash (free), one tiffin build:** the first try showed the plugin never loaded, because OpenCode 2.4 changed its plugin format. After rewriting it, the hook reported twice (a thick border stripe in the CSS, a cream page background), DeepSeek fixed each one in its next edit, and the finished page had 0 problems. Both tries hit the 15-minute limit, with or without a working hook, so the free model is simply slow.
+- The Antigravity hook is still tested only outside Antigravity.
 
 ## Screens
 

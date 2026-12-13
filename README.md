@@ -75,7 +75,7 @@ Models don't reliably run checks they are told to run, so the installer also add
 | Tool | Where the hook lives |
 |---|---|
 | Claude Code | [`hooks/hooks.json`](hooks/hooks.json), active when installed as a plugin |
-| OpenCode | [`plugins/opencode/deepcraft-ui-check.js`](plugins/opencode/deepcraft-ui-check.js), copied to `~/.config/opencode/plugins/` |
+| OpenCode | [`plugins/opencode/deepcraft-ui-check.js`](plugins/opencode/deepcraft-ui-check.js), copied to `~/.config/opencode/plugins/` (OpenCode 2.x plugin format) |
 | Antigravity | [`plugins/antigravity/deepcraft`](plugins/antigravity/deepcraft), copied to `~/.gemini/config/plugins/deepcraft` |
 
 To run it by hand: `node skills/deepcraft/scripts/ui-check.mjs index.html`.
