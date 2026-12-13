@@ -56,6 +56,22 @@ if [ -d "$HOME/.config/opencode" ]; then
   echo "  /deepcraft command -> $HOME/.config/opencode/commands"
 fi
 
+# The UI check hook: after a page or stylesheet is edited, a free checker reports problems to the model.
+if [ -d "$HOME/.config/opencode" ]; then
+  mkdir -p "$HOME/.config/opencode/plugins"
+  cp "$here"/plugins/opencode/*.js "$HOME/.config/opencode/plugins/"
+  echo "  UI check hook -> $HOME/.config/opencode/plugins"
+fi
+if [ -d "$HOME/.gemini" ]; then
+  mkdir -p "$HOME/.gemini/config/plugins"
+  rm -rf "$HOME/.gemini/config/plugins/deepcraft"
+  cp -R "$here/plugins/antigravity/deepcraft" "$HOME/.gemini/config/plugins/deepcraft"
+  echo "  UI check hook -> $HOME/.gemini/config/plugins/deepcraft"
+fi
+if [ -d "$HOME/.claude" ]; then
+  echo "  Claude Code: for the UI check hook, install as a plugin (see README)"
+fi
+
 if [ "$found" = 0 ]; then
   echo "No supported tool found. Copy skills/* into your tool's skills folder by hand (see README)."
   exit 1

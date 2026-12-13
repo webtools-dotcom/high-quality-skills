@@ -1,0 +1,17 @@
+{
+  "description": "deepcraft UI check: after a page or stylesheet is written, run a free rule-based checker and show the problems to the model.",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/deepcraft/scripts/ui-check.mjs\" --claude",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  }
+}

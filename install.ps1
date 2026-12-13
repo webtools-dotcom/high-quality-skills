@@ -55,6 +55,24 @@ if (Test-Path "$UserHome\.config\opencode") {
   Write-Output "  /deepcraft command -> $cmds"
 }
 
+# The UI check hook: after a page or stylesheet is edited, a free checker reports problems to the model.
+if (Test-Path "$UserHome\.config\opencode") {
+  $plug = "$UserHome\.config\opencode\plugins"
+  New-Item -ItemType Directory -Force $plug | Out-Null
+  Copy-Item (Join-Path $here "plugins\opencode\*.js") $plug -Force
+  Write-Output "  UI check hook -> $plug"
+}
+if (Test-Path "$UserHome\.gemini") {
+  $agy = "$UserHome\.gemini\config\plugins\deepcraft"
+  if (Test-Path $agy) { Remove-Item -Recurse -Force $agy }
+  New-Item -ItemType Directory -Force (Split-Path $agy) | Out-Null
+  Copy-Item -Recurse (Join-Path $here "plugins\antigravity\deepcraft") $agy
+  Write-Output "  UI check hook -> $agy"
+}
+if (Test-Path "$UserHome\.claude") {
+  Write-Output "  Claude Code: for the UI check hook, install as a plugin (see README)"
+}
+
 if (-not $script:found) {
   Write-Output "No supported tool found. Copy skills\* into your tool's skills folder by hand (see README)."
   exit 1

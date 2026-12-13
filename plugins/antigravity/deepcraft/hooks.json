@@ -1,0 +1,16 @@
+{
+  "deepcraft-ui-check": {
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ~/.gemini/config/skills/deepcraft/scripts/ui-check.mjs --antigravity",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  }
+}
