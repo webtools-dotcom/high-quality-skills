@@ -47,7 +47,7 @@ export function checkFile(file) {
   if (findings.length === 0) return "";
   const shown = findings.slice(0, MAX_LINES);
   const more = findings.length > shown.length ? `\n- and ${findings.length - shown.length} more` : "";
-  return `deepcraft UI check found ${findings.length} problem(s) in ${basename(file)}:\n- ${shown.join("\n- ")}${more}\n` +
+  return `deepcraft UI check found ${findings.length} problem(s) in ${basename(file)} as saved at ${new Date().toTimeString().slice(0, 8)} (if you made more edits at once, a later report may already show them fixed):\n- ${shown.join("\n- ")}${more}\n` +
     "Fix them now (see the skill's references/ui.md). Low contrast: darken the colour in :root until text is 4.5:1 or more.";
 }
 

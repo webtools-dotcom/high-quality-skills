@@ -117,6 +117,15 @@ Eight Haiku 4.5 builds, including an app type the skill had never seen (a cricke
   - Two builds crashed when another app's saved data was in the same browser storage, so "broken saved data must not crash" is still not followed.
   - No build ran the checker or took a screenshot of itself, even when allowed. Those steps need a stronger nudge or a hook.
 
+## The UI check hook
+
+The checker now runs by itself after every edit to a UI file, through a hook (Claude Code plugin, OpenCode plugin, Antigravity plugin). Tested in Claude Code with Haiku 4.5, `/deepcraft` plus the hook, one build each of tiffin, society and turf:
+
+- The hook fired, and the model acted on it. In the tiffin build it wrote "Fixing the contrast and emoji issues the UI checker found", then darkened the accent colour and removed the emoji.
+- Problems left at the end: tiffin 1, society 0, turf 0. Without the hook, the same skill builds ended with 0 to 5.
+- Once, the model made several edits at once and one report arrived after a later edit, so it looked stale. Each report now says when it checked the file.
+- Only three builds: three more were cut short by a usage limit, not by the hook. The OpenCode and Antigravity hooks were tested outside those tools, not inside them.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.
