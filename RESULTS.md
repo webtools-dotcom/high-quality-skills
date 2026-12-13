@@ -2,7 +2,7 @@
 
 Measured in December 2026 with OpenCode and a free model (DeepSeek V4.1 Flash), comparing the same task with and without the skill. Each task ran in a fresh copy of a small project, with hidden tests the model never saw. Gemini 4 Hydrogen was tried through the Gemini API free tier, but its limit of 20 requests a day ran out after about one task.
 
-**Read these as early signs, not proof.** Each comparison has 2 runs a side, on one model, scored by one person.
+**Read these as early signs, not proof.** Each comparison has 2 runs a side, scored by one person.
 
 ## Code quality
 
@@ -22,6 +22,19 @@ Feature: a weekly spending limit in a canteen wallet app.
 |---|---|---|
 | No skill | 11/11, 11/11 | 58, 47 |
 | Skill | 11/11, 11/11 | 38, 23 |
+
+## A stronger model: Claude Haiku 5.5
+
+The same two features, run with Claude Code and Haiku 5.5 at medium effort, 2 runs a side, scored blind.
+
+| Task | No skill | Skill |
+|---|---|---|
+| Laundry: broken machines | 6.5, 7.5 | 7.5, 8 |
+| Canteen: weekly limit | 7.5, 8 | 7, 8.5 |
+
+All 8 runs passed every hidden test. Without the skill, Haiku 5.5 already wrote short, clean code with no aliases or input guessing, so the skill had less to fix: a small edge on the open-ended laundry feature (one run without it kept state hidden in a module), and none on the small, clear canteen task. Cost per run was about the same either way.
+
+The skill helps most where a model has bad habits of its own.
 
 ## Screens
 
