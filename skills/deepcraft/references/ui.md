@@ -1,28 +1,10 @@
 # Screens: design with a reason
 
-Generated screens look generic because every choice was the default. A good screen looks like it was made for one job.
+Generated screens look generic because every choice was the default, and every model has the same defaults. A good screen looks like it was made for one job. Work in this order: decide, write the design down as values, build, then check with a tool.
 
-## Worked example
+## 1. Decide before you draw
 
-**Request:** "make a dashboard for our hostel mess"
-
-**Average result:** a sidebar, four stat cards in a row with icons, a purple gradient, a line chart, a table called "Recent Activity". It would suit any company on earth.
-
-**Senior thinking:**
-
-*Who opens this, when, holding what?* The mess manager, at 10 in the morning, on a phone, about to tell the cook how much rice to make. So the screen answers one question: **how many people will eat lunch today?**
-
-*That answer is the screen.* "**214** for lunch" goes at the top, large. Under it, the reason: "38 fewer than last Tuesday, 2nd years have an exam". Everything else is smaller.
-
-*What do they do next?* Tell the cook. So the main button is "Send to kitchen", not "Export".
-
-*What shows the subject?* Meals are plates and quantities. Showing kilos to cook ("Rice 26 kg, dal 11 kg") is more useful than a chart, and no other dashboard has it. One chart stays: this week's predicted against actual, because trust in the number comes from seeing it was right before.
-
-*Look.* It should come from the subject, so I list what a mess actually has: steel plates, yellow dal, a notice board by the door. One of those gives the accent, and it is used only for the number and the button. Another subject would give a completely different look. If two different apps come out with the same background and accent, I copied a habit instead of choosing.
-
-*The other states.* No bookings yet: "Nobody has marked lunch yet. Usually they start by 9." Loading keeps the layout still. Offline shows the last number and when it was true.
-
-## Decisions to make on purpose
+Answer these in your plan, one line each:
 
 1. **The one question** this screen answers. It gets the most size and the best position.
 2. **The next action.** One main button. Others are quieter.
@@ -30,28 +12,85 @@ Generated screens look generic because every choice was the default. A good scre
 4. **One idea that belongs to this subject** and would look odd in another app.
 5. **What to remove.** If nobody would miss it, it goes.
 
-## Make it feel finished
+### Worked example
 
-Focused is not the same as bare. A person should open the page and see the answer working straight away: their own data, or clearly labelled sample data with one click to clear it. Never open on an empty form. Then give the important parts weight: a confident heading, numbers set large in a good font, clear groups, careful spacing, small touches of depth. Fewer things, each done well, beats both a bare page and a crowded dashboard.
+**Request:** "make a dashboard for our hostel mess"
 
-## Craft rules
+**Average result:** a sidebar, four stat cards in a row with icons, a purple gradient, a line chart, a table called "Recent Activity". It would suit any company on earth.
 
-- **Type:** one family, few sizes with clear jumps (for example 14, 16, 20, 32, 56). Weight and size make the order, not boxes. Text lines up to about 70 characters.
-- **Space:** a fixed scale (4, 8, 12, 16, 24, 32, 48). Related things sit close, unrelated things far apart. More space around a group than inside it.
-- **Colour:** neutrals plus one accent. The accent means "act here" or "this matters", and nothing else. Keep red and green for real meaning, with a word or icon beside them. Use named theme values, not scattered codes.
-- **Layout:** let content decide. A list is better than cards when people compare. Don't put everything in boxes, and don't centre everything.
-- **Motion:** only to show what changed or where something came from, under 300 ms. Respect reduced motion.
-- **Words:** say what it is in the user's words. "Nobody has booked yet", not "No data available". Buttons say what happens: "Book table", not "Submit".
+**Senior thinking:** the mess manager opens it at 10 in the morning, on a phone, about to tell the cook how much rice to make. So the screen answers **how many people will eat lunch today?** "**214** for lunch" goes at the top, large, with the reason under it: "38 fewer than last Tuesday, 2nd years have an exam". The main button is "Send to kitchen". Kilos to cook ("Rice 26 kg, dal 11 kg") beat a chart. One chart stays: predicted against actual this week, because trust comes from seeing it was right before. The accent comes from what a mess has (yellow dal, steel plates) and is used only for the number and the button. Empty state: "Nobody has marked lunch yet. Usually they start by 9."
+
+A big number is right when it **is** the answer, like 214 here. A row of big numbers in cards as decoration is the generic look.
+
+## 2. Write the design down as values
+
+Before any component, put the design at the top of the stylesheet as CSS variables (or in the theme file the project already has), and use only these afterwards. A colour or size that isn't a variable is a mistake you can search for.
+
+```css
+:root {
+  /* Subject: a hostel mess. Accent from yellow dal, used only for the answer and the main button. */
+  --bg: #fbfaf7; --surface: #ffffff; --text: #1d1b16; --muted: #6b665c; --line: #e6e2d9;
+  --accent: #9a6416; --accent-text: #ffffff;
+  --font: system-ui, sans-serif;
+  --step--1: 14px; --step-0: 16px; --step-1: 20px; --step-2: 28px; --step-3: 48px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px; --space-7: 48px;
+  --radius: 8px;
+}
+```
+
+This example is for one subject. Don't reuse its colours: choose new ones from yours.
+
+- **4 to 6 colours**: background, surface, text, muted text, a line colour, one accent. Pick the accent from the subject and write the reason in a comment. A dark theme gets its own set under the same names.
+- Text on background and text on the accent need a contrast of 4.5 to 1 or more. White on a mid blue, green or orange usually fails; darken the colour.
+- **Type:** one family, four or five sizes with clear jumps. Size and weight make the order, not boxes.
+- **Space:** only steps of the scale. More space around a group than inside it.
+- **One radius**, and at most one soft shadow.
+
+## 3. Never do these
+
+These are the marks of a generated screen. If one appears, replace it with something from the subject.
+
+**Colour and surface**
+- Purple, violet or blue-to-purple gradients; gradient text; gradient backgrounds on cards or headers.
+- Neon cyan or acid green on near-black, unless the subject really is that.
+- Glass blur panels, glowing shadows, a decorative background grid or blobs.
+- Two or more accent colours. Red and green only for real meaning, with a word beside them.
+
+**Layout**
+- Three or four identical cards in a row, each with an icon, a big number and a label.
+- Cards inside cards. Everything in boxes. Everything centred.
+- A coloured stripe down one side of a rounded box.
+- The same radius and shadow on every element.
+
+**Type and words**
+- A small all-caps label above every heading, or all-caps labels in general.
+- One word of a headline in a different colour.
+- Emoji or symbols such as ✓ ★ → standing in for icons. Use real SVG icons or none.
+- "Welcome back", "Recent activity", "No data available", "Submit". Say what it is and what happens: "Nobody has booked yet", "Book table".
+- Numbers 01, 02, 03 on things that aren't steps.
+
+**Motion**
+- Every section sliding up on load, bouncing, or motion over 300 ms. Motion shows what changed, and respects reduced motion.
+
+## 4. Craft rules
+
 - **Phone first:** 375 px wide, no sideways scroll, touch targets at least 44 px, inputs at 16 px or more so phones don't zoom.
-- **Access:** real buttons, links and labels. Visible keyboard focus. Text contrast of at least 4.5 to 1.
-- **Every state:** loading, empty, error, one item, very many items, very long names.
+- **Lines of text** up to about 70 characters.
+- **Layout follows content:** a list beats cards when people compare. A table on a phone becomes rows, not a sideways scroll.
+- **Access:** real buttons, links and labels. Visible keyboard focus. Contrast as above.
+- **Every state:** loading that keeps the layout still, empty with a next step, an error that says what to do, one item, very many items, very long names.
+- **Feels finished:** open on real or clearly labelled sample data, never on an empty form. Fewer things, each done well.
 
-## Signs it was generated
+## 5. Check it with a tool, then with your eyes
 
-Purple to blue gradient. Three equal cards with icons. Emoji as icons. Everything rounded and shadowed the same. "Welcome back, John". Words like seamless and powerful. Fake numbers that never change. If you see one, replace it with something from the subject.
+If you can run commands and `npx` works, run the free checker on the files you made:
 
-## Check it with your eyes
+```
+npx impeccable detect index.html
+```
 
-Open it and look, with real content in it, at 375 px and at laptop width, in light and dark if both exist. Look for boxes inside boxes, labels touching the field above, uneven gaps and cut-off text, and fix them before adding anything. Squint: the most important thing should still stand out. Use the keyboard once. If you can't open it, reread the styles for those same faults and say the look has not been checked.
+It finds gradients, AI colours, side stripes, low contrast and more, with line numbers, without any AI model. Fix every finding, run it again, and stop after two rounds. Report what it found and what is left. If it can't run, say so, and search your own code for the marks in section 3 (`gradient`, `uppercase`, emoji, hex codes outside `:root`).
+
+Then look: open it with real content at 375 px and at laptop width, in light and dark if both exist. Look for boxes inside boxes, labels touching the field above, uneven gaps and cut-off text. Squint: the answer should still stand out. Use the keyboard once. If you can't open it, say the look has not been checked.
 
 Get one complete, working version first, then improve it once. Endless polishing of a half-finished page helps nobody.

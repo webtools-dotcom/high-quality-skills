@@ -68,6 +68,22 @@ Earlier society scores: 4 and 4 without the skill, 4 and 5.5 with it.
 - **Still missed:** no run lets you edit a payment, only one can delete one, and when billing starts was guessed in all four. Two reports still tick checks that the code fails. Reading the checklist is not the same as passing it.
 - Not yet tried in OpenCode or Antigravity themselves.
 
+## UI rules and a checker
+
+`ui.md` was rewritten using ideas from three open-source sources: Anthropic's frontend-design skill, Impeccable and Vercel's Web Interface Guidelines. The model now writes the design down as CSS variables first, with one accent taken from the subject. It gets a "never do these" list, and it is told to run `npx impeccable detect`, a free checker that needs no AI model. Ten of the rules also went into `AGENTS.md`. Four Haiku 4.5 builds were started with `/deepcraft`, and the checker was run on every build:
+
+| Builds | Impeccable findings per app | AI colour palette |
+|---|---|---|
+| No skill (4) | 5, 7, 7, 13 | 4 of 4 |
+| Earlier skill versions (10) | 1 to 6 | 2 of 10 |
+| New UI rules (4) | 0, 0, 0, 1 | 0 of 4 |
+
+![Before and after at 375 px](docs/ui-before-after.png)
+
+- **Gone:** gradients, emoji icons, rainbow stat cards, purple. All four builds put their colours in CSS variables (77 to 130 uses each).
+- **Not yet good design:** two builds still open on a grid of big-number cards, which the rules ban; one has a large empty gap; and one uses a dark navy look. That last build read an older copy of the skill installed on the test machine. The screens are calm and plain rather than special.
+- None of the models ran the checker. The test harness blocked the `npx` command they tried first, so this part is untested.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.

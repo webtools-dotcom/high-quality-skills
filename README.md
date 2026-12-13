@@ -21,7 +21,7 @@ It ships as one short `SKILL.md` plus six reference files. The agent reads `flaw
 | [`references/planning.md`](skills/deepcraft/references/planning.md) | a feature or app that needs a plan |
 | [`references/code.md`](skills/deepcraft/references/code.md) | structuring several functions or files |
 | [`references/debugging.md`](skills/deepcraft/references/debugging.md) | a bug whose cause isn't obvious |
-| [`references/ui.md`](skills/deepcraft/references/ui.md) | anything a person will look at |
+| [`references/ui.md`](skills/deepcraft/references/ui.md) | any screen: design values first, a ban list, and a free checker |
 | [`references/review.md`](skills/deepcraft/references/review.md) | reviews, audits, before shipping |
 | [`references/flaws.md`](skills/deepcraft/references/flaws.md) | every app or feature, before coding and again before calling it done |
 
@@ -86,6 +86,10 @@ To check it is loaded, ask your agent: "which skills can you see, and what do yo
 ```bash
 git pull && ./install.sh
 ```
+
+## Credits
+
+The UI rules in `references/ui.md` are written in our own words, using ideas from [Anthropic's frontend-design skill](https://github.com/anthropics/skills/tree/main/skills/frontend-design) (Apache-2.0), [Impeccable](https://github.com/pbakaus/impeccable) (Apache-2.0) and [Vercel's Web Interface Guidelines](https://github.com/vercel-labs/web-interface-guidelines) (MIT). The optional `npx impeccable detect` check runs Impeccable's own package from npm; set `DO_NOT_TRACK=1` to turn off its telemetry.
 
 ## License
 

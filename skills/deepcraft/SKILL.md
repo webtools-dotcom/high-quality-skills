@@ -39,7 +39,7 @@ Each slice ends with something you can run. The first goes through the hard part
 - One name per thing, one argument order, one input shape. Don't add aliases, don't accept "a Set, an array or an object", and don't guess which argument is which. If a signature must change, update its callers. A function that adapts to every caller is the hardest kind to trust.
 - Comment only what would surprise a reader, in one line.
 - Never hide an error. Decide what the user sees and what state remains.
-- A screen looks like it belongs to its subject. No purple or blue gradient headers, no gradient stat cards, no emoji as icons: use one accent colour, plain type with clear sizes, and real icons or none.
+- A screen looks like it belongs to its subject. For any screen, open `references/ui.md`: write the colours, sizes and spacing as CSS variables first, avoid its "never do these" list (purple gradients, rows of identical stat cards, emoji as icons, all-caps labels), and run its checker before you finish.
 
 ## 6. Prove it, then cut it
 
@@ -72,6 +72,6 @@ Open **one** of these, and only if the task is that kind and not small, plus `re
 | A feature or app that needs a plan | `references/planning.md` |
 | Structuring several functions or files | `references/code.md` |
 | A bug whose cause isn't obvious | `references/debugging.md` |
-| A screen | `references/ui.md` |
+| A screen (always, for any UI) | `references/ui.md` |
 | Before calling a feature or app done | `references/flaws.md` (always) |
 | Review, audit, before shipping | `references/review.md` |
