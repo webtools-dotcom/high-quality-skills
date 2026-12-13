@@ -126,7 +126,13 @@ The checker now runs by itself after every edit to a UI file, through a hook (Cl
 - Once, the model made several edits at once and one report arrived after a later edit, so it looked stale. Each report now says when it checked the file.
 - Only three builds: three more were cut short by a usage limit, not by the hook.
 - **OpenCode with DeepSeek V4.1 Flash (free), one tiffin build:** the first try showed the plugin never loaded, because OpenCode 2.4 changed its plugin format. After rewriting it, the hook reported twice (a thick border stripe in the CSS, a cream page background), DeepSeek fixed each one in its next edit, and the finished page had 0 problems. Both tries hit the 15-minute limit, with or without a working hook, so the free model is simply slow.
-- The Antigravity hook is still tested only outside Antigravity.
+- **Antigravity with Gemini Flash, two tiffin builds:** the first showed the installed hook failing on every tool call, because Antigravity on Windows doesn't expand `~` in a hook command. The hook now uses a path relative to the plugin folder. In the second build it ran after every edit, and its reports went 1, 3, 2, 1 as Gemini fixed them (flat type sizes, an icon box over each heading, a cream background, spacing that was all 4px). Both builds ended with 0 problems, so on this task Gemini Flash did well with the skill alone; the hook caught the slips along the way.
+
+## Saved data that crashes the app
+
+Earlier builds broke when the browser held old or foreign data under the same storage key. To measure it, 18 generated apps were loaded with junk, `{}`, `[]` and `null` in their saved data: 13 crashed, 5 survived. Most crashing apps did wrap `JSON.parse` in `try`, but then used the result as-is, so data with the wrong shape crashed them later. The apps that survived took each field with a fallback inside the `try` (`data.customers || []`).
+
+The checker now flags this pattern. On those 18 apps it flags all 13 that crash and none of the 5 that don't. It was tuned on the same apps, so expect it to do worse on new code. `flaws.md` now shows the safe pattern.
 
 ## Screens
 

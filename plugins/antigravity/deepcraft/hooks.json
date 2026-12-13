@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node ~/.gemini/config/skills/deepcraft/scripts/ui-check.mjs --antigravity",
+            "command": "node ../../skills/deepcraft/scripts/ui-check.mjs --antigravity",
             "timeout": 120
           }
         ]

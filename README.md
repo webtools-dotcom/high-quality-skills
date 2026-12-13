@@ -70,15 +70,15 @@ For one project only, use `.agents/skills/deepcraft/` and an `AGENTS.md` at the 
 
 ## The UI check hook
 
-Models don't reliably run checks they are told to run, so the installer also adds a hook. After the agent writes or edits a page or stylesheet (`.html`, `.css`, `.jsx`, `.tsx`, `.vue`, `.svelte`, `.astro`), [`scripts/ui-check.mjs`](skills/deepcraft/scripts/ui-check.mjs) runs Impeccable's free rule-based detector and an emoji-as-icon scan. Then it hands the problems straight back to the model with line numbers. It needs Node and `npx`, uses no AI model and no API key, reports a file at most three times per session, and stays silent if anything fails.
+Models don't reliably run checks they are told to run, so the installer also adds a hook. After the agent writes or edits a page or stylesheet (`.html`, `.css`, `.jsx`, `.tsx`, `.vue`, `.svelte`, `.astro`), [`scripts/ui-check.mjs`](skills/deepcraft/scripts/ui-check.mjs) runs Impeccable's free rule-based detector and an emoji-as-icon scan. Scripts (`.js`, `.mjs`, `.ts`) get the emoji scan and a saved-data scan, which flags data read from `localStorage` and used without checking its shape (the usual reason a generated app crashes on old data). Then it hands the problems straight back to the model with line numbers. It needs Node and `npx`, uses no AI model and no API key, reports a file at most three times per session, and stays silent if anything fails.
 
 | Tool | Where the hook lives |
 |---|---|
 | Claude Code | [`hooks/hooks.json`](hooks/hooks.json), active when installed as a plugin |
 | OpenCode | [`plugins/opencode/deepcraft-ui-check.js`](plugins/opencode/deepcraft-ui-check.js), copied to `~/.config/opencode/plugins/` (OpenCode 2.x plugin format) |
-| Antigravity | [`plugins/antigravity/deepcraft`](plugins/antigravity/deepcraft), copied to `~/.gemini/config/plugins/deepcraft` |
+| Antigravity | [`plugins/antigravity/deepcraft`](plugins/antigravity/deepcraft), copied to `~/.gemini/config/plugins/deepcraft` (on by default; check with `agy plugin list`) |
 
-To run it by hand: `node skills/deepcraft/scripts/ui-check.mjs index.html`.
+To run it by hand: `node skills/deepcraft/scripts/ui-check.mjs index.html`. Its tests: `node --test skills/deepcraft/scripts/ui-check.test.mjs`.
 
 ## Use
 

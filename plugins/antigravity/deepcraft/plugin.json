@@ -1,4 +1,6 @@
 {
   "name": "deepcraft",
+  "version": "1.1.0",
+  "description": "Runs the deepcraft UI check after the agent edits a page, stylesheet or script, and shows the agent what to fix.",
   "homepage": "https://github.com/webtools-dotcom/high-quality-skills"
 }
