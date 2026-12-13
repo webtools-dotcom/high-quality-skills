@@ -253,6 +253,8 @@ One Gemini Flash build per task in Antigravity, with the current skill and hook,
 - What still costs points: money counted by the day the game is played (DeepSeek turf), a "today" date fixed when the page opens and stale after midnight (Gemini tiffin and turf), and a save that is refused silently while the app says "saved" (Gemini society).
 - One build per model per task and one judge run, so a single rank can swing. The judge cost about $2.70.
 
+**Follow-up: a check for a stale "today".** The page check now runs the page on a clock it can move, moves it forward a day, runs the page's timers once and tells it the tab is visible again. If the page showed today's date before and still shows yesterday's after, it reports it. On 24 earlier builds it flagged 7: both Gemini builds the judge faulted for this, the older Gemini tiffin build, and 4 Haiku tiffin builds. No Opus or DeepSeek build was flagged, and their code does work the date out again. A page that only shows counts and never shows a date isn't checked. Not yet measured: whether models fix it when told.
+
 **A mistake found in the judging itself:** the screenshot browser profiles were reused between rounds, and pages opened as files share one storage, so some first-screen screenshots showed data left by other builds. The judge noticed and said it scored from the code. This affected every build in every round at random, not one model; the script now starts each screenshot from an empty profile.
 
 ## Screens

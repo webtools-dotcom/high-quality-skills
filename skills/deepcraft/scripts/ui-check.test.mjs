@@ -78,3 +78,17 @@ test("flags unreadable saved data replaced on the next open, accepts data kept",
     assert.deepEqual(await smokeFindings(join(dir, "good.html")), []);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+const dayPage = (refresh) => `<!doctype html><h1 id="d"></h1><script>
+const show = () => { document.getElementById("d").textContent = "Cooking for " + new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short" }); };
+show(); ${refresh}
+</script>`;
+test("flags a page that keeps yesterday's date after midnight, accepts one that renders again", { skip: !findBrowser() && "no Chrome or Edge" }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "dc-day-"));
+  try {
+    writeFileSync(join(dir, "stale.html"), dayPage(""));
+    writeFileSync(join(dir, "fresh.html"), dayPage(`document.addEventListener("visibilitychange", show);`));
+    assert.match((await smokeFindings(join(dir, "stale.html"))).join("\n"), /past midnight/);
+    assert.deepEqual(await smokeFindings(join(dir, "fresh.html")), []);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

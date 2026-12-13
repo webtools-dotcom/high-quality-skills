@@ -123,6 +123,23 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const CLICKABLES = `(() => [...document.querySelectorAll('button, [role=button], [role=tab], a[href^="#"], summary, [onclick], input[type=checkbox], input[type=radio], select')]
   .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !e.disabled && !/delete|remove|clear|reset|cancel booking/i.test(e.textContent + (e.getAttribute('aria-label') || '')); }))()`;
 
+// Runs in the page before its own scripts: a clock the check can move forward, as when a phone
+// is left open overnight. Moving it also runs the page's timers once and says the tab is visible again.
+const CLOCK = `(() => { const R = Date; let off = 0; const ticks = [];
+  function D(...a) { if (!new.target) return new R(R.now() + off).toString(); return a.length ? new R(...a) : new R(R.now() + off); }
+  D.prototype = R.prototype; D.now = () => R.now() + off; D.parse = R.parse; D.UTC = R.UTC; globalThis.Date = D;
+  const si = setInterval; globalThis.setInterval = (f, ms, ...a) => { if (typeof f === 'function') ticks.push(() => f(...a)); return si(f, ms, ...a); };
+  globalThis.__deepcraftAdvance = (ms) => { off += ms; for (const f of ticks) try { f(); } catch {} document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('focus')); };
+})()`;
+
+// Runs in the page: does it show the date `shift` ms from now, in a common written form?
+function dateShown(shift) {
+  const d = new Date(Date.now() + shift), p = (n) => String(n).padStart(2, "0"), n = d.getDate(), m = d.getMonth() + 1;
+  const ms = d.toLocaleString("en", { month: "short" }), ml = d.toLocaleString("en", { month: "long" });
+  return [`${n} ${ms}`, `${ms} ${n}`, `${n} ${ml}`, `${ml} ${n}`, `${d.getFullYear()}-${p(m)}-${p(n)}`, `${p(n)}/${p(m)}/${d.getFullYear()}`, `${n}/${m}/${d.getFullYear()}`]
+    .some((s) => new RegExp(`(^|[^0-9A-Za-z])${s.replaceAll("/", "\\/")}($|[^0-9A-Za-z])`).test(document.body.innerText));
+}
+
 export async function smokeFindings(htmlFile, { maxClicks = 40 } = {}) {
   const browser = findBrowser();
   if (!browser || typeof WebSocket !== "function") return [];
@@ -167,6 +184,7 @@ export async function smokeFindings(htmlFile, { maxClicks = 40 } = {}) {
     const open = async () => { const done = new Promise((r) => { loaded = r; }); await send("Page.navigate", { url: pathToFileURL(htmlFile).href }); await Promise.race([done, sleep(8000)]); await sleep(600); };
     await send("Runtime.enable");
     await send("Page.enable");
+    await send("Page.addScriptToEvaluateOnNewDocument", { source: CLOCK });
     await open();
 
     const total = (await evaluate(`${CLICKABLES}.length`)) ?? 0;
@@ -179,6 +197,16 @@ export async function smokeFindings(htmlFile, { maxClicks = 40 } = {}) {
       step = `clicking "${label}"`;
       await sleep(150);
       if (!(await evaluate("location.protocol === 'file:'"))) await open();
+    }
+
+    // A page left open past midnight must move to the new day, not keep counting yesterday.
+    step = "leaving the page open past midnight";
+    await open();
+    if (await evaluate(`(${dateShown})(0)`)) {
+      await evaluate("__deepcraftAdvance(864e5)");
+      await sleep(600);
+      if (!(await evaluate(`(${dateShown})(0)`)) && (await evaluate(`(${dateShown})(-864e5)`)))
+        errors.push(`after the page stayed open past midnight, it still shows yesterday's date, so today's counts and anything recorded "today" land on the wrong day. Work out today's date each time it is used, and render again when the page becomes visible (visibilitychange), not once when the page loads`);
     }
 
     // Sample data: "Clear" must clear it for good, not bring it back on the next open.
