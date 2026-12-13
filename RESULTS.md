@@ -188,7 +188,34 @@ After the comparison, `scripts/page-check.mjs` was added to the hook. It flags e
   - Society ranking: Opus, new 1, new 2, old 1, old 2.
   - Turf was not judged: the usage limit was hit.
   - New Haiku code scores were 3, 4, 3.5 and 2.5, against 3, 2, 2 and 2 before. Opus scored 8 and 7.
-- **What is still missing:** the dead pages are gone, but business rules remain wrong: month arithmetic, and sample data whose "Clear" wipes real records. That needs rule tests the model actually runs, not a page check.
+- **Turf (judged after the limit reset):** both new Haiku builds ranked above both old ones (code 3 and 4, against 2 and 2). Opus was first.
+- **What was still missing after this round:** the pages no longer died, but the business rules were still wrong (month arithmetic), and sample data came back after Clear or was wiped along with real records.
+
+## Two more tries: rule tests, a sample-data check and a final check
+
+Each round below rebuilt the three apps twice with Haiku 4.5. The judge scored the new builds blind, in one pool with Opus and the round-two builds above.
+
+- **Pushing for rule tests made things worse.**
+  - The hook asked for the money and date rules to go into their own file with `node --test` cases. All six builds did that, and all their tests passed.
+  - The judge still ranked these builds below round two's in every task. Code scores were 3 and 2 (tiffin), 2 and 2 (society), 2 and 2 (turf), against 4 and 3, 3 and 2, and 3 and 4 for round two.
+  - The tests only confirmed Haiku's own wrong rules. Meanwhile the restructuring broke the main screens: in one build a customer could not be added, and in another tapping a free slot did not open the booking form.
+  - The push was removed. The hook still runs tests a model writes on its own and reports the ones that fail.
+- **A sample-data check was added to the browser run.** It clicks the sample strip's "Clear", opens the page again, and reports if the sample data came back. On all earlier builds it flagged 8, including both round-two Haiku society apps the judge flagged for this, and no Opus build. It missed one tiffin build that the judge did flag.
+- **A final check before the model finishes** (a Claude Code Stop hook). It reruns the page checks on every page the model edited, and sends the model back if the app is still broken, at most twice.
+  - Why: in the rule-test round, Haiku was shown a load error 4 times, then reported "No `app is not defined` on load" while the page still failed exactly that way. The per-file report limit had stopped repeating it.
+- **With the sample check and the final check, Haiku did a little better.**
+  - All six builds passed every check.
+  - Turf: both new builds ranked above both round-two builds.
+  - Tiffin: one new build scored the best Haiku code score so far (5); the other was the worst.
+  - Society: mixed.
+  - The six new builds averaged a code score of 3.0, against 2.7 for round two's in the same pool. Opus scored 8, 7 and 8.
+  - With two builds per task this could be noise.
+- **The gap that remains is the business rules, which no check has fixed.**
+  - In the society app, dues were counted from a hard-coded month, or one payment marked a flat paid forever.
+  - In the turf app, money was added up by the day the game is played instead of the day it was paid.
+  - In one tiffin build, editing a customer created a copy.
+
+  Opus gets these right without any skill. Gemini Flash with the skill scored 5 to 6 for code in the first comparison, so the gap is narrower with the free models the skill is meant for than with Haiku 4.5.
 
 ## Screens
 

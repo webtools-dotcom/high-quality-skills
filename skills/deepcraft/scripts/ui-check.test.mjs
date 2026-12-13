@@ -47,3 +47,18 @@ test("accepts methods with default values, callbacks and browser functions", () 
   const js = "class App {\n  dateKey(d = new Date()) { return d.toISOString(); }\n  run(fn) { fn(this.dateKey()); requestAnimationFrame(() => {}); alert('Saved (2)'); }\n}\nnew App().run((x) => parseInt(x));";
   assert.deepEqual(undefinedCallFindings(page("", js)), []);
 });
+
+import { testFindings } from "./page-check.mjs";
+import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+test("reports a failing rule test by name", () => {
+  const dir = mkdtempSync(join(tmpdir(), "dc-test-"));
+  try {
+    writeFileSync(join(dir, "logic.test.mjs"), 'import test from "node:test";\nimport assert from "node:assert";\ntest("bill for June", () => assert.equal(1, 2));\n');
+    const f = testFindings(dir);
+    assert.equal(f.length, 1);
+    assert.match(f[0], /bill for June/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

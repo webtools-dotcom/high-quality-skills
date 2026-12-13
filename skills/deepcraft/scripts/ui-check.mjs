@@ -14,7 +14,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, extname, basename, dirname } from "node:path";
-import { staticFindings, smokeFindings, pageFor } from "./page-check.mjs";
+import { staticFindings, smokeFindings, pageFor, testFindings } from "./page-check.mjs";
 
 const UI_FILES = new Set([".html", ".htm", ".css", ".scss", ".jsx", ".tsx", ".vue", ".svelte", ".astro"]);
 const SCRIPT_FILES = new Set([".js", ".mjs", ".ts"]); // only the emoji and saved-data scans
@@ -77,7 +77,7 @@ export async function checkFile(file) {
   const plainPage = /\.(html?|m?js)$/i.test(file); // pages that open straight from disk, no build step
   const page = plainPage ? pageFor(file) : null;
   // Broken behaviour first, so it is never cut off by the line limit.
-  const findings = [...(plainPage ? staticFindings(dirname(file)) : []), ...(page ? await smokeFindings(page) : []), ...storageFindings(text),
+  const findings = [...(plainPage ? staticFindings(dirname(file)) : []), ...(page ? await smokeFindings(page) : []), ...(page ? testFindings(dirname(page)) : []), ...storageFindings(text),
     ...(isUiFile(file) ? detectorFindings(file) : []), ...emojiFindings(file)];
   if (findings.length === 0) return "";
   const shown = findings.slice(0, MAX_LINES);
@@ -110,6 +110,28 @@ if (mode === "--claude") {
   if (report) {
     process.stderr.write(report + "\n");
     process.exit(2); // PostToolUse exit 2: Claude Code shows stderr to the model
+  }
+} else if (mode === "--claude-stop") {
+  // Stop hook: before the agent says it is done, check once more that every page it touched works.
+  // Only broken behaviour counts here (errors, missing IDs or functions, failing tests). At most two rounds.
+  const input = readStdin();
+  const stateFile = join(tmpdir(), `deepcraft-ui-check-${String(input.session_id).replace(/[^\w-]/g, "")}.json`);
+  let state = {};
+  try { state = JSON.parse(readFileSync(stateFile, "utf8")); } catch {}
+  const pages = [...new Set(Object.keys(state).filter((f) => f !== "__stops" && existsSync(f) && /\.(html?|m?js)$/i.test(f)).map(pageFor).filter(Boolean))];
+  if ((state.__stops ?? 0) < 2 && pages.length) {
+    const found = [];
+    for (const page of pages) {
+      const dir = dirname(page);
+      for (const f of [...staticFindings(dir), ...(await smokeFindings(page)), ...testFindings(dir)]) found.push(`${basename(page)}: ${f}`);
+    }
+    if (found.length) {
+      state.__stops = (state.__stops ?? 0) + 1;
+      try { writeFileSync(stateFile, JSON.stringify(state)); } catch {}
+      process.stderr.write(`Not done yet: the deepcraft check just opened the app again and it still has these problems:\n- ${found.slice(0, MAX_LINES).join("\n- ")}\n` +
+        "Fix them and run node <skill folder>/scripts/ui-check.mjs on the page to confirm. Don't report anything as fixed or checked that this list still shows.\n");
+      process.exit(2); // Stop exit 2: Claude Code keeps the agent working and shows it stderr
+    }
   }
 } else if (mode === "--antigravity") {
   const input = readStdin();

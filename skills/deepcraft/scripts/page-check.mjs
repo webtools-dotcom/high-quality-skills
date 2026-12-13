@@ -8,7 +8,7 @@
 //                        Skipped silently when no browser is found or Node has no WebSocket.
 //                        Set DEEPCRAFT_BROWSER to a browser's path to choose one.
 
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { readFileSync, readdirSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, extname } from "node:path";
@@ -180,6 +180,25 @@ export async function smokeFindings(htmlFile, { maxClicks = 40 } = {}) {
       if (!(await evaluate("location.protocol === 'file:'"))) await open();
     }
 
+    // Sample data: "Clear" must clear it for good, not bring it back on the next open.
+    const FIND_CLEAR = `[...document.querySelectorAll('button, a, [role=button]')].find((b) => b.getClientRects().length > 0 && getComputedStyle(b).visibility !== 'hidden' && /^\\s*(clear|clear sample.*|remove sample.*|start fresh|start empty|use my own data)\\s*$/i.test(b.textContent)
+      && /sample|demo|example/i.test((b.closest('section, div, aside, header, p') || b.parentElement).textContent))`;
+    step = "reopening the page";
+    await open(); // back to the first screen, where a sample-data strip would be
+    if (await evaluate(`!!(${FIND_CLEAR})`)) {
+      step = 'clicking the sample data\'s "Clear"';
+      const size = () => evaluate("document.body.innerText.length");
+      const before = await size();
+      await evaluate(`(${FIND_CLEAR}).click()`);
+      await sleep(400);
+      const cleared = await size();
+      await open();
+      const reopened = await size();
+      const cameBack = cleared < before * 0.85 && reopened > cleared + (before - cleared) * 0.6;
+      if (cameBack || (await evaluate(`!!(${FIND_CLEAR})`)))
+        errors.push('after clearing the sample data and opening the page again, the sample data is back. Put sample data in only on the very first open (keep a "seeded" flag), and make Clear remove only the sample records, never ones the person added');
+    }
+
     // Old or foreign data under the same keys, as after an earlier version of the app.
     step = "reloading with old or broken saved data";
     const keys = (await evaluate("Object.keys(localStorage)")) ?? [];
@@ -203,4 +222,20 @@ export function pageFor(file) {
   if (/\.html?$/i.test(file)) return file;
   const pages = readdirSync(dir).filter((f) => /\.html?$/i.test(f));
   return pages.includes("index.html") ? join(dir, "index.html") : pages[0] ? join(dir, pages[0]) : null;
+}
+
+// --- 4. the app's own tests ----------------------------------------------------------------
+// If the agent wrote tests, run them after each edit and report the ones that fail.
+
+export function testFindings(dir) {
+  const names = readdirSync(dir);
+  const hasTests = names.some((f) => /\.(test|spec)\.m?js$/.test(f)) || (existsSync(join(dir, "test")) && readdirSync(join(dir, "test")).some((f) => /\.m?js$/.test(f)));
+  if (hasTests) {
+    const run = spawnSync(process.execPath, ["--test", "--test-reporter=tap"], { cwd: dir, encoding: "utf8", timeout: 60_000, env: Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^NODE_(OPTIONS|TEST_CONTEXT)$/.test(k))) });
+    const failed = [...(run.stdout ?? "").matchAll(/^\s*not ok \d+ - (.*)$/gm)].map((m) => m[1]).filter((n) => !/\.m?js$/.test(n));
+    return failed.slice(0, 4).map((n) => `test fails: "${n}"; fix the code (or the test, if the test is wrong), then run node --test again`);
+  }
+  // ponytail: no "write tests" nag. Pushing Haiku to split rules out and test them made its apps worse
+  // in a blind test (it tested its own wrong rules and broke the screens while restructuring).
+  return [];
 }
