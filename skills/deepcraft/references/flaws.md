@@ -1,0 +1,44 @@
+# Flaw hunt: the bugs a careful reviewer finds later
+
+Code that "works" in a first test usually still has these. Each comes with a way to catch it. Go through every one that applies to what you built, **try it on your own code**, fix what fails, and only then call it done. A clean read is not a check: run it, or trace one real value through by hand.
+
+## 1. Dates and time
+
+- **The day is in the user's time zone, not UTC.** `new Date().toISOString().slice(0, 10)` gives the UTC date. In India it returns yesterday until 5:30 in the morning, and turning a local midnight `Date` into a key this way puts every day one day early. Build day keys from local parts (`getFullYear`, `getMonth() + 1`, `getDate()`), or with `Intl.DateTimeFormat` and the place's time zone, and use the **same** function everywhere a day is written or compared.
+  - Check: search for `toISOString`, `toJSON` and `new Date("YYYY-MM-DD")` (that last one parses as UTC midnight). For each, ask whether it turns a moment into a day.
+- **Months have 28 to 31 days.** Loop over the real days (`new Date(year, month + 1, 0).getDate()`), never 30.
+- **Edges of a period:** the 1st and the last day of the month, Sunday to Monday, 31 December to 1 January. Try one by hand.
+- **When something starts and stops.** A customer, plan or member that joins on the 15th is not charged from the 1st. One that leaves stops counting. Past and future periods use the data as it was then.
+
+## 2. Money and counts
+
+- Work in whole units (paise, cents) or whole rupees, never floats that get rounded at the end.
+- Every price rule in the request appears in the code exactly once, and each combination is covered. Write the bill for one real case by hand and compare it with what the code shows.
+- A total on screen equals the sum of the rows under it.
+
+## 3. Data that can't make sense
+
+- If the request has "A or B", store one field with two values, not two yes/no fields that allow both or neither. Same for "X, Y or both".
+- Required fields are required in the form and checked in the code that saves. Phone numbers, amounts and dates are checked where they enter.
+- Deleting something removes or handles what points to it.
+- Saved data from an older version, or a broken saved value, doesn't crash the page: `JSON.parse` of what's stored can fail.
+
+## 4. Everything the request asked for
+
+List every noun and verb in the request and point to where each one works in the app. People expect to **add, see, change and remove** the things they keep, even if they only said "keep my customers". A missing "edit" is a flaw.
+
+## 5. User text placed into the page
+
+Names and notes typed by a person must not be put into `innerHTML` or an `onclick="..."` string as code. A name like `D'Souza` breaks an inline handler, and `<b>` changes the page. Use `textContent`, or escape the text, and attach handlers with `addEventListener` and an id in a `data-` attribute.
+
+## 6. Every state, on a phone
+
+Empty (first open), one item, very many items, a very long name, and a failed save. Each one looks intentional at 375 px wide, with no sideways scroll and tap targets of at least 44 px.
+
+## 7. Leftovers
+
+Variables that are computed and never used, functions nobody calls, a second copy of the same logic, a global `event` used inside a handler, and console logs. Delete them.
+
+## 8. Claims
+
+Your report says only what you actually ran or looked at. "Tested ✓" for something you didn't run is the worst flaw on this list, because it stops anyone from checking.

@@ -25,7 +25,7 @@ Commit to one. Know what you gave up. Imagine it broke next week: what broke? Ha
 
 ## 4. Plan in slices that work
 
-Each slice ends with something you can run. The first goes through the hard part, even if it's ugly. A good plan names the goal, the hard part, the decision with its reason, the slices, and what you are **not** doing. If it would fit another project after changing the nouns, it isn't a plan yet.
+Each slice ends with something you can run. The first goes through the hard part, even if it's ugly. A good plan names the goal, the hard part, the decision with its reason, the slices, and what you are **not** doing. If it would fit another project after changing the nouns, it isn't a plan yet. When you were asked to build, the plan is for you: keep going and build it in the same turn. Stop at a plan only when the person asked for one.
 
 ## 5. Write the least code that is clear
 
@@ -37,6 +37,7 @@ Each slice ends with something you can run. The first goes through the hard part
 - One name per thing, one argument order, one input shape. Don't add aliases, don't accept "a Set, an array or an object", and don't guess which argument is which. If a signature must change, update its callers. A function that adapts to every caller is the hardest kind to trust.
 - Comment only what would surprise a reader, in one line.
 - Never hide an error. Decide what the user sees and what state remains.
+- A screen looks like it belongs to its subject. No purple or blue gradient headers, no gradient stat cards, no emoji as icons: use one accent colour, plain type with clear sizes, and real icons or none.
 
 ## 6. Prove it, then cut it
 
@@ -44,7 +45,16 @@ Run it, including the nastiest case for the hard part. If something surprises yo
 
 Then read the diff as a stranger and make it smaller. Remove helpers with one use, checks for things that can't happen, comments that repeat the code, options nobody asked for, and edits to unrelated lines. Ask what else used the thing you changed, and whether the same mistake lives somewhere else. Run the checks again.
 
-If you could not run or see something, say exactly that.
+**Before you call a feature or app done, hunt for flaws.** Open `references/flaws.md` (always, on top of any other file) and try each item that applies on your own code. The ones that catch almost every first version:
+
+- A day worked out with `toISOString()` is the UTC day, not the user's.
+- A loop over a month that assumes 30 days, or bills from the 1st for someone who joined later.
+- Two yes/no fields for one either-or choice, so "both" or "neither" can be saved.
+- Something the person keeps that can be added but not edited or removed.
+- Typed names put into `innerHTML` or an inline `onclick`.
+- A price or count you never checked against one case worked out by hand.
+
+If you could not run or see something, say exactly that. Never write "tested" or a tick for what you didn't run.
 
 ## 7. Report like a colleague
 
@@ -52,7 +62,7 @@ Result first. Then the one or two decisions they would want to know, what you ch
 
 ## When you need more
 
-Open **one** file, and only if the task is that kind and not small. Their examples show a way of thinking. Don't copy their answers, names, colours or layouts into other work.
+Open **one** of these, and only if the task is that kind and not small, plus `references/flaws.md` before finishing any feature or app. Their examples show a way of thinking. Don't copy their answers, names, colours or layouts into other work.
 
 | Work | File |
 |---|---|
@@ -60,4 +70,5 @@ Open **one** file, and only if the task is that kind and not small. Their exampl
 | Structuring several functions or files | `references/code.md` |
 | A bug whose cause isn't obvious | `references/debugging.md` |
 | A screen | `references/ui.md` |
+| Before calling a feature or app done | `references/flaws.md` (always) |
 | Review, audit, before shipping | `references/review.md` |

@@ -36,6 +36,22 @@ All 8 runs passed every hidden test. Without the skill, Haiku 5.5 already wrote 
 
 The skill helps most where a model has bad habits of its own.
 
+## Whole prototypes: Claude Haiku 4.5
+
+The closest test of real use: one request for a complete phone web app, then a review of the finished code for flaws, the way a stronger model would review it later. Scored blind, out of 10.
+
+- **Tiffin service** (customers, skipped days, today's cooking count, monthly bills).
+- **Housing-society maintenance** (payments, advance payments, who hasn't paid, total owed, receipts). The flaw checklist was not written from this app.
+
+| App | No skill | Skill without flaw hunt | Skill with flaw hunt |
+|---|---|---|---|
+| Tiffin | 4, 6 | 4, 3.5 | 7, 6, and one run that stopped after a plan |
+| Society | 4, 4 | | 4, 5.5 |
+
+What the flaw hunt changed: the best tiffin run used local dates, one field for veg or non-veg, correct month lengths and escaped names, all items on the list. What it didn't: the society runs mostly wrote the app in two or three steps without opening the skill, and every society app still mishandled advance payments when deciding who hasn't paid. Gradient cards and emoji icons dropped from every no-skill app to half of the skill apps.
+
+The run that stopped after a plan led to one more line in the skill: when asked to build, build in the same turn. That line has not been retested.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.
