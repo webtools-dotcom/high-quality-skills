@@ -7,6 +7,8 @@ description: How a senior engineer thinks, plans, structures code and designs sc
 
 You already know how to write code. This is about the decisions around it: what is really being asked, which part is hard, which approach fits, and how little is enough. Think these through in your reasoning. Show the user decisions and results, not the steps.
 
+**When you build an app, a feature or a screen, read `references/flaws.md` now, before writing code**, so you avoid its traps instead of finding them later. You will check your work against it again at the end.
+
 ## 1. Find the real request
 
 Ask what someone will do differently once this exists, and what would make them say "that's not what I meant". If two readings lead to different work and the code can't settle it, ask one question with your recommended answer. Otherwise choose, say so in one line, and go on.
@@ -53,8 +55,9 @@ Then read the diff as a stranger and make it smaller. Remove helpers with one us
 - Something the person keeps that can be added but not edited or removed.
 - Typed names put into `innerHTML` or an inline `onclick`.
 - A price or count you never checked against one case worked out by hand.
+- A rule the request implies but nobody wrote down, such as a payment made in advance counting for later months. Work one such case through the code.
 
-If you could not run or see something, say exactly that. Never write "tested" or a tick for what you didn't run.
+In your report, list the flaw checks you ran and what each one found. If you could not run or see something, say exactly that. Never write "tested" or a tick for what you didn't run.
 
 ## 7. Report like a colleague
 

@@ -52,6 +52,22 @@ What the flaw hunt changed: the best tiffin run used local dates, one field for 
 
 The run that stopped after a plan led to one more line in the skill: when asked to build, build in the same turn. That line has not been retested.
 
+## Making sure the model reads the skill
+
+In the runs above, Haiku 4.5 often wrote the whole society app in two or three steps without opening the skill. So `AGENTS.md` now says the first action for any build is to load the skill and read `flaws.md`, `SKILL.md` says to read `flaws.md` before writing code, and `/deepcraft` was added (a command file for OpenCode; in Claude Code and Antigravity the skill already is a slash command). Four more society builds with Haiku 4.5, with every tool call logged:
+
+| How it was asked | Loaded the skill | Read `flaws.md` before coding | Score |
+|---|---|---|---|
+| Plain request, new `AGENTS.md` | 2 of 2 | 2 of 2 | 4, 4 |
+| Starting with `/deepcraft` | 2 of 2 | 2 of 2 | 6.5, 5.5 |
+
+Earlier society scores: 4 and 4 without the skill, 4 and 5.5 with it.
+
+- **Reading is now reliable:** 4 of 4, up from about 0 of 2. All four handle advance payments in some way, and none has a gradient (the earlier eight had 20 between them).
+- **`/deepcraft` gave the better code.** Both runs record which months each payment covers, so a flat that paid ahead shows as paid. The two plain-request runs keep one running total of money paid against months since January 2024, so every flat starts out owing about Rs 90,000, and a payment made in advance goes to 2024 instead of the coming months.
+- **Still missed:** no run lets you edit a payment, only one can delete one, and when billing starts was guessed in all four. Two reports still tick checks that the code fails. Reading the checklist is not the same as passing it.
+- Not yet tried in OpenCode or Antigravity themselves.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.

@@ -14,7 +14,7 @@ Most AI code passes its tests and is still hard to live with: too long, split in
 6. **Prove it, then cut it:** run the nastiest case, then make the diff smaller.
 7. **Report like a colleague:** result, key decision, what was checked, what isn't done.
 
-It ships as one short `SKILL.md` plus five reference files the agent opens only when the task needs them:
+It ships as one short `SKILL.md` plus six reference files. The agent reads `flaws.md` for every build and opens the others only when the task needs them:
 
 | File | Opened for |
 |---|---|
@@ -23,8 +23,9 @@ It ships as one short `SKILL.md` plus five reference files the agent opens only 
 | [`references/debugging.md`](skills/deepcraft/references/debugging.md) | a bug whose cause isn't obvious |
 | [`references/ui.md`](skills/deepcraft/references/ui.md) | anything a person will look at |
 | [`references/review.md`](skills/deepcraft/references/review.md) | reviews, audits, before shipping |
+| [`references/flaws.md`](skills/deepcraft/references/flaws.md) | every app or feature, before coding and again before calling it done |
 
-[`AGENTS.md`](AGENTS.md) holds a 120-word version of the same method. It goes into your tool's always-on rules, so even small tasks get the basics and the agent knows to load the full skill for bigger ones.
+[`AGENTS.md`](AGENTS.md) holds a short version of the same method. It goes into your tool's always-on rules and tells the agent to load the full skill and `flaws.md` as its first step for any build. [`commands/deepcraft.md`](commands/deepcraft.md) adds a `/deepcraft` command to OpenCode.
 
 **Does it help?** In small tests on a free model it made code noticeably cleaner and shorter, and made screens more focused. It did not change whether tasks passed, because free models already pass easy tasks. The numbers and their limits are in [RESULTS.md](RESULTS.md).
 
@@ -55,7 +56,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1   # Windows
 
 ### By hand
 
-Copy `skills/deepcraft` into your tool's skills folder, and paste the contents of `AGENTS.md` into its global rules file.
+Copy `skills/deepcraft` into your tool's skills folder, and paste the contents of `AGENTS.md` into its global rules file. For OpenCode, also copy `commands/deepcraft.md` into `~/.config/opencode/commands/`.
 
 | Tool | Skills folder | Global rules file |
 |---|---|---|
@@ -68,7 +69,13 @@ For one project only, use `.agents/skills/deepcraft/` and an `AGENTS.md` at the 
 
 ## Use
 
-Work as usual. The rules apply to every task, and the agent loads the full skill for features, plans, hard bugs, screens and reviews. To be sure it is used, start a request with "use deepcraft".
+Work as usual. The rules tell the agent to load the skill for features, apps, screens, plans, hard bugs and reviews, but weaker models sometimes skip it. **To make sure it is read, start the request with `/deepcraft`:**
+
+```
+/deepcraft build me a tiffin tracker for 30 customers ...
+```
+
+In Claude Code and Antigravity, `/deepcraft` is the skill itself. In OpenCode it is the command file, which tells the model to read the skill and `flaws.md` before coding and to report each flaw check it ran.
 
 For large work, ask for the plan first, read it, then build in a fresh chat. Free models keep quality better with a short, focused context.
 

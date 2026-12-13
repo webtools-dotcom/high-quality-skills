@@ -47,6 +47,14 @@ Install-For "OpenCode" "$UserHome\.config\opencode" "$UserHome\.config\opencode\
 Install-For "Codex" "$UserHome\.codex" "$UserHome\.agents\skills" "$UserHome\.codex\AGENTS.md"
 Install-For "Shared .agents folder" "$UserHome\.agents" "$UserHome\.agents\skills" ""
 
+# OpenCode has no slash command for skills, so /deepcraft comes from a command file.
+if (Test-Path "$UserHome\.config\opencode") {
+  $cmds = "$UserHome\.config\opencode\commands"
+  New-Item -ItemType Directory -Force $cmds | Out-Null
+  Copy-Item (Join-Path $here "commands\*.md") $cmds -Force
+  Write-Output "  /deepcraft command -> $cmds"
+}
+
 if (-not $script:found) {
   Write-Output "No supported tool found. Copy skills\* into your tool's skills folder by hand (see README)."
   exit 1

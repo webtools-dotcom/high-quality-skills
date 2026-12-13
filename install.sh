@@ -49,6 +49,13 @@ install_for "OpenCode"             "$HOME/.config/opencode"  "$HOME/.config/open
 install_for "Codex"                "$HOME/.codex"            "$HOME/.agents/skills"          "$HOME/.codex/AGENTS.md"
 install_for "Shared .agents folder" "$HOME/.agents"          "$HOME/.agents/skills"
 
+# OpenCode has no slash command for skills, so /deepcraft comes from a command file.
+if [ -d "$HOME/.config/opencode" ]; then
+  mkdir -p "$HOME/.config/opencode/commands"
+  cp "$here"/commands/*.md "$HOME/.config/opencode/commands/"
+  echo "  /deepcraft command -> $HOME/.config/opencode/commands"
+fi
+
 if [ "$found" = 0 ]; then
   echo "No supported tool found. Copy skills/* into your tool's skills folder by hand (see README)."
   exit 1

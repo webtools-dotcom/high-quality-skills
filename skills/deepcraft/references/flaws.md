@@ -16,29 +16,33 @@ Code that "works" in a first test usually still has these. Each comes with a way
 - Every price rule in the request appears in the code exactly once, and each combination is covered. Write the bill for one real case by hand and compare it with what the code shows.
 - A total on screen equals the sum of the rows under it.
 
-## 3. Data that can't make sense
+## 3. Rules the request implies
+
+Each sentence of the request carries rules nobody spelled out. "Flats can pay several months in advance" means a flat that paid three months ahead is **not** unpaid this month, and its balance can't go negative or vanish. "Customers can skip days" means a skip on a day already billed changes that bill. Write each implied rule as one line, then put one real case of it through your code by hand.
+
+## 4. Data that can't make sense
 
 - If the request has "A or B", store one field with two values, not two yes/no fields that allow both or neither. Same for "X, Y or both".
 - Required fields are required in the form and checked in the code that saves. Phone numbers, amounts and dates are checked where they enter.
 - Deleting something removes or handles what points to it.
 - Saved data from an older version, or a broken saved value, doesn't crash the page: `JSON.parse` of what's stored can fail.
 
-## 4. Everything the request asked for
+## 5. Everything the request asked for
 
 List every noun and verb in the request and point to where each one works in the app. People expect to **add, see, change and remove** the things they keep, even if they only said "keep my customers". A missing "edit" is a flaw.
 
-## 5. User text placed into the page
+## 6. User text placed into the page
 
 Names and notes typed by a person must not be put into `innerHTML` or an `onclick="..."` string as code. A name like `D'Souza` breaks an inline handler, and `<b>` changes the page. Use `textContent`, or escape the text, and attach handlers with `addEventListener` and an id in a `data-` attribute.
 
-## 6. Every state, on a phone
+## 7. Every state, on a phone
 
 Empty (first open), one item, very many items, a very long name, and a failed save. Each one looks intentional at 375 px wide, with no sideways scroll and tap targets of at least 44 px.
 
-## 7. Leftovers
+## 8. Leftovers
 
 Variables that are computed and never used, functions nobody calls, a second copy of the same logic, a global `event` used inside a handler, and console logs. Delete them.
 
-## 8. Claims
+## 9. Claims
 
 Your report says only what you actually ran or looked at. "Tested ✓" for something you didn't run is the worst flaw on this list, because it stops anyone from checking.
