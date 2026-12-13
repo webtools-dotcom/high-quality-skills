@@ -6,13 +6,15 @@
 //   node ui-check.mjs --antigravity    Antigravity PostToolUse hook (hook JSON on stdin)
 //
 // Uses Impeccable's free rule-based detector (no AI model, no key) on pages and stylesheets,
-// plus an emoji-as-icon scan and a saved-data scan (JSON.parse of storage without a guard).
+// plus an emoji-as-icon scan, a saved-data scan (JSON.parse of storage without a guard), and
+// page-check.mjs: missing element IDs, undefined functions, and a headless load-and-click run.
 // Never blocks work: if npx, the network or the detector fails, it stays silent.
 
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, extname, basename } from "node:path";
+import { join, extname, basename, dirname } from "node:path";
+import { staticFindings, smokeFindings, pageFor } from "./page-check.mjs";
 
 const UI_FILES = new Set([".html", ".htm", ".css", ".scss", ".jsx", ".tsx", ".vue", ".svelte", ".astro"]);
 const SCRIPT_FILES = new Set([".js", ".mjs", ".ts"]); // only the emoji and saved-data scans
@@ -69,15 +71,20 @@ export function storageFindings(text) {
   return found.slice(0, 4);
 }
 
-export function checkFile(file) {
+export async function checkFile(file) {
   if (!isCheckedFile(file) || !existsSync(file)) return "";
   const text = readFileSync(file, "utf8");
-  const findings = [...(isUiFile(file) ? detectorFindings(file) : []), ...emojiFindings(file), ...storageFindings(text)];
+  const plainPage = /\.(html?|m?js)$/i.test(file); // pages that open straight from disk, no build step
+  const page = plainPage ? pageFor(file) : null;
+  // Broken behaviour first, so it is never cut off by the line limit.
+  const findings = [...(plainPage ? staticFindings(dirname(file)) : []), ...(page ? await smokeFindings(page) : []), ...storageFindings(text),
+    ...(isUiFile(file) ? detectorFindings(file) : []), ...emojiFindings(file)];
   if (findings.length === 0) return "";
   const shown = findings.slice(0, MAX_LINES);
   const more = findings.length > shown.length ? `\n- and ${findings.length - shown.length} more` : "";
-  return `deepcraft UI check found ${findings.length} problem(s) in ${basename(file)} as saved at ${new Date().toTimeString().slice(0, 8)} (if you made more edits at once, a later report may already show them fixed):\n- ${shown.join("\n- ")}${more}\n` +
-    "Fix them now (see the skill's references/ui.md and references/flaws.md). Low contrast: darken the colour in :root until text is 4.5:1 or more.";
+  return `deepcraft check found ${findings.length} problem(s) in ${basename(file)} as saved at ${new Date().toTimeString().slice(0, 8)} (if you made more edits at once, a later report may already show them fixed):\n- ${shown.join("\n- ")}${more}\n` +
+    "Fix them now (see the skill's references/ui.md and references/flaws.md). Low contrast: darken the colour in :root until text is 4.5:1 or more. " +
+    "Errors on load or on a click mean that part of the app does not work at all: fix those first.";
 }
 
 // Stop repeating the same file's report forever: at most MAX_REPORTS_PER_FILE per session.
@@ -99,7 +106,7 @@ const mode = process.argv[2];
 if (mode === "--claude") {
   const input = readStdin();
   const file = input.tool_input?.file_path;
-  const report = isCheckedFile(file) && allowedToReport(input.session_id, file) ? checkFile(file) : "";
+  const report = isCheckedFile(file) && allowedToReport(input.session_id, file) ? await checkFile(file) : "";
   if (report) {
     process.stderr.write(report + "\n");
     process.exit(2); // PostToolUse exit 2: Claude Code shows stderr to the model
@@ -109,11 +116,11 @@ if (mode === "--claude") {
   const args = input.toolCall?.args ?? {};
   const readsOnly = /view|read|list|search|grep|find/i.test(input.toolCall?.name ?? "");
   const file = readsOnly ? undefined : Object.values(args).find(isCheckedFile);
-  const report = file && !input.error && allowedToReport(input.conversationId, file) ? checkFile(file) : "";
+  const report = file && !input.error && allowedToReport(input.conversationId, file) ? await checkFile(file) : "";
   // Antigravity replaces the tool result with overwriteResult, so say the edit itself worked.
   process.stdout.write(JSON.stringify(report ? { overwriteResult: `The file was saved.\n\n${report}` } : {}));
 } else if (import.meta.url.endsWith(basename(process.argv[1] ?? ""))) {
-  const reports = process.argv.slice(2).map(checkFile).filter(Boolean);
+  const reports = (await Promise.all(process.argv.slice(2).map(checkFile))).filter(Boolean);
   if (reports.length) {
     console.log(reports.join("\n\n"));
     process.exit(1);

@@ -21,3 +21,29 @@ test("accepts a version or shape check", () => {
 test("ignores JSON.parse that isn't reading storage", () => {
   assert.ok(!flagged(`const body = JSON.parse(text);`));
 });
+
+import { missingIdFindings, undefinedCallFindings } from "./page-check.mjs";
+const page = (html, js) => [{ name: "index.html", text: html }, { name: "app.js", text: js }];
+
+test("flags an element ID the code looks up that the page lacks", () => {
+  const f = missingIdFindings(page('<button id="save">Save</button>', 'document.getElementById("save").onclick = go;\ndocument.getElementById("closeBtn").onclick = stop;'));
+  assert.equal(f.length, 1);
+  assert.match(f[0], /closeBtn/);
+});
+
+test("accepts IDs made in code, by a helper, or with a prefix", () => {
+  const js = 'const $ = (id) => document.getElementById(id);\n$("total").textContent = 1;\nel("div", { id: "modal-root" });\nlist.innerHTML = `<li id="row-${n}">`;\n' +
+    'document.getElementById("modal-root"); document.getElementById("row-3"); booking.id = Date.now();';
+  assert.deepEqual(missingIdFindings(page('<p id="total"></p>', js)), []);
+});
+
+test("flags a function that is called but never written", () => {
+  const f = undefinedCallFindings(page("", "function render() { viewCustomers(); }\nrender();"));
+  assert.equal(f.length, 1);
+  assert.match(f[0], /viewCustomers/);
+});
+
+test("accepts methods with default values, callbacks and browser functions", () => {
+  const js = "class App {\n  dateKey(d = new Date()) { return d.toISOString(); }\n  run(fn) { fn(this.dateKey()); requestAnimationFrame(() => {}); alert('Saved (2)'); }\n}\nnew App().run((x) => parseInt(x));";
+  assert.deepEqual(undefinedCallFindings(page("", js)), []);
+});

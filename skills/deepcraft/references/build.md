@@ -65,7 +65,7 @@ On first open, show a shop that has been running for a month: 12 customers with 
 
 ## 8. Build in working slices
 
-1. Entries, `balanceOf` and "since when" as plain functions, checked by hand: credit 500, credit 300, pay 600 means balance 200, owed since the date of the 300.
+1. Entries, `balanceOf` and "since when" as plain functions in their own file (`ledger.js`), with a few `node --test` cases: credit 500, credit 300, pay 600 means balance 200, owed since the date of the 300; and one case that crosses a month end. Money and date rules are where wrong numbers hide, and a test finds them in a second.
 2. The record sheet and the home list, saving to localStorage with a version number in the stored object.
 3. The ledger page with edit and delete.
 4. Sample data, WhatsApp reminder, empty and error states.
@@ -73,7 +73,7 @@ On first open, show a shop that has been running for a month: 12 customers with 
 
 ## 9. Check, then report
 
-Run `flaws.md` and the checks in `ui.md`. Work one balance through by hand and compare it with the screen. Then report like this:
+Run the skill's checker on every page and script (`node <skill folder>/scripts/ui-check.mjs index.html app.js`) and fix every error it lists, then run `flaws.md`. Work one balance through by hand and compare it with the screen. Then report like this:
 
 > Built the credit book: home shows ₹18,450 out on credit and who to remind first; recording takes two taps and a number. Balances are always worked out from the entries, so editing or deleting a wrong entry can't leave a wrong total. Customer pages look like the notebook, and Remind writes the WhatsApp message for you. Checked: a hand-worked balance, partial and over-payment, a 45-day-old credit, 375 px width. Not done: backup to a file, more than one shop.
 

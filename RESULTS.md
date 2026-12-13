@@ -168,6 +168,28 @@ Claude Opus 5.5 built the tiffin, society and turf apps once each, without the s
   - The judge did not run the apps.
   - File layout hints at the model: the Haiku builds are single files.
 
+## Closing the gap: a page check that opens the app
+
+After the comparison, `scripts/page-check.mjs` was added to the hook. It flags element IDs the code looks up that the page lacks, and functions called but never written. It also opens the page in headless Chrome or Edge, clicks every button, reloads with old saved data, and reports every error.
+
+- **On the 28 earlier builds:**
+  - The static part flags 4: both dead Haiku turf apps, the broken Haiku society receipt, and DeepSeek's 5 missing views. It raises no false alarm on any Opus or Gemini build.
+  - The browser run also catches 10 of the 13 apps that crash on old saved data.
+- **Haiku 4.5 rebuilt all three apps twice each with the new hook (about $1.85):**
+
+  | Problem | Old Haiku builds | New Haiku builds |
+  | --- | --- | --- |
+  | Dead on load or on a button | 4 of 6 | 0 of 6 |
+  | Crash on old saved data | 4 of 6 | 0 of 6 |
+
+  These counts come from the checker itself.
+- **Blind judge again (Sonnet 5.5, old and new Haiku builds plus Opus in one pool):**
+  - Tiffin ranking: Opus, new 2, old 1, new 1, old 2.
+  - Society ranking: Opus, new 1, new 2, old 1, old 2.
+  - Turf was not judged: the usage limit was hit.
+  - New Haiku code scores were 3, 4, 3.5 and 2.5, against 3, 2, 2 and 2 before. Opus scored 8 and 7.
+- **What is still missing:** the dead pages are gone, but business rules remain wrong: month arithmetic, and sample data whose "Clear" wipes real records. That needs rule tests the model actually runs, not a page check.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.

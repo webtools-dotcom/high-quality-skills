@@ -1,0 +1,206 @@
+// deepcraft page check: catches a page that is broken before anyone opens it.
+// Used by ui-check.mjs on the folder of the file that was just edited.
+//
+//   staticFindings(dir)  element IDs the code looks up that no page or script creates,
+//                        and functions that are called but never defined.
+//   smokeFindings(html)  opens the page in a headless Chrome or Edge, clicks every button,
+//                        then reloads it with junk saved data, and reports the errors thrown.
+//                        Skipped silently when no browser is found or Node has no WebSocket.
+//                        Set DEEPCRAFT_BROWSER to a browser's path to choose one.
+
+import { spawn } from "node:child_process";
+import { readFileSync, readdirSync, existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, extname } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const SOURCE = new Set([".html", ".htm", ".js", ".mjs"]);
+const lineOf = (text, index) => text.slice(0, index).split("\n").length;
+
+function sources(dir) {
+  return readdirSync(dir)
+    .filter((f) => SOURCE.has(extname(f).toLowerCase()) && !/\.(test|spec)\.|^(serve|server|vite\.config|eslint\.config)\./.test(f))
+    .map((f) => ({ name: f, text: readFileSync(join(dir, f), "utf8") }));
+}
+
+// Script parts only: a page's <script> bodies and on...="..." handlers, or a whole .js file.
+const scriptOf = ({ name, text }) =>
+  /\.html?$/i.test(name)
+    ? [...text.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi), ...text.matchAll(/\son\w+\s*=\s*"([^"]*)"/gi)].map((m) => m[1]).join("\n;\n")
+    : text;
+
+// --- 1. element IDs looked up but never created -------------------------------------------
+
+export function missingIdFindings(files) {
+  if (!files.some((f) => /\.html?$/i.test(f.name))) return []; // no page yet: nothing to compare with
+  const all = files.map((f) => f.text).join("\n");
+  const defined = new Set([
+    ...[...all.matchAll(/\bid\s*=\s*["'`]([\w-]+)["'`]/g)].map((m) => m[1]),
+    ...[...all.matchAll(/\.id\s*=\s*["'`]([\w-]+)["'`]/g)].map((m) => m[1]),
+    ...[...all.matchAll(/[{,]\s*["']?id["']?\s*:\s*["'`]([\w-]+)["'`]/g)].map((m) => m[1]), // el("div", { id: "x" })
+    ...[...all.matchAll(/setAttribute\(\s*["']id["']\s*,\s*["'`]([\w-]+)/g)].map((m) => m[1]),
+  ]);
+  // IDs built at run time (id="row-${n}"): skip lookups that start with the same prefix.
+  const built = [...all.matchAll(/\bid\s*=\s*["'`]?([\w-]*)\$\{/g)].map((m) => m[1]);
+  if (built.includes("")) return [];
+  // Helpers like  const $ = (id) => document.getElementById(id)
+  const helpers = [...all.matchAll(/(?:function\s+([\w$]+)\s*\(\s*(\w+)\s*\)\s*\{\s*return|(?:const|let|var)\s+([\w$]+)\s*=\s*(?:function\s*)?\(?\s*(\w+)\s*\)?\s*(?:=>)?\s*\{?\s*(?:return\s+)?)\s*document\.getElementById\(\s*(\w+)\s*\)/g)]
+    .filter((m) => (m[2] ?? m[4]) === m[5]).map((m) => (m[1] ?? m[3]).replace(/\$/g, "\\$"));
+  const lookup = new RegExp(`(?:getElementById|${["querySelector(?:All)?", ...helpers].join("|")})\\(\\s*["'\`](#?)([\\w-]+)["'\`]\\s*\\)`, "g");
+  const found = [];
+  for (const f of files) {
+    for (const m of f.text.matchAll(lookup)) {
+      const isQuery = /^querySelector/.test(m[0]);
+      if (isQuery && !m[1]) continue; // querySelector('button') etc.: not an ID
+      if (!isQuery && m[1]) continue;
+      if (!defined.has(m[2]) && !built.some((p) => m[2].startsWith(p)) && !found.some((x) => x.id === m[2]))
+        found.push({ id: m[2], text: `${f.name} line ${lineOf(f.text, m.index)}: looks up #${m[2]}, but no element has id="${m[2]}"; this returns null and the next line that uses it crashes the page` });
+    }
+  }
+  return found.slice(0, 5).map((x) => x.text);
+}
+
+// --- 2. functions called but never defined ------------------------------------------------
+
+const KEYWORDS = new Set("if for while switch catch return typeof function new await async yield do else case delete void in of instanceof with super this import export class extends throw try finally let const var get set static".split(" "));
+const BROWSER_GLOBALS = new Set("alert confirm prompt requestAnimationFrame cancelAnimationFrame getComputedStyle matchMedia open close print scrollTo scrollBy focus blur postMessage requestIdleCallback cancelIdleCallback addEventListener removeEventListener dispatchEvent showModal $ $$ CSS Image Audio Option FileReader Blob File FormData Notification require".split(" "));
+
+export function undefinedCallFindings(files) {
+  const code = files.map((f) => ({ name: f.name, js: scriptOf(f) }));
+  // Strip quoted strings and comments so words in text aren't read as calls.
+  const clean = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:\\])\/\/.*$/gm, "$1").replace(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g, '""');
+  const all = code.map((c) => clean(c.js)).join("\n");
+  const defined = new Set();
+  const add = (list) => list.split(",").forEach((p) => { const n = p.replace(/[{}[\]\s.]|=.*$/g, "").split(":").pop(); if (n) defined.add(n); });
+  for (const m of all.matchAll(/\b(?:function\*?|class)\s+([\w$]+)/g)) defined.add(m[1]);
+  for (const m of all.matchAll(/\b(?:const|let|var)\s+([\w$]+)/g)) defined.add(m[1]);
+  for (const m of all.matchAll(/\b(?:const|let|var)\s*[{[]([^}\]]*)[}\]]/g)) add(m[1]);
+  for (const m of all.matchAll(/function\s*[\w$]*\s*\(([^)]*)\)/g)) add(m[1]);
+  for (const m of all.matchAll(/\(([^()]*)\)\s*=>/g)) add(m[1]);
+  for (const m of all.matchAll(/([\w$]+)\s*=>/g)) defined.add(m[1]);
+  for (const m of all.matchAll(/catch\s*\(\s*([\w$]+)/g)) defined.add(m[1]);
+  for (const m of all.matchAll(/^\s*(?:(?:async|static|get|set)\s+)*\*?([\w$]+)\s*\(((?:[^()]|\([^()]*\))*)\)\s*\{/gm)) if (!KEYWORDS.has(m[1])) { defined.add(m[1]); add(m[2]); } // methods
+  for (const m of all.matchAll(/import\s*\{([^}]*)\}/g)) add(m[1].replace(/\s+as\s+/g, ":"));
+  for (const m of all.matchAll(/import\s+([\w$]+)\s+from|import\s*\*\s*as\s+([\w$]+)/g)) defined.add(m[1] ?? m[2]);
+  for (const m of all.matchAll(/(?:window|globalThis|self)\.([\w$]+)\s*=/g)) defined.add(m[1]);
+  const found = [];
+  for (const c of code) {
+    const js = clean(c.js);
+    for (const m of js.matchAll(/(?<![\w$.\]\)'"`])([A-Za-z_$][\w$]*)\(/g)) {
+      const n = m[1];
+      if (defined.has(n) || KEYWORDS.has(n) || BROWSER_GLOBALS.has(n) || n in globalThis || found.some((x) => x.n === n)) continue;
+      if (/(?:function|class|new)\s+$/.test(js.slice(Math.max(0, m.index - 10), m.index))) continue;
+      found.push({ n, text: `${c.name}: ${n}() is called but never defined anywhere; whatever calls it does nothing but throw` });
+    }
+  }
+  return found.length > 6 ? [] : found.map((x) => x.text); // many at once: more likely code this scan can't read
+}
+
+export function staticFindings(dir) {
+  const files = sources(dir);
+  return [...missingIdFindings(files), ...undefinedCallFindings(files)];
+}
+
+// --- 3. load the page and click everything ------------------------------------------------
+
+function findBrowser() {
+  const env = process.env.DEEPCRAFT_BROWSER;
+  if (env) return existsSync(env) ? env : null;
+  const pf = [process.env.PROGRAMFILES, process.env["PROGRAMFILES(X86)"], process.env.LOCALAPPDATA].filter(Boolean);
+  const list = [
+    ...pf.flatMap((p) => [join(p, "Google/Chrome/Application/chrome.exe"), join(p, "Microsoft/Edge/Application/msedge.exe")]),
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+    "/Applications/Chromium.app/Contents/MacOS/Chromium",
+    "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/microsoft-edge", "/snap/bin/chromium",
+  ];
+  return list.find((p) => existsSync(p)) ?? null;
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Runs in the page: the visible things a person would tap, in page order.
+const CLICKABLES = `(() => [...document.querySelectorAll('button, [role=button], [role=tab], a[href^="#"], summary, [onclick], input[type=checkbox], input[type=radio], select')]
+  .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !e.disabled && !/delete|remove|clear|reset|cancel booking/i.test(e.textContent + (e.getAttribute('aria-label') || '')); }))()`;
+
+export async function smokeFindings(htmlFile, { maxClicks = 40 } = {}) {
+  const browser = findBrowser();
+  if (!browser || typeof WebSocket !== "function") return [];
+  const profile = mkdtempSync(join(tmpdir(), "deepcraft-page-"));
+  const proc = spawn(browser, ["--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--remote-debugging-port=0",
+    `--user-data-dir=${profile}`, "--window-size=390,844", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+  const errors = [];
+  let ws;
+  try {
+    const wsUrl = await new Promise((res, rej) => {
+      let buf = "";
+      const t = setTimeout(() => rej(new Error("browser did not start")), 15000);
+      proc.stderr.on("data", (d) => { buf += d; const m = buf.match(/DevTools listening on (ws:\/\/\S+)/); if (m) { clearTimeout(t); res(m[1]); } });
+      proc.on("exit", () => rej(new Error("browser exited")));
+    });
+    const port = new URL(wsUrl).port;
+    let page;
+    for (let i = 0; i < 20 && !page; i++) {
+      page = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === "page");
+      if (!page) await sleep(250);
+    }
+    ws = new WebSocket(page.webSocketDebuggerUrl);
+    await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+    let id = 0, step = "on load";
+    const waiting = new Map();
+    let loaded = () => {};
+    ws.onmessage = (e) => {
+      const msg = JSON.parse(e.data);
+      if (msg.id && waiting.has(msg.id)) { waiting.get(msg.id)(msg.result ?? {}); waiting.delete(msg.id); }
+      if (msg.method === "Runtime.exceptionThrown") {
+        const d = msg.params.exceptionDetails;
+        const what = (d.exception?.description ?? d.text ?? "error").split("\n")[0];
+        const where = d.url ? ` (${d.url.split("/").pop()} line ${d.lineNumber + 1})` : "";
+        const text = `${step}: ${what}${where}`;
+        if (!errors.includes(text)) errors.push(text);
+      }
+      if (msg.method === "Page.javascriptDialogOpening") send("Page.handleJavaScriptDialog", { accept: true, promptText: "1" });
+      if (msg.method === "Page.loadEventFired") loaded();
+    };
+    const send = (method, params = {}) => new Promise((res) => { const n = ++id; waiting.set(n, res); ws.send(JSON.stringify({ id: n, method, params })); });
+    const evaluate = async (expression) => (await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })).result?.value;
+    const open = async () => { const done = new Promise((r) => { loaded = r; }); await send("Page.navigate", { url: pathToFileURL(htmlFile).href }); await Promise.race([done, sleep(8000)]); await sleep(600); };
+    await send("Runtime.enable");
+    await send("Page.enable");
+    await open();
+
+    const total = (await evaluate(`${CLICKABLES}.length`)) ?? 0;
+    for (let i = 0; i < Math.min(total, maxClicks); i++) {
+      const label = await evaluate(`(() => { const e = ${CLICKABLES}[${i}]; if (!e) return null;
+        const l = (e.getAttribute('aria-label') || e.textContent || e.value || e.tagName).trim().replace(/\\s+/g, ' ').slice(0, 40);
+        if (e.tagName === 'SELECT') { e.selectedIndex = (e.selectedIndex + 1) % Math.max(1, e.options.length); e.dispatchEvent(new Event('change', { bubbles: true })); }
+        else e.click(); return l; })()`);
+      if (label === null || label === undefined) break;
+      step = `clicking "${label}"`;
+      await sleep(150);
+      if (!(await evaluate("location.protocol === 'file:'"))) await open();
+    }
+
+    // Old or foreign data under the same keys, as after an earlier version of the app.
+    step = "reloading with old or broken saved data";
+    const keys = (await evaluate("Object.keys(localStorage)")) ?? [];
+    if (keys.length) {
+      await evaluate(`(() => { const k = Object.keys(localStorage); k.forEach((key, i) => localStorage.setItem(key, ['{}', '[]', 'null', '{"version":0}'][i % 4])); })()`);
+      await open();
+    }
+  } catch {
+    // no browser, blocked port, odd page: stay silent rather than block the agent
+  } finally {
+    try { ws?.close(); } catch {}
+    proc.kill();
+    await sleep(300);
+    try { rmSync(profile, { recursive: true, force: true }); } catch {}
+  }
+  return errors.slice(0, 6).map((e) => e + "; fix the cause, then check the page again");
+}
+
+export function pageFor(file) {
+  const dir = join(file, "..");
+  if (/\.html?$/i.test(file)) return file;
+  const pages = readdirSync(dir).filter((f) => /\.html?$/i.test(f));
+  return pages.includes("index.html") ? join(dir, "index.html") : pages[0] ? join(dir, pages[0]) : null;
+}

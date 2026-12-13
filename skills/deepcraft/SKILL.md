@@ -51,6 +51,7 @@ Then read the diff as a stranger and make it smaller. Remove helpers with one us
 
 **Before you call a feature or app done, hunt for flaws.** Open `references/flaws.md` (always, on top of any other file) and try each item that applies on your own code. The ones that catch almost every first version:
 
+- A page that breaks before anyone uses it: the code looks up an element ID the page doesn't have, or calls a function that was never written. In tests, 4 of 28 generated apps were dead on load or on a button. Run the skill's checker on your files (`node <skill folder>/scripts/ui-check.mjs index.html app.js`): it opens the page, clicks every button, reloads it with old saved data and lists every error.
 - A day worked out with `toISOString()` is the UTC day, not the user's.
 - A loop over a month that assumes 30 days, or bills from the 1st for someone who joined later.
 - Two yes/no fields for one either-or choice, so "both" or "neither" can be saved.

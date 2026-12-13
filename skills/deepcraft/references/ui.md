@@ -120,13 +120,13 @@ A first-time user should see the idea working in one second. On first open, load
 
 ## 7. Check it with a tool, then with your eyes
 
-If a message starting "deepcraft UI check found" appears after you save a file, a hook already ran the checker: fix what it lists. Otherwise, if you can run commands, run it yourself on the files you made (the path is this skill's folder):
+If a message starting "deepcraft check found" appears after you save a file, a hook already ran the checker: fix what it lists. Otherwise, if you can run commands, run it yourself on the files you made (the path is this skill's folder):
 
 ```
 node <skill folder>/scripts/ui-check.mjs index.html
 ```
 
-It runs Impeccable's free rule-based detector through `npx` and adds a scan for emoji used as icons. It finds gradients, AI colours, side stripes, low contrast and more, with line numbers, without any AI model. Fix every finding, run it again, and stop after two rounds. Report what it found and what is left. If it can't run, say so, and search your own code for the marks in section 3 (`gradient`, `uppercase`, emoji, hex codes outside `:root`).
+It runs Impeccable's free rule-based detector through `npx` and adds a scan for emoji used as icons. If Chrome or Edge is installed it also opens the page, clicks every button and reports any error, so you learn that a screen is dead before the user does. It finds gradients, AI colours, side stripes, low contrast and more, with line numbers, without any AI model. Fix every finding, run it again, and stop after two rounds. Report what it found and what is left. If it can't run, say so, and search your own code for the marks in section 3 (`gradient`, `uppercase`, emoji, hex codes outside `:root`).
 
 Then look. If you have a browser or screenshot tool, take a screenshot with the sample data at 375 px and at laptop width (and in dark mode if it exists), and answer in writing:
 
