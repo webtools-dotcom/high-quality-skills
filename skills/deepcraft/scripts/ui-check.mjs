@@ -5,7 +5,8 @@
 //   node ui-check.mjs --claude         Claude Code PostToolUse hook (hook JSON on stdin)
 //   node ui-check.mjs --antigravity    Antigravity PostToolUse hook (hook JSON on stdin)
 //
-// Uses Impeccable's free rule-based detector (no AI model, no key) plus an emoji-as-icon scan.
+// Uses Impeccable's free rule-based detector (no AI model, no key) on pages and stylesheets,
+// plus an emoji-as-icon scan and a saved-data scan (JSON.parse of storage without a guard).
 // Never blocks work: if npx, the network or the detector fails, it stays silent.
 
 import { spawnSync } from "node:child_process";
@@ -14,12 +15,16 @@ import { tmpdir } from "node:os";
 import { join, extname, basename } from "node:path";
 
 const UI_FILES = new Set([".html", ".htm", ".css", ".scss", ".jsx", ".tsx", ".vue", ".svelte", ".astro"]);
+const SCRIPT_FILES = new Set([".js", ".mjs", ".ts"]); // only the emoji and saved-data scans
 const DETECTOR = "impeccable@4.13.11"; // pinned so a new release can't change what the hook does
 const MAX_REPORTS_PER_FILE = 3;        // then stop nagging about the same file
 const MAX_LINES = 12;
 
 const isUiFile = (path) =>
   typeof path === "string" && UI_FILES.has(extname(path).toLowerCase()) && !/[\\/]node_modules[\\/]/.test(path);
+const isCheckedFile = (path) =>
+  isUiFile(path) || (typeof path === "string" && SCRIPT_FILES.has(extname(path).toLowerCase()) &&
+    !/[\\/]node_modules[\\/]|\.(test|spec)\.|[\\/]scripts[\\/]ui-check/.test(path));
 
 function detectorFindings(file) {
   const run = spawnSync(`npx -y ${DETECTOR} detect --json --no-inline-ignores "${file}"`, {
@@ -41,14 +46,38 @@ function emojiFindings(file) {
   return found.slice(0, 4);
 }
 
+// Saved data read back without a guard: old, broken or another app's data then crashes the page on load.
+// Safe pattern: parse inside try, then take each field with a fallback (data.items || []) or check it.
+export function storageFindings(text) {
+  const lines = text.split("\n");
+  const found = [];
+  lines.forEach((line, i) => {
+    if (!/JSON\.parse\s*\(/.test(line)) return;
+    if (!/localStorage|sessionStorage|getItem/.test(lines.slice(Math.max(0, i - 8), i + 1).join("\n"))) return;
+    if (!/\btry\s*\{/.test(lines.slice(Math.max(0, i - 8), i + 1).join("\n"))) {
+      found.push(`line ${i + 1}: saved data parsed without try/catch; broken data will crash the page on load`);
+      return;
+    }
+    const name = line.match(/(?:const|let|var)\s+(\w+)\s*=\s*JSON\.parse/)?.[1];
+    const after = lines.slice(i, i + 9).join("\n");
+    const checked = /Array\.isArray\(|typeof\s|instanceof\s|\.safeParse\(|validate|isValid/.test(after) ||
+      (name && new RegExp(`\\b${name}\\??\\.\\w+\\s*(\\|\\||\\?\\?|[!=]==?)|\\b${name}\\s*&&|!${name}\\b`).test(after));
+    if (!checked) {
+      found.push(`line ${i + 1}: saved data is used as-is; data with the wrong shape (an older version, another app's data under the same key, null) will crash the page. Inside the try, take each field with a fallback (data.items || []) or check it with Array.isArray, and use an app-specific key`);
+    }
+  });
+  return found.slice(0, 4);
+}
+
 export function checkFile(file) {
-  if (!isUiFile(file) || !existsSync(file)) return "";
-  const findings = [...detectorFindings(file), ...emojiFindings(file)];
+  if (!isCheckedFile(file) || !existsSync(file)) return "";
+  const text = readFileSync(file, "utf8");
+  const findings = [...(isUiFile(file) ? detectorFindings(file) : []), ...emojiFindings(file), ...storageFindings(text)];
   if (findings.length === 0) return "";
   const shown = findings.slice(0, MAX_LINES);
   const more = findings.length > shown.length ? `\n- and ${findings.length - shown.length} more` : "";
   return `deepcraft UI check found ${findings.length} problem(s) in ${basename(file)} as saved at ${new Date().toTimeString().slice(0, 8)} (if you made more edits at once, a later report may already show them fixed):\n- ${shown.join("\n- ")}${more}\n` +
-    "Fix them now (see the skill's references/ui.md). Low contrast: darken the colour in :root until text is 4.5:1 or more.";
+    "Fix them now (see the skill's references/ui.md and references/flaws.md). Low contrast: darken the colour in :root until text is 4.5:1 or more.";
 }
 
 // Stop repeating the same file's report forever: at most MAX_REPORTS_PER_FILE per session.
@@ -70,7 +99,7 @@ const mode = process.argv[2];
 if (mode === "--claude") {
   const input = readStdin();
   const file = input.tool_input?.file_path;
-  const report = isUiFile(file) && allowedToReport(input.session_id, file) ? checkFile(file) : "";
+  const report = isCheckedFile(file) && allowedToReport(input.session_id, file) ? checkFile(file) : "";
   if (report) {
     process.stderr.write(report + "\n");
     process.exit(2); // PostToolUse exit 2: Claude Code shows stderr to the model
@@ -79,7 +108,7 @@ if (mode === "--claude") {
   const input = readStdin();
   const args = input.toolCall?.args ?? {};
   const readsOnly = /view|read|list|search|grep|find/i.test(input.toolCall?.name ?? "");
-  const file = readsOnly ? undefined : Object.values(args).find(isUiFile);
+  const file = readsOnly ? undefined : Object.values(args).find(isCheckedFile);
   const report = file && !input.error && allowedToReport(input.conversationId, file) ? checkFile(file) : "";
   // Antigravity replaces the tool result with overwriteResult, so say the edit itself worked.
   process.stdout.write(JSON.stringify(report ? { overwriteResult: `The file was saved.\n\n${report}` } : {}));

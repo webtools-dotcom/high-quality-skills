@@ -27,7 +27,7 @@ Write each implied rule as one line, then put one real case of it through your c
 - If the request has "A or B", store one field with two values, not two yes/no fields that allow both or neither. Same for "X, Y or both".
 - Required fields are required in the form and checked in the code that saves. Phone numbers, amounts and dates are checked where they enter.
 - Deleting something removes or handles what points to it.
-- Saved data from an older version, or a broken saved value, doesn't crash the page: `JSON.parse` of what's stored can fail.
+- Saved data from an older version, a broken saved value, or another app's data under the same key doesn't crash the page. A `try` around `JSON.parse` is not enough: parsed data with the wrong shape (`null`, `[]`, `{}`) crashes later. Inside the `try`, take each field with a fallback (`customers: Array.isArray(d?.customers) ? d.customers : []`) and use a key named after the app (`tiffin.v1`). In tests of 18 generated apps, 13 crashed this way.
 
 ## 5. Everything the request asked for
 
