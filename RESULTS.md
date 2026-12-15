@@ -255,6 +255,21 @@ One Gemini Flash build per task in Antigravity, with the current skill and hook,
 
 **Follow-up: a check for a stale "today".** The page check now runs the page on a clock it can move, moves it forward a day, runs the page's timers once and tells it the tab is visible again. If the page showed today's date before and still shows yesterday's after, it reports it. On 24 earlier builds it flagged 7: both Gemini builds the judge faulted for this, the older Gemini tiffin build, and 4 Haiku tiffin builds. No Opus or DeepSeek build was flagged, and their code does work the date out again. A page that only shows counts and never shows a date isn't checked. Gemini Flash reran tiffin and turf with the new rule and check: both builds update the date when the page becomes visible again, and both pass every check. As with the saved-data rule, the hook never had to report it; the written rule in `flaws.md` was enough. The hook only reported sample data coming back in turf, which Gemini fixed. Not judged blind.
 
+**Trying to cut token cost.** The four files a build reads were trimmed by about 13% (duplicated text between `SKILL.md`, `build.md`, `ui.md` and `flaws.md` removed), and the skill now says to run the checker once at the end when the hook already reports after each save. Three DeepSeek builds with the trimmed skill against the three from before:
+
+| | Before (3 builds) | Trimmed (3 builds) |
+|---|---|---|
+| Steps | 50, 66, 54 | 34, 46, 89 |
+| Tokens read from cache | 17.3 M | 16.9 M |
+| New input tokens | 585 k | 451 k |
+| Output and thinking | 343 k | 344 k |
+| Checker run by the model itself | 14 | 10 |
+| All checks pass at the end | yes | yes |
+
+- No real saving: the difference is smaller than the spread between builds. The skill's files are about 7k tokens of a build's input; most of the cost is the number of steps, and each step resends the whole conversation.
+- Where DeepSeek's extra steps go: reading the checker's source code and writing its own headless-browser test scripts (2 to 4 per build), on top of the hook's reports.
+- Kept the trim anyway, because it removes repetition without losing a rule and every check still passes. Not judged blind.
+
 **A mistake found in the judging itself:** the screenshot browser profiles were reused between rounds, and pages opened as files share one storage, so some first-screen screenshots showed data left by other builds. The judge noticed and said it scored from the code. This affected every build in every round at random, not one model; the script now starts each screenshot from an empty profile.
 
 ## Screens
