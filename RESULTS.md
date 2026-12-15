@@ -270,6 +270,8 @@ One Gemini Flash build per task in Antigravity, with the current skill and hook,
 - Where DeepSeek's extra steps go: reading the checker's source code and writing its own headless-browser test scripts (2 to 4 per build), on top of the hook's reports.
 - Kept the trim anyway, because it removes repetition without losing a rule and every check still passes. Not judged blind.
 
+**Follow-up: a check for a save that fails silently.** The page check now makes saving fail, as when storage is full or blocked, clicks buttons and fills and submits the first form it finds until the app tries to save, then reports a crash or a page that says nothing. It reached a save in 16 of 23 earlier builds: 3 Haiku builds crashed, 2 older Gemini builds caught the error and ignored it, and 11 showed a real message ("Could not save on this phone. Storage may be full"). In the other 7 it found no way to save by clicking, including the Opus turf build, which the judge had faulted for this, so it misses some cases. A test covers a crash, a silent catch and a page that tells the person.
+
 **A mistake found in the judging itself:** the screenshot browser profiles were reused between rounds, and pages opened as files share one storage, so some first-screen screenshots showed data left by other builds. The judge noticed and said it scored from the code. This affected every build in every round at random, not one model; the script now starts each screenshot from an empty profile.
 
 ## Screens

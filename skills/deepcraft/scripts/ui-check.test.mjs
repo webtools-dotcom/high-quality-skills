@@ -92,3 +92,19 @@ test("flags a page that keeps yesterday's date after midnight, accepts one that 
     assert.deepEqual(await smokeFindings(join(dir, "fresh.html")), []);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+const savePage = (save) => `<!doctype html><p id="n">0 paid</p><p id="msg"></p><button id="pay">Mark paid</button><script>
+let paid = 0;
+document.getElementById("pay").addEventListener("click", () => { paid++; document.getElementById("n").textContent = paid + " paid"; ${save} });
+</script>`;
+test("flags a save that fails silently or crashes, accepts one that tells the person", { skip: !findBrowser() && "no Chrome or Edge" }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "dc-save-"));
+  try {
+    writeFileSync(join(dir, "crash.html"), savePage(`localStorage.setItem("p", paid);`));
+    writeFileSync(join(dir, "silent.html"), savePage(`try { localStorage.setItem("p", paid); } catch {}`));
+    writeFileSync(join(dir, "told.html"), savePage(`try { localStorage.setItem("p", paid); } catch { document.getElementById("msg").textContent = "Couldn't save on this phone."; }`));
+    assert.match((await smokeFindings(join(dir, "crash.html"))).join("\n"), /storage is full: .*quota/i);
+    assert.match((await smokeFindings(join(dir, "silent.html"))).join("\n"), /page said nothing/);
+    assert.deepEqual(await smokeFindings(join(dir, "told.html")), []);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

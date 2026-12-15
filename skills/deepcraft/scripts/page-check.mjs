@@ -132,6 +132,21 @@ const CLOCK = `(() => { const R = Date; let off = 0; const ticks = [];
   globalThis.__deepcraftAdvance = (ms) => { off += ms; for (const f of ticks) try { f(); } catch {} document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('focus')); };
 })()`;
 
+// Runs in the page: fills the first visible form with plausible values and submits it, so a save happens.
+const FILL_AND_SUBMIT = `(() => { const f = [...document.forms].find((x) => x.getClientRects().length > 0); if (!f) return;
+  const d = new Date(), p = (n) => String(n).padStart(2, "0"), day = d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  for (const el of f.elements) {
+    if (el.disabled || el.getClientRects().length === 0) continue;
+    const t = (el.type || "").toLowerCase();
+    if (el.tagName === "SELECT") { if (!el.value && el.options.length > 1) el.selectedIndex = 1; }
+    else if (t === "checkbox" || t === "radio") { if (el.required && !el.checked) el.checked = true; }
+    else if (!el.value && !/^(submit|button|reset|hidden|file)$/.test(t))
+      el.value = t === "number" || el.inputMode === "numeric" ? "100" : t === "tel" ? "9876543210" : t === "date" ? day : t === "time" ? "18:00" : t === "email" ? "test@example.com" : "Asha Kulkarni";
+    el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  f.requestSubmit ? f.requestSubmit() : f.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+})()`;
+
 // Runs in the page: does it show the date `shift` ms from now, in a common written form?
 function dateShown(shift) {
   const d = new Date(Date.now() + shift), p = (n) => String(n).padStart(2, "0"), n = d.getDate(), m = d.getMonth() + 1;
@@ -147,6 +162,7 @@ export async function smokeFindings(htmlFile, { maxClicks = 40 } = {}) {
   const proc = spawn(browser, ["--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--remote-debugging-port=0",
     `--user-data-dir=${profile}`, "--window-size=390,844", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
   const errors = [];
+  const dialogs = [];
   let ws;
   try {
     const wsUrl = await new Promise((res, rej) => {
@@ -176,7 +192,7 @@ export async function smokeFindings(htmlFile, { maxClicks = 40 } = {}) {
         const text = `${step}: ${what}${where}`;
         if (!errors.includes(text)) errors.push(text);
       }
-      if (msg.method === "Page.javascriptDialogOpening") send("Page.handleJavaScriptDialog", { accept: true, promptText: "1" });
+      if (msg.method === "Page.javascriptDialogOpening") dialogs.push(msg.params.message ?? ""), send("Page.handleJavaScriptDialog", { accept: true, promptText: "1" });
       if (msg.method === "Page.loadEventFired") loaded();
     };
     const send = (method, params = {}) => new Promise((res) => { const n = ++id; waiting.set(n, res); ws.send(JSON.stringify({ id: n, method, params })); });
@@ -197,6 +213,29 @@ export async function smokeFindings(htmlFile, { maxClicks = 40 } = {}) {
       step = `clicking "${label}"`;
       await sleep(150);
       if (!(await evaluate("location.protocol === 'file:'"))) await open();
+    }
+
+    // A save that fails (storage full or blocked) must be told to the person, not lost quietly.
+    step = "saving while storage is full";
+    await open();
+    await evaluate(`(() => { window.__dcTries = 0; window.__dcText = [];
+      Storage.prototype.setItem = function () { window.__dcTries++; throw new DOMException("The quota has been exceeded.", "QuotaExceededError"); };
+      new MutationObserver((ms) => ms.forEach((m) => { m.addedNodes.forEach((n) => window.__dcText.push(n.textContent || "")); if (m.type === "characterData") window.__dcText.push(m.target.data); }))
+        .observe(document.body, { childList: true, subtree: true, characterData: true }); })()`);
+    const errorsBefore = errors.length, dialogsBefore = dialogs.length;
+    const count = (await evaluate(`${CLICKABLES}.length`)) ?? 0;
+    for (let i = 0; i < Math.min(count, 25) && !(await evaluate("window.__dcTries")); i++) {
+      await evaluate(`(() => { const e = ${CLICKABLES}[${i}]; if (e && e.tagName !== 'SELECT') e.click(); })()`);
+      await sleep(150);
+      if (!(await evaluate("window.__dcTries"))) { await evaluate(FILL_AND_SUBMIT); await sleep(200); }
+      if (!(await evaluate("location.protocol === 'file:'"))) break;
+    }
+    if (await evaluate("window.__dcTries")) {
+      await sleep(400);
+      const said = [...((await evaluate("[...window.__dcText, document.body.innerText]")) ?? []), ...dialogs.slice(dialogsBefore)].join(" ");
+      const told = /(couldn.?t|could not|can.?t|cannot|not|unable to|failed to|fail(ed)? to)\s+(be\s+)?sav|save[ds]?\s+fail|storage\s+(is\s+)?full|out of (storage|space)|not saved|isn.?t saved|wasn.?t saved/i.test(said);
+      if (!told && errors.length === errorsBefore)
+        errors.push(`when saving failed (storage full or blocked), the page said nothing, so the person thinks it was saved and loses it on the next open. Catch the error where you save, keep the change on screen, and show a message such as "Couldn't save on this phone. Your last change will be lost if you close this page"`);
     }
 
     // A page left open past midnight must move to the new day, not keep counting yesterday.
