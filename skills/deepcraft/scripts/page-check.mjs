@@ -5,7 +5,7 @@
 //                        and functions that are called but never defined.
 //   smokeFindings(html)  opens the page in a headless Chrome or Edge, clicks every button,
 //                        checks that sample data stays cleared and unreadable saved data is not
-//                        overwritten, then reloads it with junk saved data, and reports what broke.
+//                        overwritten (on opening or by the next save), then reloads it with junk saved data, and reports what broke.
 //                        Skipped silently when no browser is found or Node has no WebSocket.
 //                        Set DEEPCRAFT_BROWSER to a browser's path to choose one.
 
@@ -198,10 +198,23 @@ export async function smokeFindings(htmlFile, { maxClicks = 40 } = {}) {
     const send = (method, params = {}) => new Promise((res) => { const n = ++id; waiting.set(n, res); ws.send(JSON.stringify({ id: n, method, params })); });
     const evaluate = async (expression) => (await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })).result?.value;
     const open = async () => { const done = new Promise((r) => { loaded = r; }); await send("Page.navigate", { url: pathToFileURL(htmlFile).href }); await Promise.race([done, sleep(8000)]); await sleep(600); };
+    // Uses the page (clicks, fills and submits forms) until it tries to save; the caller counts saves in __dcTries.
+    // Leaves alone buttons that replace the saved data on purpose, such as "Start fresh".
+    const useUntilSaved = async () => {
+      const count = (await evaluate(`${CLICKABLES}.length`)) ?? 0;
+      for (let i = 0; i < Math.min(count, 25) && !(await evaluate("window.__dcTries")); i++) {
+        await evaluate(`(() => { const e = ${CLICKABLES}[${i}]; if (e && e.tagName !== 'SELECT' && !/start (fresh|empty|over|again|new)|discard|overwrite|restore|import/i.test(e.textContent)) e.click(); })()`);
+        await sleep(150);
+        if (!(await evaluate("window.__dcTries"))) { await evaluate(FILL_AND_SUBMIT); await sleep(200); }
+        if (!(await evaluate("location.protocol === 'file:'"))) break;
+      }
+    };
     await send("Runtime.enable");
     await send("Page.enable");
     await send("Page.addScriptToEvaluateOnNewDocument", { source: CLOCK });
+    const RECORDS = `Object.entries(localStorage).filter(([, v]) => /^[[{]/.test(v) && v.length > 20)`;
     await open();
+    const firstSaved = (await evaluate(RECORDS)) ?? []; // the clicks below may empty it ("Start fresh", "Clear")
 
     const total = (await evaluate(`${CLICKABLES}.length`)) ?? 0;
     for (let i = 0; i < Math.min(total, maxClicks); i++) {
@@ -223,13 +236,7 @@ export async function smokeFindings(htmlFile, { maxClicks = 40 } = {}) {
       new MutationObserver((ms) => ms.forEach((m) => { m.addedNodes.forEach((n) => window.__dcText.push(n.textContent || "")); if (m.type === "characterData") window.__dcText.push(m.target.data); }))
         .observe(document.body, { childList: true, subtree: true, characterData: true }); })()`);
     const errorsBefore = errors.length, dialogsBefore = dialogs.length;
-    const count = (await evaluate(`${CLICKABLES}.length`)) ?? 0;
-    for (let i = 0; i < Math.min(count, 25) && !(await evaluate("window.__dcTries")); i++) {
-      await evaluate(`(() => { const e = ${CLICKABLES}[${i}]; if (e && e.tagName !== 'SELECT') e.click(); })()`);
-      await sleep(150);
-      if (!(await evaluate("window.__dcTries"))) { await evaluate(FILL_AND_SUBMIT); await sleep(200); }
-      if (!(await evaluate("location.protocol === 'file:'"))) break;
-    }
+    await useUntilSaved();
     if (await evaluate("window.__dcTries")) {
       await sleep(400);
       const said = [...((await evaluate("[...window.__dcText, document.body.innerText]")) ?? []), ...dialogs.slice(dialogsBefore)].join(" ");
@@ -267,15 +274,32 @@ export async function smokeFindings(htmlFile, { maxClicks = 40 } = {}) {
         errors.push('after clearing the sample data and opening the page again, the sample data is back. Put sample data in only on the very first open (keep a "seeded" flag), and make Clear remove only the sample records, never ones the person added');
     }
 
-    // Saved data that can't be read (a cut-off write) must survive the next open, not be replaced.
+    // Saved data that can't be read (a cut-off write) must survive the next open and the next save.
     step = "reloading with saved data that can't be read";
-    const saved = (await evaluate(`Object.entries(localStorage).filter(([, v]) => /^[[{]/.test(v) && v.length > 20)`)) ?? [];
+    // Counts saves in __dcTries: to the given keys, or to any key when none are given.
+    const countSaves = (keys) => evaluate(`(() => { window.__dcTries = 0; const set = Storage.prototype.setItem, keys = ${JSON.stringify(keys)};
+      Storage.prototype.setItem = function (k, v) { set.call(this, k, v); if (this === localStorage && (!keys.length || keys.includes(String(k)))) window.__dcTries++; }; })()`);
+    let saved = (await evaluate(RECORDS)) ?? [];
+    if (!saved.length) saved = firstSaved;
+    if (!saved.length) { // the app starts empty: add a record first
+      await countSaves([]);
+      await useUntilSaved();
+      saved = (await evaluate(RECORDS)) ?? [];
+    }
     if (saved.length) {
       const broken = saved.map(([k, v]) => [k, v.slice(0, Math.floor(v.length / 2))]);
       await evaluate(`${JSON.stringify(broken)}.forEach(([k, v]) => localStorage.setItem(k, v))`);
       await open();
-      const lost = await evaluate(`(() => { const all = Object.values(localStorage); return ${JSON.stringify(broken)}.filter(([, v]) => !all.includes(v)).map(([k]) => k); })()`);
-      if (lost?.length)
+      const gone = () => evaluate(`(() => { const all = Object.values(localStorage); return ${JSON.stringify(broken)}.filter(([, v]) => !all.includes(v)).map(([k]) => k); })()`);
+      const lost = await gone();
+      if (!lost?.length) {
+        step = "adding a record after the saved data couldn't be read";
+        await countSaves(broken.map(([k]) => k));
+        await useUntilSaved();
+        const later = await gone();
+        if (later?.length)
+          errors.push(`after the saved data under "${later[0]}" was made unreadable (as after a cut-off save), the page left it alone on opening, but the next save wrote over it, so the person's records are gone for good. Copy the unreadable text to another key before the first save (and don't save if the copy fails)`);
+      } else
         errors.push(`after the saved data under "${lost[0]}" was made unreadable (as after a cut-off save), the next open replaced it, so the person's records are gone for good. When saved data can't be read, leave it where it is or copy it to another key first, show a message, and don't save over it`);
     }
 
