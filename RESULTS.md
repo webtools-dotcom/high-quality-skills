@@ -294,7 +294,7 @@ One Gemini Flash build per task in Antigravity, with the current skill and hook,
 
 - It reaches a save in 33 of 37 earlier builds, against 16 of 23 when the check was first added. The four it still misses are two Haiku society builds, one Haiku turf build and one DeepSeek society build.
 - After damaged data it now catches the Haiku turf build it had missed, so 6 builds are flagged for losing data on the next save. Two more Haiku builds are flagged for crashing when a save fails. No DeepSeek build and no Gemini build from the last round is flagged.
-- The slowest turf builds went from about 33 seconds to 12.
+- Most turf builds check faster (about 30 seconds down to 12); the Opus turf build still takes 33.
 
 DeepSeek left its own test files in 3 of 9 builds: screenshots in two, and 116 MB of Chrome profiles in a third. Once everything else passes, the hook now points out a browser profile left in the project. It doesn't flag folders of screenshots, because those could be the person's own; `ui.md` asks for them to go in the temp folder instead. No model has been rerun with these two changes yet.
 
