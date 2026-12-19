@@ -135,3 +135,36 @@ test("flags a save that fails silently or crashes, accepts one that tells the pe
     assert.deepEqual(told, []);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+// A booking desk as models write it: tabs first, a phone field that takes digits, no <form>, saving fails silently.
+const deskPage = (open, close, save) => `<!doctype html><nav><button onclick="go('m')">Money</button></nav>
+<div id="s"><button onclick="show()">6 AM</button></div><div id="m" hidden>No money yet</div>
+${open}<input id="who" placeholder="Name"><input id="tel" inputmode="numeric" placeholder="Phone"><button ${save}>Save</button>${close}<p id="err"></p><script>
+const $ = (id) => document.getElementById(id);
+function go(v) { $("s").hidden = v !== "s"; $("m").hidden = v !== "m"; }
+function show() { $("box").hidden = false; }
+function store(e) { e?.preventDefault(); if (!$("who").value || !/^\\d{10}$/.test($("tel").value)) { $("err").textContent = "Enter a 10-digit number"; return; }
+  try { localStorage.setItem("b", JSON.stringify([{ who: $("who").value }])); } catch {} }
+</script>`;
+test("gets past tabs, phone fields and fields outside a form to reach a save", { skip: !findBrowser() && "no Chrome or Edge" }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "dc-desk-"));
+  try {
+    writeFileSync(join(dir, "form.html"), deskPage('<form id="box" hidden onsubmit="store(event)">', "</form>", ""));
+    writeFileSync(join(dir, "loose.html"), deskPage('<div id="box" hidden>', "</div>", 'onclick="store()"'));
+    for (const f of await smokeAll(dir, "form", "loose")) assert.match(f.join("\n"), /page said nothing/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+import { leftoverFindings } from "./page-check.mjs";
+import { mkdirSync } from "node:fs";
+test("flags a browser profile left in the project, not a folder of screenshots", () => {
+  const dir = mkdtempSync(join(tmpdir(), "dc-left-"));
+  try {
+    mkdirSync(join(dir, "docs/screenshots"), { recursive: true });
+    writeFileSync(join(dir, "docs/screenshots/home.png"), "");
+    assert.deepEqual(leftoverFindings(dir), []);
+    mkdirSync(join(dir, ".check/profile-1/Default"), { recursive: true });
+    writeFileSync(join(dir, ".check/profile-1/Local State"), "{}");
+    assert.match(leftoverFindings(dir)[0], /^\.check\/profile-1: a browser profile/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

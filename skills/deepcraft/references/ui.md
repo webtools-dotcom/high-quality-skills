@@ -121,7 +121,7 @@ A first-time user should see the idea working in one second. On first open, load
 
 A message starting "deepcraft check found" after you save means a hook ran the checker: fix what it lists. Otherwise run it yourself: `node <skill folder>/scripts/ui-check.mjs index.html app.js`. It finds the marks in section 3, low contrast and dead buttons, with line numbers. Fix, run it again once, and report what is left. If it can't run, say so and search your code for `gradient`, `uppercase`, emoji and hex codes outside `:root`.
 
-Then look. If you have a browser or screenshot tool, take a screenshot with the sample data at 375 px and at laptop width (and in dark mode if it exists), and answer in writing:
+Then look. Keep screenshots, browser profiles and throwaway test scripts in the system's temp folder, never in the project (one build left 116 MB behind). If you have a browser or screenshot tool, take a screenshot with the sample data at 375 px and at laptop width (and in dark mode if it exists), and answer in writing:
 
 1. Where does the eye land first? It should be the answer to the screen's question.
 2. Would this screen fit a different app if you changed the words? If yes, the idea of its own is missing.

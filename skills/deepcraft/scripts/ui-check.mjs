@@ -14,7 +14,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, extname, basename, dirname } from "node:path";
-import { staticFindings, smokeFindings, pageFor, testFindings } from "./page-check.mjs";
+import { staticFindings, smokeFindings, pageFor, testFindings, leftoverFindings } from "./page-check.mjs";
 
 const UI_FILES = new Set([".html", ".htm", ".css", ".scss", ".jsx", ".tsx", ".vue", ".svelte", ".astro"]);
 const SCRIPT_FILES = new Set([".js", ".mjs", ".ts"]); // only the emoji and saved-data scans
@@ -79,6 +79,7 @@ export async function checkFile(file) {
   // Broken behaviour first, so it is never cut off by the line limit.
   const findings = [...(plainPage ? staticFindings(dirname(file)) : []), ...(page ? await smokeFindings(page) : []), ...(page ? testFindings(dirname(page)) : []), ...storageFindings(text),
     ...(isUiFile(file) ? detectorFindings(file) : []), ...emojiFindings(file)];
+  if (findings.length === 0 && plainPage) findings.push(...leftoverFindings(dirname(file))); // only once the app works: not while it is still testing
   if (findings.length === 0) return "";
   const shown = findings.slice(0, MAX_LINES);
   const more = findings.length > shown.length ? `\n- and ${findings.length - shown.length} more` : "";
@@ -123,7 +124,7 @@ if (mode === "--claude") {
     const found = [];
     for (const page of pages) {
       const dir = dirname(page);
-      for (const f of [...staticFindings(dir), ...(await smokeFindings(page)), ...testFindings(dir)]) found.push(`${basename(page)}: ${f}`);
+      for (const f of [...staticFindings(dir), ...(await smokeFindings(page)), ...testFindings(dir), ...leftoverFindings(dir)]) found.push(`${basename(page)}: ${f}`);
     }
     if (found.length) {
       state.__stops = (state.__stops ?? 0) + 1;

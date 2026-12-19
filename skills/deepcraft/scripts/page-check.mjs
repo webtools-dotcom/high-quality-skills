@@ -3,6 +3,7 @@
 //
 //   staticFindings(dir)  element IDs the code looks up that no page or script creates,
 //                        and functions that are called but never defined.
+//   leftoverFindings(dir) browser profiles left in the project by the agent's own test runs.
 //   smokeFindings(html)  opens the page in a headless Chrome or Edge, clicks every button,
 //                        checks that sample data stays cleared and unreadable saved data is not
 //                        overwritten (on opening or by the next save), then reloads it with junk saved data, and reports what broke.
@@ -12,7 +13,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { readFileSync, readdirSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, extname } from "node:path";
+import { join, extname, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const SOURCE = new Set([".html", ".htm", ".js", ".mjs"]);
@@ -133,19 +134,42 @@ const CLOCK = `(() => { const R = Date; let off = 0; const ticks = [];
 })()`;
 
 // Runs in the page: fills the first visible form with plausible values and submits it, so a save happens.
-const FILL_AND_SUBMIT = `(() => { const f = [...document.forms].find((x) => x.getClientRects().length > 0); if (!f) return;
-  const d = new Date(), p = (n) => String(n).padStart(2, "0"), day = d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
-  for (const el of f.elements) {
-    if (el.disabled || el.getClientRects().length === 0) continue;
-    const t = (el.type || "").toLowerCase();
+// Without a form it fills the visible fields; the next click on "Save" or "Book" does the rest.
+// `later` moves the dates to tomorrow, for apps that refuse an hour of today that has passed.
+function fillAndSubmit(later) {
+  const seen = (e) => e.getClientRects().length > 0;
+  const f = [...document.forms].find(seen);
+  const d = new Date(Date.now() + (later ? 864e5 : 0)), p = (n) => String(n).padStart(2, "0"), day = d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  for (const el of f ? f.elements : document.querySelectorAll("input, select, textarea")) {
+    const t = (el.type || "").toLowerCase(), hint = [el.id, el.name, el.placeholder, el.getAttribute("aria-label"), el.labels?.[0]?.textContent].join(" ");
+    if (el.disabled || !seen(el) || t === "search" || /search|filter/i.test(hint)) continue;
     if (el.tagName === "SELECT") { if (!el.value && el.options.length > 1) el.selectedIndex = 1; }
     else if (t === "checkbox" || t === "radio") { if (el.required && !el.checked) el.checked = true; }
-    else if (!el.value && !/^(submit|button|reset|hidden|file)$/.test(t))
-      el.value = t === "number" || el.inputMode === "numeric" ? "100" : t === "tel" ? "9876543210" : t === "date" ? day : t === "time" ? "18:00" : t === "email" ? "test@example.com" : "Asha Kulkarni";
+    else if (t === "date" && later) el.value = day;
+    else if (!el.value && !/^(submit|button|reset|hidden|file|image)$/.test(t) && el.tagName !== "BUTTON" && el.tagName !== "FIELDSET")
+      el.value = t === "tel" || /phone|mobile|whatsapp/i.test(hint) ? "9876543210" : t === "number" || /numeric|decimal/.test(el.inputMode) ? "100" : t === "date" ? day : t === "month" ? day.slice(0, 7) : t === "time" ? "18:00" : t === "email" ? "test@example.com" : "Asha Kulkarni";
     el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true }));
   }
-  f.requestSubmit ? f.requestSubmit() : f.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
-})()`;
+  if (f) f.requestSubmit ? f.requestSubmit() : f.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+  return !!f;
+}
+
+// Runs in the page: clicks the most promising thing not tried yet. Buttons that add or record something
+// first, tabs late (they lead away from the screen with the slots), closing a dialog last. Leaves alone
+// buttons that replace the saved data on purpose, such as "Start fresh". Returns false when none is left.
+const CLICK_NEXT = `(() => { const tried = (window.__dcTried ??= {});
+  const label = (e) => (e.getAttribute('aria-label') || e.textContent || e.value || e.tagName).trim().replace(/\\s+/g, ' ');
+  const rank = (e) => { const l = label(e);
+    if (/^(\\W*|cancel|close|back|dismiss|undo|not now|no)$|\\b(close|cancel)\\b/i.test(l)) return 4;
+    if (e.matches('[role=tab], nav *, [aria-current], [class*=tab], [class*=nav], a')) return 3;
+    if (/\\b(save|confirm|submit|done)\\b/i.test(l)) return 0;
+    if (/\\b(add|new|book|record|collect|receive|pay|paid|mark|skip|free|open|available)\\b|\\+|\\b\\d{1,2}(:\\d\\d)?\\s*[ap]m\\b/i.test(l)) return 1;
+    return 2; };
+  const list = ${CLICKABLES}.filter((e) => e.tagName !== 'SELECT' && !/start (fresh|empty|over|again|new)|discard|overwrite|restore|import/i.test(label(e)))
+    .map((e) => ({ e, l: label(e), r: rank(e) })).filter((x) => (tried[x.l] ?? 0) < 2)
+    .sort((a, b) => (tried[a.l] ?? 0) - (tried[b.l] ?? 0) || a.r - b.r);
+  if (!list.length) return false;
+  tried[list[0].l] = (tried[list[0].l] ?? 0) + 1; list[0].e.click(); return list[0].l; })()`;
 
 // Runs in the page: does it show the date `shift` ms from now, in a common written form?
 function dateShown(shift) {
@@ -199,13 +223,15 @@ export async function smokeFindings(htmlFile, { maxClicks = 40 } = {}) {
     const evaluate = async (expression) => (await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })).result?.value;
     const open = async () => { const done = new Promise((r) => { loaded = r; }); await send("Page.navigate", { url: pathToFileURL(htmlFile).href }); await Promise.race([done, sleep(8000)]); await sleep(600); };
     // Uses the page (clicks, fills and submits forms) until it tries to save; the caller counts saves in __dcTries.
-    // Leaves alone buttons that replace the saved data on purpose, such as "Start fresh".
     const useUntilSaved = async () => {
-      const count = (await evaluate(`${CLICKABLES}.length`)) ?? 0;
-      for (let i = 0; i < Math.min(count, 25) && !(await evaluate("window.__dcTries")); i++) {
-        await evaluate(`(() => { const e = ${CLICKABLES}[${i}]; if (e && e.tagName !== 'SELECT' && !/start (fresh|empty|over|again|new)|discard|overwrite|restore|import/i.test(e.textContent)) e.click(); })()`);
+      const saved = () => evaluate("window.__dcTries");
+      for (let i = 0; i < 25 && !(await saved()); i++) {
+        if (!(await evaluate(CLICK_NEXT))) break;
         await sleep(150);
-        if (!(await evaluate("window.__dcTries"))) { await evaluate(FILL_AND_SUBMIT); await sleep(200); }
+        for (const later of [false, true]) {
+          if ((await saved()) || !(await evaluate(`(${fillAndSubmit})(${later})`))) break;
+          await sleep(200);
+        }
         if (!(await evaluate("location.protocol === 'file:'"))) break;
       }
     };
@@ -328,7 +354,21 @@ export function pageFor(file) {
   return pages.includes("index.html") ? join(dir, "index.html") : pages[0] ? join(dir, pages[0]) : null;
 }
 
-// --- 4. the app's own tests ----------------------------------------------------------------
+// --- 4. files left over from the agent's own testing ---------------------------------------
+// Only browser profiles: they never belong in a project. A folder of screenshots could be the person's own.
+
+export function leftoverFindings(dir, depth = 3) {
+  const walk = (d, left) => {
+    let names = [];
+    try { names = readdirSync(d, { withFileTypes: true }); } catch {}
+    if (names.some((n) => n.name === "Local State") && names.some((n) => n.isDirectory() && n.name === "Default")) return [d];
+    return left ? names.filter((n) => n.isDirectory() && !/^(node_modules|\.git)$/.test(n.name)).flatMap((n) => walk(join(d, n.name), left - 1)) : [];
+  };
+  const found = walk(dir, depth).map((d) => relative(dir, d).replaceAll("\\", "/")).filter(Boolean);
+  return found.length ? [`${found.slice(0, 3).join(", ")}${found.length > 3 ? ` and ${found.length - 3} more` : ""}: a browser profile (often 100 MB) left in the project by a test run. If you made it, close that browser and delete that folder, along with your own test screenshots; keep test files in the system's temp folder`] : [];
+}
+
+// --- 5. the app's own tests ----------------------------------------------------------------
 // If the agent wrote tests, run them after each edit and report the ones that fail.
 
 export function testFindings(dir) {
