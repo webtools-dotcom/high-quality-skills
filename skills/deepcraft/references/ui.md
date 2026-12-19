@@ -1,6 +1,6 @@
 # Screens: design with a reason
 
-Generated screens look generic because every choice was the default, and every model has the same defaults. Work in this order: decide, find the screen's idea of its own, write the design down as values, build with sample data, check with the tool and a screenshot.
+Generated screens look generic because every choice was the default, and every model has the same defaults. Taking the bad habits out is only half the work: a clean grey-white page in the system font is also a default. Work in this order: decide, give the app a face of its own, write it down as values, build with sample data, check with the tool and a screenshot.
 
 ## 1. Decide before you draw
 
@@ -18,7 +18,7 @@ Answer these in your plan, one line each:
 
 **Average result:** a sidebar, four stat cards in a row with icons, a purple gradient, a line chart, a table called "Recent Activity". It would suit any company on earth.
 
-**Senior thinking:** the mess manager opens it at 10 in the morning, on a phone, about to tell the cook how much rice to make. So the screen answers **how many people will eat lunch today?** "**214** for lunch" goes at the top, large, with the reason under it: "38 fewer than last Tuesday, 2nd years have an exam". The main button is "Send to kitchen". Kilos to cook ("Rice 26 kg, dal 11 kg") beat a chart. One chart stays: predicted against actual this week, because trust comes from seeing it was right before. The accent comes from what a mess has (yellow dal, steel plates) and is used only for the number and the button. Empty state: "Nobody has marked lunch yet. Usually they start by 9."
+**Senior thinking:** the mess manager opens it at 10 in the morning, on a phone, about to tell the cook how much rice to make. So the screen answers **how many people will eat lunch today?** "**214** for lunch" goes at the top, large, with the reason under it: "38 fewer than last Tuesday, 2nd years have an exam". The main button is "Send to kitchen". Kilos to cook ("Rice 26 kg, dal 11 kg") beat a chart. One chart stays: predicted against actual this week, because trust comes from seeing it was right before. The colour comes from what a mess has (yellow dal, steel plates) and fills the band behind the number. Empty state: "Nobody has marked lunch yet. Usually they start by 9."
 
 A big number is right when it **is** the answer, like 214 here. A row of big numbers in cards as decoration is the generic look.
 
@@ -35,40 +35,61 @@ A big number is right when it **is** the answer, like 214 here. A row of big num
 
 Most apps have one main question per screen. Pick its row, and let the rest of the screen serve it.
 
-### One idea of its own
+## 2. Give it a face of its own
 
-This is where a screen stops being generic. List five real things from the subject's world: objects, documents, places, habits, the words people use. Pick the one whose **shape fits the data**, and build the main view in that shape. Everything else stays plain.
+Clean is not enough: in a blind test, a tidy app with careful code was still said to look like "a generic template". Make these five choices before any code and write them as a comment at the top of the stylesheet. Each needs a reason from the subject.
 
-- A parking lot: the lot itself as a grid of bays, filled or empty.
-- A clinic queue: the big token number on the wall, "Now seeing 27".
-- A bus pass app: the pass as a card that looks like the real pass.
-- A credit book for a shop: the ruled ledger page with a red margin (see `build.md`).
+**1. Five real things.** List five objects, documents, places, habits or signs from the subject's world. The other choices come from this list.
 
-Don't reuse these; find the one in your subject. If the result would fit another app after changing the words, you haven't found it yet. The idea serves the question, never the other way round.
+**2. The shape of the main view.** Pick the thing whose **shape fits the data** and build the main view in that shape: a parking lot as a grid of bays, a clinic queue as the token board ("Now seeing 27"), a bus pass that looks like the pass. It serves the question, never the other way round. Draw it properly: if it has ruled lines, columns or holes, they run through the whole view, not as a stripe on each row.
 
-## 2. Write the design down as values
+**3. A name and a mark.** The app has a name its owner would paint on the door, never "Class Register", "Dashboard" or "Tracker". Set it at the top in the display face, with a small SVG mark drawn from one of the five things. If the person gave a name, use it.
 
-Before any component, put the design at the top of the stylesheet as CSS variables (or in the project's theme file) and use only these.
+**4. Lettering.** Headings, the name and the big number get a display face; everything else stays in the system font. Choose it from how the subject really writes: a painted sign, a printed form, a timetable, a till receipt. These need no download:
+
+| Feel | `font-family` |
+|---|---|
+| Painted sign, timetable, sport | `"Arial Narrow", "Avenir Next Condensed", "Roboto Condensed", sans-serif-condensed, sans-serif` at 700 |
+| Printed book, school, law, old shop | `"Iowan Old Style", "Palatino Linotype", Palatino, "Noto Serif", serif` |
+| Ledger, sturdy print, newspaper | `Rockwell, "Roboto Slab", "Noto Serif", Georgia, serif` at 700 |
+| Friendly, children, food | `ui-rounded, "Arial Rounded MT Bold", Nunito, Quicksand, sans-serif` |
+| Receipt, meter, token | `ui-monospace, Consolas, "Roboto Mono", monospace`, for numbers and codes only |
+
+If the project may load fonts, one web font for the display face is fine; keep a stack from the table behind it.
+
+**5. Colour with weight.** Pick a **lead** colour and let it fill one large area, flat: the header, the band behind the answer, or the main view itself. The same colour only on a button leaves the page grey. Add one **spark**, clearly different from the lead, for the one thing to notice. Then:
+
+- The first colour that comes to mind is the one every model picks: green for money, medicine and schools, blue for offices, cream paper for anything traditional. Write down three candidates from your five things and drop the first.
+- The page background is a light tint that goes with the lead, not cream and not plain grey.
+- Colours for paid, late or full carry meaning, always beside a word. Keep them apart from lead and spark.
+
+**Test it:** cover the name and change the words. If the screen would still suit another business, choose again.
+
+### Write it down as values
+
+Use CSS variables at the top of the stylesheet (or the project's theme file), and only these in the rest. Fill in every blank yourself; there are no default values on purpose.
 
 ```css
+/* Subject: …   Five things: …, …, …, …, …
+   Shape: … because …   Lettering: … because …   Lead: … because …   Spark: … because … */
 :root {
-  /* Subject: a hostel mess. Accent from yellow dal, used only for the answer and the main button. */
-  --bg: #fbfaf7; --surface: #ffffff; --text: #1d1b16; --muted: #6b665c; --line: #e6e2d9;
-  --accent: #9a6416; --accent-text: #ffffff;
-  --font: system-ui, sans-serif;
-  --step--1: 14px; --step-0: 16px; --step-1: 20px; --step-2: 28px; --step-3: 48px;
-  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px; --space-7: 48px;
-  --radius: 8px;
+  --lead: ; --on-lead: ; --spark: ; --on-spark: ;      /* from the subject */
+  --bg: ; --surface: ; --text: ; --muted: ; --line: ;  /* tinted towards the lead */
+  --good: ; --late: ;                                  /* only if the data has states */
+  --display: ; --body: system-ui, sans-serif;
+  /* 5 sizes: smallest 13px or more, body 16px, the answer at least 2.5 times body */
+  /* spacing scale in steps of 4px; one radius that suits the subject (0 for a printed form, large for a toy shop) */
 }
 ```
 
-This example is for one subject. Don't reuse its colours: choose new ones from yours.
+- Text needs a contrast of 4.5 to 1 or more on its background, also on the lead and the spark. White on a mid blue, green or orange usually fails; darken the colour.
+- Size and weight make the order, not boxes. More space around a group than inside it. At most one soft shadow. A dark theme gets its own set under the same names.
 
-- **4 to 6 colours**: background, surface, text, muted text, a line colour, one accent. Pick the accent from the subject and write the reason in a comment. A dark theme gets its own set under the same names.
-- Text on background and text on the accent need a contrast of 4.5 to 1 or more. White on a mid blue, green or orange usually fails; darken the colour.
-- **Type:** one family, four or five sizes with clear jumps. Size and weight make the order, not boxes.
-- **Space:** only steps of the scale. More space around a group than inside it.
-- **One radius**, and at most one soft shadow.
+### The first screen of a phone
+
+- The name, the answer and the start of the main list all show without scrolling. Filters, dates and the sample-data strip together take at most a third of the height: put them on one line.
+- Rows people scan and tap are 52 to 64 px high, so eight or more fit. Leave out text that repeats on every row, such as "Not marked".
+- If something else needs attention today (money to chase, stock running out), show it under the answer in one line each, with its action.
 
 ## 3. Never do these
 
@@ -78,19 +99,20 @@ These are the marks of a generated screen. If one appears, replace it with somet
 - Purple, violet or blue-to-purple gradients; gradient text; gradient backgrounds on cards or headers.
 - Neon cyan or acid green on near-black, unless the subject really is that.
 - Glass blur panels, glowing shadows, a decorative background grid or blobs.
-- Two or more accent colours. Red and green only for real meaning, with a word beside them.
+- More than a lead and a spark. Red and green only for real meaning, with a word beside them.
+- A page that is all white and grey with one coloured button.
 
 **Layout**
 - Three or four identical cards in a row, each with an icon, a big number and a label.
 - Cards inside cards. Everything in boxes. Everything centred.
-- A coloured stripe down one side of a rounded box.
+- A coloured stripe down one side of a row or rounded box. A margin that belongs to the subject is one line through the whole view.
 - The same radius and shadow on every element.
 
 **Type and words**
 - A small all-caps label above every heading, or all-caps labels in general.
 - One word of a headline in a different colour.
 - Emoji or symbols such as ✓ ★ → standing in for icons. Use real SVG icons or none.
-- "Welcome back", "Recent activity", "No data available", "Submit". Say what it is and what happens: "Nobody has booked yet", "Book table".
+- "Good evening, Sir", "Welcome back", "Recent activity", "No data available", "Submit". Say what it is and what happens: "Nobody has booked yet", "Book table".
 - Numbers 01, 02, 03 on things that aren't steps.
 
 **Motion**
@@ -119,13 +141,13 @@ A first-time user should see the idea working in one second. On first open, load
 
 ## 7. Check it with a tool, then with your eyes
 
-A message starting "deepcraft check found" after you save means a hook ran the checker: fix what it lists. Otherwise run it yourself: `node <skill folder>/scripts/ui-check.mjs index.html app.js`. It finds the marks in section 3, low contrast and dead buttons, with line numbers. Fix, run it again once, and report what is left. If it can't run, say so and search your code for `gradient`, `uppercase`, emoji and hex codes outside `:root`.
+A message starting "deepcraft check found" after you save means a hook ran the checker: fix what it lists. Otherwise run it yourself: `node <skill folder>/scripts/ui-check.mjs index.html app.js`. It finds the marks in section 3, low contrast and dead buttons, with line numbers. Fix the way something is drawn, not the idea behind it: a flagged stripe or cream page is a reason to draw the subject better, not to go back to plain grey. Run it again once, and report what is left. If it can't run, say so and search your code for `gradient`, `uppercase`, emoji and hex codes outside `:root`.
 
 Then look. Keep screenshots, browser profiles and throwaway test scripts in the system's temp folder, never in the project (one build left 116 MB behind). If you have a browser or screenshot tool, take a screenshot with the sample data at 375 px and at laptop width (and in dark mode if it exists), and answer in writing:
 
 1. Where does the eye land first? It should be the answer to the screen's question.
-2. Would this screen fit a different app if you changed the words? If yes, the idea of its own is missing.
-3. Any mark from section 3?
+2. Cover the name: would this screen suit another business? If yes, go back to section 2; name, lettering, colour or shape is still a default.
+3. Can you see the lead colour and the display face at arm's length? Any mark from section 3?
 4. Boxes inside boxes, labels touching fields, uneven gaps, cut-off text, a big empty area?
 
 Fix what you find, take one more screenshot, and stop. If you can't see it, say the look has not been checked.

@@ -33,10 +33,33 @@ function detectorFindings(file) {
     shell: true, encoding: "utf8", timeout: 90_000, env: { ...process.env, DO_NOT_TRACK: "1" },
   });
   try {
-    return JSON.parse(run.stdout).map((f) => `${f.line ? "line " + f.line : "whole file"}: ${f.name}${f.snippet ? ` (${f.snippet})` : ""}`);
+    return designFindings(JSON.parse(run.stdout), missingStylesheet(file));
   } catch {
     return [];
   }
+}
+
+// How to fix the drawing without losing the idea: models otherwise fall back to a plain grey page.
+const KEEP_THE_IDEA = [
+  [/side-tab/i, "if it is a line the subject really has, such as a ledger margin, draw it once through the whole view instead of on each row"],
+  [/cream|beige/i, "use a light tint that goes with your lead colour, not plain grey"],
+];
+
+export function designFindings(list, unstyled) {
+  return list
+    // The page was saved before its stylesheet exists: sizes and spacing can't be judged yet.
+    .filter((f) => !(unstyled && /type hierarchy|monotonous spacing/i.test(f.name)))
+    .map((f) => {
+      const tip = KEEP_THE_IDEA.find(([name]) => name.test(f.name))?.[1];
+      return `${f.line ? "line " + f.line : "whole file"}: ${f.name}${f.snippet ? ` (${f.snippet})` : ""}${tip ? `; ${tip}` : ""}`;
+    });
+}
+
+// A local stylesheet the page links to that hasn't been written yet.
+export function missingStylesheet(file) {
+  if (!/\.html?$/i.test(file)) return false;
+  return [...readFileSync(file, "utf8").matchAll(/<link\b[^>]*>/gi)].map((m) => m[0]).filter((t) => /stylesheet/i.test(t))
+    .map((t) => t.match(/href\s*=\s*["']([^"'?#]+)/i)?.[1]).some((h) => h && !/^(https?:)?\/\//i.test(h) && !existsSync(join(dirname(file), h)));
 }
 
 // Emoji and symbols used as icons in visible text. The detector doesn't flag these.

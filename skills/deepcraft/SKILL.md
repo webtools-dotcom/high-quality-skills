@@ -41,7 +41,7 @@ Each slice ends with something you can run. The first goes through the hard part
 - Comment only what would surprise a reader, in one line.
 - Never hide an error. Decide what the user sees and what state remains.
 - **Give it one idea of its own**: the main view in the shape of something from the subject's real world, a smart default, undo instead of a warning, sharing where people already share. One, done well, and it must make the main task faster.
-- For any screen, open `references/ui.md`: design values as CSS variables first, and none of its "never do these" (purple gradients, rows of identical stat cards, emoji as icons, all-caps labels).
+- For any screen, open `references/ui.md`: first the app's own face (name, lettering, a lead colour with weight, the shape of the main view), written down as CSS variables, then none of its "never do these" (purple gradients, rows of identical stat cards, emoji as icons, all-caps labels).
 
 ## 6. Prove it, then cut it
 

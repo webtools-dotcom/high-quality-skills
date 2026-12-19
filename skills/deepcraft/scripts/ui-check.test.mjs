@@ -168,3 +168,18 @@ test("flags a browser profile left in the project, not a folder of screenshots",
     assert.match(leftoverFindings(dir)[0], /^\.check\/profile-1: a browser profile/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+import { designFindings, missingStylesheet } from "./ui-check.mjs";
+test("design reports say how to keep the idea, and wait for the stylesheet", () => {
+  const list = [{ line: 3, name: "Side-tab accent border", snippet: ".row" }, { name: "Flat type hierarchy" }];
+  assert.match(designFindings(list, false)[0], /^line 3: Side-tab accent border \(\.row\); .*whole view/);
+  assert.equal(designFindings(list, false).length, 2);
+  assert.equal(designFindings(list, true).length, 1);
+  const dir = mkdtempSync(join(tmpdir(), "dc-css-"));
+  try {
+    writeFileSync(join(dir, "index.html"), '<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="https://fonts.example/a.css">');
+    assert.equal(missingStylesheet(join(dir, "index.html")), true);
+    writeFileSync(join(dir, "styles.css"), "");
+    assert.equal(missingStylesheet(join(dir, "index.html")), false);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

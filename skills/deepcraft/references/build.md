@@ -47,7 +47,7 @@ Pick the one whose **shape fits the data**: the notebook page. A customer's page
 
 ## 5. Design values, sample data, details
 
-- The accent is the red of the margin line, used only for the margin, the total owed and the main button; paper-white background, ink-dark text. All of it in CSS variables first (see `ui.md`).
+- The face comes from the same book: the name "Udhaar Bahi" in a sturdy slab face, and the red cloth cover as a flat band across the top that holds the total owed; ink blue is the spark, for the main button. All of it in CSS variables first (see `ui.md`).
 - First open shows a shop a month in: 12 customers with local names (Sharma ji, Rukhsana Bi, Patel Medical), ₹40 to ₹3,200, one paid ahead, one owing for 45 days, one very long name, and a "Sample data · Clear" strip (rules in `ui.md` and `flaws.md`).
 - `₹1,25,000` (`toLocaleString("en-IN")`), "Yesterday", "19 days"; "Saved · Undo" instead of `alert()`; every entry editable and deletable, because typos happen at a busy counter.
 
