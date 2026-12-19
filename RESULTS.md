@@ -300,6 +300,27 @@ DeepSeek left its own test files in 3 of 9 builds: screenshots in two, and 116 M
 
 **A mistake found in the judging itself:** the screenshot browser profiles were reused between rounds, and pages opened as files share one storage, so some first-screen screenshots showed data left by other builds. The judge noticed and said it scored from the code. This affected every build in every round at random, not one model; the script now starts each screenshot from an empty profile.
 
+## New apps the skill was never tuned on
+
+Everything above was tuned on the same three apps. So two new ones, a coaching class in Kota (attendance, part fee payments, old dues) and a medicine shop in Nashik (stock, expiry, sales, customer credit), were built once each by Gemini Flash in Antigravity and DeepSeek V4.1 Flash in OpenCode, with and without the skill. The skill was frozen first. The prompts are plain requests with no hint of what is judged.
+
+| UI/code, blind | Gemini + skill | Gemini, no skill | DeepSeek + skill | DeepSeek, no skill |
+|---|---|---|---|---|
+| Coaching class | 6/8, 3rd | 6/5, 4th | 7/8, 2nd | **8/8, 1st** |
+| Medicine shop | 6/6, 3rd | 6/4, 4th | **9/9, 1st** | 8/5, 2nd |
+| Average | 6.0/7.0 | 6.0/4.5 | 8.0/8.5 | 8.0/6.5 |
+| Problems the page check finds (coaching, medicine) | 0, 0 | 3, 2 | 0, 0 | 2, 2 |
+
+- **Code: the skill helps on apps it has not seen.** Code scores are 2 to 2.5 points higher for both models, and the with-skill build was never the lower one. All four builds without the skill fail at least two checks; three of them lose unreadable saved data, and three keep showing yesterday's date after midnight.
+- **UI: no gain.** The averages are equal for both models. The judge preferred DeepSeek's own coaching design ("the only one that looks designed for this business") to the one made with the skill, and said Gemini's coaching screen with the skill "looks like a generic template". The skill removes the usual marks of generated pages, but the result can be plain, with no identity of its own. This is the next thing to fix.
+- The page check is not neutral evidence: the skill was written around the same problems. The judge is.
+- The medicine shop build by DeepSeek with the skill scored 9/9, the highest in any round, for money in whole paise, stock worked out from receipts and sales, and dated credit.
+- Faults confirmed in with-skill code: Gemini's coaching app bills a student who joins mid-month for part of the month, which nobody asked for; DeepSeek's shows everyone ticked present before anything is saved; in Gemini's medicine app, editing an old sale takes the batch's price today, not the price it was sold at.
+- The page check missed one: DeepSeek's coaching app without the skill warns that saving failed, then replaces the warning with "Attendance saved".
+- "Without the skill" for Gemini was not bare: Antigravity loaded the general `frontend-design` skill installed on this computer. The logs show no trace of deepcraft in those builds.
+- All four DeepSeek builds hit the 30-minute limit while still testing themselves. DeepSeek with the skill left test scripts and screenshots in both projects, although `ui.md` says to use the temp folder, so that rule did not work.
+- One build per model per app and one judge run, about $2.50. The phone screenshots are now taken at a true 390 px, so nothing is cut off.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.
