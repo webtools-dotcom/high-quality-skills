@@ -48,6 +48,10 @@ test("does not take styles inside a script for calls", () => {
   assert.deepEqual(undefinedCallFindings(page("", js)), []);
 });
 
+test("does not take \\B( in a search pattern for a call", () => {
+  assert.deepEqual(undefinedCallFindings(page("", String.raw`const t = "1234".replace(/\B(?=(\d{2})+(?!\d))/g, ",");`)), []);
+});
+
 test("accepts methods with default values, callbacks and browser functions", () => {
   const js = "class App {\n  dateKey(d = new Date()) { return d.toISOString(); }\n  run(fn) { fn(this.dateKey()); requestAnimationFrame(() => {}); alert('Saved (2)'); }\n}\nnew App().run((x) => parseInt(x));";
   assert.deepEqual(undefinedCallFindings(page("", js)), []);

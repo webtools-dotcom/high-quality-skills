@@ -91,7 +91,7 @@ export function undefinedCallFindings(files) {
   const found = [];
   for (const c of code) {
     const js = clean(c.js);
-    for (const m of js.matchAll(/(?<![\w$.\]\)'"`])([A-Za-z_$][\w$]*)\(/g)) {
+    for (const m of js.matchAll(/(?<![\w$.\]\)'"`\\])([A-Za-z_$][\w$]*)\(/g)) {
       const n = m[1];
       if (defined.has(n) || KEYWORDS.has(n) || BROWSER_GLOBALS.has(n) || CSS_FUNCTIONS.has(n) || n in globalThis || found.some((x) => x.n === n)) continue;
       if (/(?:function|class|new)\s+$/.test(js.slice(Math.max(0, m.index - 10), m.index))) continue;
