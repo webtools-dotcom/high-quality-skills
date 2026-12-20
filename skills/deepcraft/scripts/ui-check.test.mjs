@@ -43,6 +43,11 @@ test("flags a function that is called but never written", () => {
   assert.match(f[0], /viewCustomers/);
 });
 
+test("does not take styles inside a script for calls", () => {
+  const js = "const s = document.createElement('style');\ns.textContent = `.a { color: rgba(20, 27, 34, 0.25); width: calc(100% - 8px); background: linear-gradient(red, blue); }`;";
+  assert.deepEqual(undefinedCallFindings(page("", js)), []);
+});
+
 test("accepts methods with default values, callbacks and browser functions", () => {
   const js = "class App {\n  dateKey(d = new Date()) { return d.toISOString(); }\n  run(fn) { fn(this.dateKey()); requestAnimationFrame(() => {}); alert('Saved (2)'); }\n}\nnew App().run((x) => parseInt(x));";
   assert.deepEqual(undefinedCallFindings(page("", js)), []);
@@ -213,4 +218,23 @@ test("the walk uses an app like a person and says where it breaks", { skip: !fin
     assert.match(got[2], /it is not on the screen/);
     assert.match(got[3], /keyboard closes/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("the walk taps the button with that exact name before one that only mentions it", { skip: !findBrowser() }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "dc-walk-")), file = join(dir, "index.html");
+  writeFileSync(file, `<ul><li>Ganesh, 20 entries of milk, 165 litres <button onclick="o.textContent='paid'">Settle</button></li></ul>
+    <p>Ganesh <button aria-label="Undo settlement" onclick="o.textContent='undone'">Undo</button></p><output id="o"></output>`);
+  try { assert.ok((await walk(file, ["tap Settle in Ganesh", "see paid"])).ok); } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+import { pick } from "./pick.mjs";
+test("the roll reaches every choice and never offers the same lettering twice", () => {
+  const places = new Set(), pages = new Set();
+  for (let i = 0; i < 500; i++) {
+    const p = pick();
+    places.add(p.place); pages.add(p.page);
+    assert.notEqual(p.lettering[0], p.lettering[1]);
+    assert.ok(p.lettering[0] && p.lettering[1]);
+  }
+  assert.deepEqual([places.size, pages.size], [5, 3]);
 });

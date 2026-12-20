@@ -10,7 +10,7 @@
 //   see <text>              gone <text>             the text is, or is not, on the screen now
 //   reopen                  close the app and open it again, with its saved data
 //   day +1                  the app stays open and the clock moves on by a day
-//   shot <name>             a screenshot, in the system's temp folder; "wide" and "phone" change the width first
+//   shot <name>             a screenshot, in .shots beside the page; "wide" and "phone" change the width first
 //   read                    print the text on the screen
 // Starts with no saved data, at phone width. Stops at the first step that fails (exit code 1).
 // A long walk can go in a text file, one step a line: node walk.mjs index.html steps.txt
@@ -41,7 +41,7 @@ function pageTools() {
       const kind = (x) => x.tagName + (x.classList[0] ?? "");
       if (box && from !== box && [...box.children].some((c) => c !== from && kind(c) === kind(from) && norm(c.innerText).includes(row))) h.box = Infinity;
     }
-    return hits.filter((h) => !row || h.box < Infinity).sort((a, b) => (row ? a.box - b.box : 0) || a.s - b.s || a.len - b.len)[0]?.e;
+    return hits.filter((h) => !row || h.box < Infinity).sort((a, b) => a.s - b.s || (row ? a.box - b.box : 0) || a.len - b.len)[0]?.e;
   };
   const scopes = () => [dialog(), document].filter(Boolean);
   const TAP = "button, a, summary, label, [role=button], [role=tab], [role=option], [role=menuitem], [onclick], [data-action], input[type=submit], input[type=button], input[type=checkbox], input[type=radio]";

@@ -45,7 +45,7 @@ Clean is not enough: in a blind test, a tidy app with careful code was still sai
 
 **3. A name and a mark.** The app has a name its owner would paint on the door, never "Class Register", "Dashboard" or "Tracker". Set it at the top in the display face, with a small SVG mark drawn from one of the five things. If the person gave a name, use it.
 
-**4. Lettering.** Headings, the name and the big number get a display face; everything else stays in the system font. Choose it from how the subject really writes: a painted sign, a printed form, a timetable, a till receipt. These need no download:
+**4. Lettering.** Headings, the name and the big number get a display face; everything else stays in the system font. Choose it from how the subject really writes: a painted sign, a printed form, a timetable, a till receipt. The roll in step 5 gives you two rows to choose from, because models always take the narrow painted sign. These need no download:
 
 | Feel | `font-family` |
 |---|---|
@@ -62,19 +62,15 @@ If the project may load fonts, one web font for the display face is fine; keep a
 
 The first pair you think of is the one every model picks. In a test, two different models gave the same tailor shop the same navy with burnt orange, and the same tent house the same maroon. So write down **five pairs** taken from your five things, and after each one your guess: of 100 designers given this request, how many would choose it? Use one that fewer than 10 would choose and that still has a clear reason. Navy, maroon, dark green and cream with an orange or teal button never count as under 10, and a new name doesn't change a colour: "granite-petrol" and "service cobalt" were still navy. The checker looks at the values. Purple, violet and plum are out whatever the reason, and golden yellow is the usual spark, so look for another first.
 
-**Where the lead goes** decides the look even more than the colour does. A coloured band across the top is everyone's first idea. Count the letters in the app's name, divide by 5, and take the remainder:
+**Where the lead goes** decides the look even more than the colour does, and every model answers it the same way each time. So it is rolled, together with the lettering and the page. Run this once, before you write the stylesheet:
 
-| Remainder | Where the lead goes |
-|---|---|
-| 0 | The whole page is the lead colour; the list lies on it as one light sheet |
-| 1 | The main object itself (the slip, the board, the page of the register) is filled with it, on a light page |
-| 2 | The bottom: the main action and the navigation sit in one solid block of it, in thumb reach; the top stays light |
-| 3 | The answer alone: very large figures in the lead colour straight on the page, no box or band behind them |
-| 4 | The band across the top, cut to a shape from the subject (a scalloped awning, a torn edge, a tab), never a plain rectangle |
+```
+node <skill folder>/scripts/pick.mjs
+```
 
-If that place fights with the shape of your main view, take the next row and say why.
+Keep what it gives you. If you can't run scripts, divide today's day of the month by 5 and take the remainder: 0, the whole page is the lead with the list as a light sheet on it; 1, the main object itself is filled with it; 2, one solid block at the bottom holds the main action and the navigation; 3, only the answer, in very large figures without a box; 4, a band across the top, cut to a shape from the subject.
 
-- The page background is a light tint that goes with the lead, not cream and not plain grey.
+- The page background has the hue of the lead, never cream, plain grey or the pale mint that goes with everything. If the lead is brown, orange or yellow, its tint turns to cream, so take white.
 - Colours for paid, late or full carry meaning, always beside a word. Keep them apart from lead and spark.
 
 **Test it:** cover the name and change the words. If the screen would still suit another business, choose again.
@@ -143,7 +139,7 @@ These are the marks of a generated screen. If one appears, replace it with somet
 
 ## 5. Open on believable sample data
 
-A first-time user should see the idea working in one second. On first open, load a believable month of this person's life: local names, local currency, a mix of states (paid, late, ahead, a very long name), with a "Sample data · Clear" strip. Clearing leaves an empty state that says what to do first. Sample data lives in one place, apart from the logic (how to seed and clear it safely: `flaws.md`). Never open on an empty form or a grid of zeros.
+A first-time user should see the idea working in one second. On first open, load a believable month of this person's life: local names, local currency, a mix of states (paid, late, ahead, a very long name), and as many rows as they said (40 farmers means 40: with 15 you won't notice that the list needs a search), with a "Sample data · Clear" strip. Clearing leaves an empty state that says what to do first. Sample data lives in one place, apart from the logic (how to seed and clear it safely: `flaws.md`). Never open on an empty form or a grid of zeros.
 
 ## 6. Details a careful person adds
 

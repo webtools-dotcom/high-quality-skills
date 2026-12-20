@@ -67,6 +67,9 @@ export function missingIdFindings(files) {
 const KEYWORDS = new Set("if for while switch catch return typeof function new await async yield do else case delete void in of instanceof with super this import export class extends throw try finally let const var get set static".split(" "));
 const BROWSER_GLOBALS = new Set("alert confirm prompt requestAnimationFrame cancelAnimationFrame getComputedStyle matchMedia open close print scrollTo scrollBy focus blur postMessage requestIdleCallback cancelIdleCallback addEventListener removeEventListener dispatchEvent showModal $ $$ CSS Image Audio Option FileReader Blob File FormData Notification require".split(" "));
 
+// Styles written inside a script: "color: rgba(0, 0, 0, 0.2)" is not a call.
+const CSS_FUNCTIONS = new Set("rgb rgba hsl hsla oklch oklab mix var env calc clamp min max minmax repeat url gradient bezier steps translate translateX translateY translate3d scale scaleX scaleY rotate skew blur shadow polygon circle ellipse inset media supports not".split(" "));
+
 export function undefinedCallFindings(files) {
   const code = files.map((f) => ({ name: f.name, js: scriptOf(f) }));
   // Strip quoted strings and comments so words in text aren't read as calls.
@@ -90,7 +93,7 @@ export function undefinedCallFindings(files) {
     const js = clean(c.js);
     for (const m of js.matchAll(/(?<![\w$.\]\)'"`])([A-Za-z_$][\w$]*)\(/g)) {
       const n = m[1];
-      if (defined.has(n) || KEYWORDS.has(n) || BROWSER_GLOBALS.has(n) || n in globalThis || found.some((x) => x.n === n)) continue;
+      if (defined.has(n) || KEYWORDS.has(n) || BROWSER_GLOBALS.has(n) || CSS_FUNCTIONS.has(n) || n in globalThis || found.some((x) => x.n === n)) continue;
       if (/(?:function|class|new)\s+$/.test(js.slice(Math.max(0, m.index - 10), m.index))) continue;
       found.push({ n, text: `${c.name}: ${n}() is called but never defined anywhere; whatever calls it does nothing but throw` });
     }
