@@ -29,6 +29,8 @@ Commit to one. Know what you gave up. Imagine it broke next week: what broke? Ha
 
 Each slice ends with something you can run. The first goes through the hard part, even if it's ugly. A plan names the goal, the hard part, the decision with its reason, the slices, and what you are **not** doing; if it would fit another project after changing the nouns, it isn't a plan yet. Asked to build? Keep going and build it in the same turn. Stop at a plan only when asked for one.
 
+**Write a long file in parts.** One save of more than about 300 lines can pass your output limit, and then nothing is saved and the time is lost. Save a first part that runs, then add the next ones with edits, or split the file by job.
+
 ## 5. Write the least code that is clear
 
 - Names carry the meaning. Rules sit in plain functions, apart from network, storage and screen code.
@@ -49,7 +51,7 @@ Run it, including the nastiest case for the hard part. If something surprises yo
 
 Then read the diff as a stranger and make it smaller: remove one-use helpers, checks for things that can't happen, comments that repeat the code, options nobody asked for, edits to unrelated lines. Ask what else used what you changed, and whether the same mistake lives elsewhere.
 
-**Before you call a feature or app done, hunt for flaws.** Run the skill's checker once on your pages and scripts (`node <skill folder>/scripts/ui-check.mjs index.html app.js`): it opens the page, clicks every button, tries old and broken saved data and lists every error. If "deepcraft check found" messages appear after you save, a hook already runs it on every save: fix what they list instead of running it again yourself, and run it only once at the end. Then try each item of `references/flaws.md` that applies on your own code. The ones that catch almost every first version:
+**Before you call a feature or app done, hunt for flaws.** Run the skill's checker once on your pages and scripts (`node <skill folder>/scripts/ui-check.mjs index.html app.js`): it opens the page, clicks every button, tries old and broken saved data and lists every error. If "deepcraft check found" messages appear after you save, a hook already runs it on every save: fix what they list instead of running it again yourself, and run it only once at the end. The checker can't know what your buttons are for, so **walk through each main task** with `scripts/walk.mjs` (steps in `references/flaws.md`, section 9); don't write a browser script of your own. Then try each item of `references/flaws.md` that applies on your own code. The ones that catch almost every first version:
 
 - An element ID the page doesn't have, or a function that was never written (4 of 28 generated apps were dead on load or on a button).
 - `toISOString()` for a day (that is the UTC day), a month assumed to have 30 days, billing from the 1st for someone who joined later.

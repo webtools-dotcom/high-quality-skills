@@ -8,17 +8,23 @@ Code that "works" in a first test usually still has these. **Try each one that a
   - Check: search for `toISOString`, `toJSON` and `new Date("YYYY-MM-DD")` (that last one parses as UTC midnight). For each, ask whether it turns a moment into a day.
 - **Months have 28 to 31 days.** Loop over the real days (`new Date(year, month + 1, 0).getDate()`), never 30.
 - **Edges of a period:** the 1st and the last day of the month, Sunday to Monday, 31 December to 1 January. Try one by hand.
-- **When something starts and stops.** A customer, plan or member that joins on the 15th is not charged from the 1st. One that leaves stops counting. Past and future periods use the data as it was then.
+- **When something starts and stops.** Someone who joins in March owes nothing for February. Whether the joining month is charged in full or in part is the owner's choice: charge the normal monthly fee unless the request says otherwise, and never invent part fees. One that leaves stops counting. Past and future periods use the data as it was then.
 
 ## 2. Money and counts
 
 - Work in whole units (paise, cents) or whole rupees, never floats that get rounded at the end.
 - Every price rule in the request appears in the code exactly once, and each combination is covered. Write the bill for one real case by hand and compare it with what the code shows.
 - A total on screen equals the sum of the rows under it.
+- **Read typed amounts as people write them:** `1,500`, `₹1500`, `1500.00`. Stripping everything that isn't a digit turns `1500.00` into 150000 and `-500` into 500. Remove only `₹`, commas and spaces, then refuse what isn't a plain positive number, and refuse a payment above what is owed (or record it clearly as paid ahead).
+- **A second tap must not pay twice.** After a payment is saved, close the form or leave the amount empty. Don't refill it with what is still owed.
 
 ## 3. Rules the request implies
 
 Each sentence of the request carries rules nobody spelled out. "Flats can pay several months in advance" means a flat that paid three months ahead is **not** unpaid this month, and its balance can't go negative or vanish. "Customers can skip days" means a skip on a day already billed changes that bill. Money owed over time needs a start: store a start month for each member or customer (default: the month the app is first used), never a fixed date in the code, or everyone appears to owe for months they were never billed. "Paid for this month" means this month is covered by what they have paid in total, not that some payment is dated this month. Keep payments as entries and compute what each covers (see `code.md`, "Derive, don't store").
+
+**What counts is what happened, not what was planned.** Chairs that were due back yesterday and haven't come back are still out, so they can't be promised again today. Broken or lost pieces leave the stock as well as being charged. Work is late until it is marked done.
+
+**Steps in order.** When something moves through stages (cut, stitched, delivered), the button on each item offers exactly the next stage, with a way to go one back. Try it on a new item: an off-by-one here makes the whole app useless and no error appears.
 
 Write each implied rule as one line, then put one real case of it through your code by hand.
 
@@ -31,7 +37,7 @@ Write each implied rule as one line, then put one real case of it through your c
 - Saved data that can't be read at all is never replaced with sample data or an empty list and saved over: one cut-off save would delete the person's records. Copy the raw text to another key as soon as reading it fails, show a message, start from empty. Leaving it alone on opening is not enough: the next save writes over it. If you block saving instead, say so on every change, never "Saved". Most generated apps lost data in one of these two ways.
 - A page kept open past midnight moves to the new day: a phone at a counter stays open for days. Work out today's date each time it is used and render again on `visibilitychange`, never once at load. 7 of 24 generated apps kept yesterday's date.
 - A save that fails (storage full, private mode, blocked) is told to the person, never swallowed: `try { localStorage.setItem(...) } catch { return false }` with nobody reading the `false` loses their work in silence. Catch where you save, keep the change on screen, show "Couldn't save on this phone", and never show "Saved" for a write that failed.
-- Sample data goes in once, on the very first open (keep a `seeded` flag), never "whenever the list is empty", or it comes back after Clear. Mark sample records (`sample: true`) so Clear removes only them and never what the person added, and hide the sample strip once real data exists. Sample records never count in real totals.
+- Sample data goes in once, on the very first open (keep a `seeded` flag), never "whenever the list is empty", or it comes back after Clear. Mark sample records (`sample: true`) and keep the strip with its Clear button on screen as long as any of them is left, also after real records are added. While they are there they count in the totals like any row, so the numbers agree with the list. Clear removes only sample records that nothing real points to: a sample customer with a real order or payment stays and becomes a real one.
 
 ## 5. Everything the request asked for
 
@@ -45,10 +51,22 @@ Names and notes typed by a person must not be put into `innerHTML` or an `onclic
 
 Empty, one item, very many, a very long name, a failed save: each looks intentional at 375 px (see `ui.md`, craft rules).
 
+**Never redraw a field while someone types in it.** Rebuilding the form on every key throws the cursor out and closes the phone's keyboard after one digit. Update only what depends on the field (the total, the free count). The same goes for a redraw when the page becomes visible again or after a refused form: what was typed stays.
+
 ## 8. Leftovers
 
 Variables that are computed and never used, functions nobody calls, a second copy of the same logic, a global `event` used inside a handler, and console logs. Delete them.
 
-## 9. Claims
+## 9. Walk through it like the owner
+
+Clicking every button shows that nothing crashes, not that the app does its job. Take each thing the request asks for and do it once, from start to finish, with the tool that comes with this skill (don't write a browser script of your own, it costs you thousands of words):
+
+```
+node <skill folder>/scripts/walk.mjs index.html "tap New order" "fill Customer = Asha Verma" "fill Price = 500" "fill Advance = 200" "tap Save" "see 300" "tap Mark cut in Asha Verma" "see Mark stitched" "reopen" "see Asha Verma"
+```
+
+It types key by key, checks that a finger can reach each button, and stops at the first step that fails, with what was on the screen. All its steps are listed at the top of the file (also `gone`, `day +1`, `shot`, `read`). Do at least: the main daily task, a part payment down to zero, each stage of anything that has stages, and adding a real record before clearing the sample data. Use numbers you worked out by hand in `see`.
+
+## 10. Claims
 
 Your report says only what you actually ran or looked at. "Tested" for something you didn't run is the worst flaw here, because it stops anyone from checking.

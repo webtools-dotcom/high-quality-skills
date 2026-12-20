@@ -179,15 +179,21 @@ function dateShown(shift) {
     .some((s) => new RegExp(`(^|[^0-9A-Za-z])${s.replaceAll("/", "\\/")}($|[^0-9A-Za-z])`).test(document.body.innerText));
 }
 
-export async function smokeFindings(htmlFile, { maxClicks = 40 } = {}) {
+// Opens a page in a headless browser with an empty profile. Throws when there is no browser to use.
+// onError gets every uncaught error in the page, onDialog the text of every alert or confirm (both are accepted).
+export async function openBrowser(htmlFile, { onError = () => {}, onDialog = () => {} } = {}) {
   const browser = findBrowser();
-  if (!browser || typeof WebSocket !== "function") return [];
+  if (!browser || typeof WebSocket !== "function") throw new Error("no Chrome or Edge found, or this Node has no WebSocket");
   const profile = mkdtempSync(join(tmpdir(), "deepcraft-page-"));
   const proc = spawn(browser, ["--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--remote-debugging-port=0",
     `--user-data-dir=${profile}`, "--window-size=390,844", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
-  const errors = [];
-  const dialogs = [];
   let ws;
+  const close = async () => {
+    try { ws?.close(); } catch {}
+    proc.kill();
+    await sleep(300);
+    try { rmSync(profile, { recursive: true, force: true }); } catch {}
+  };
   try {
     const wsUrl = await new Promise((res, rej) => {
       let buf = "";
@@ -203,7 +209,7 @@ export async function smokeFindings(htmlFile, { maxClicks = 40 } = {}) {
     }
     ws = new WebSocket(page.webSocketDebuggerUrl);
     await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
-    let id = 0, step = "on load";
+    let id = 0;
     const waiting = new Map();
     let loaded = () => {};
     ws.onmessage = (e) => {
@@ -212,16 +218,34 @@ export async function smokeFindings(htmlFile, { maxClicks = 40 } = {}) {
       if (msg.method === "Runtime.exceptionThrown") {
         const d = msg.params.exceptionDetails;
         const what = (d.exception?.description ?? d.text ?? "error").split("\n")[0];
-        const where = d.url ? ` (${d.url.split("/").pop()} line ${d.lineNumber + 1})` : "";
-        const text = `${step}: ${what}${where}`;
-        if (!errors.includes(text)) errors.push(text);
+        onError(what + (d.url ? ` (${d.url.split("/").pop()} line ${d.lineNumber + 1})` : ""));
       }
-      if (msg.method === "Page.javascriptDialogOpening") dialogs.push(msg.params.message ?? ""), send("Page.handleJavaScriptDialog", { accept: true, promptText: "1" });
+      if (msg.method === "Page.javascriptDialogOpening") onDialog(msg.params.message ?? ""), send("Page.handleJavaScriptDialog", { accept: true, promptText: "1" });
       if (msg.method === "Page.loadEventFired") loaded();
     };
     const send = (method, params = {}) => new Promise((res) => { const n = ++id; waiting.set(n, res); ws.send(JSON.stringify({ id: n, method, params })); });
     const evaluate = async (expression) => (await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })).result?.value;
     const open = async () => { const done = new Promise((r) => { loaded = r; }); await send("Page.navigate", { url: pathToFileURL(htmlFile).href }); await Promise.race([done, sleep(8000)]); await sleep(600); };
+    await send("Runtime.enable");
+    await send("Page.enable");
+    await send("Page.addScriptToEvaluateOnNewDocument", { source: CLOCK });
+    return { send, evaluate, open, close };
+  } catch (e) {
+    await close();
+    throw e;
+  }
+}
+
+export async function smokeFindings(htmlFile, { maxClicks = 40 } = {}) {
+  const errors = [];
+  const dialogs = [];
+  let step = "on load", page;
+  try {
+    page = await openBrowser(htmlFile, {
+      onError: (what) => { const text = `${step}: ${what}`; if (!errors.includes(text)) errors.push(text); },
+      onDialog: (text) => dialogs.push(text),
+    });
+    const { evaluate, open } = page;
     // Uses the page (clicks, fills and submits forms) until it tries to save; the caller counts saves in __dcTries.
     const useUntilSaved = async () => {
       const saved = () => evaluate("window.__dcTries");
@@ -235,9 +259,6 @@ export async function smokeFindings(htmlFile, { maxClicks = 40 } = {}) {
         if (!(await evaluate("location.protocol === 'file:'"))) break;
       }
     };
-    await send("Runtime.enable");
-    await send("Page.enable");
-    await send("Page.addScriptToEvaluateOnNewDocument", { source: CLOCK });
     const RECORDS = `Object.entries(localStorage).filter(([, v]) => /^[[{]/.test(v) && v.length > 20)`;
     await open();
     const firstSaved = (await evaluate(RECORDS)) ?? []; // the clicks below may empty it ("Start fresh", "Clear")
@@ -339,10 +360,7 @@ export async function smokeFindings(htmlFile, { maxClicks = 40 } = {}) {
   } catch {
     // no browser, blocked port, odd page: stay silent rather than block the agent
   } finally {
-    try { ws?.close(); } catch {}
-    proc.kill();
-    await sleep(300);
-    try { rmSync(profile, { recursive: true, force: true }); } catch {}
+    await page?.close();
   }
   return errors.slice(0, 6).map((e) => e + "; fix the cause, then check the page again");
 }

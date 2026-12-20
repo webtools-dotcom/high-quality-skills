@@ -51,15 +51,29 @@ Clean is not enough: in a blind test, a tidy app with careful code was still sai
 |---|---|
 | Painted sign, timetable, sport | `"Arial Narrow", "Avenir Next Condensed", "Roboto Condensed", sans-serif-condensed, sans-serif` at 700 |
 | Printed book, school, law, old shop | `"Iowan Old Style", "Palatino Linotype", Palatino, "Noto Serif", serif` |
-| Ledger, sturdy print, newspaper | `Rockwell, "Roboto Slab", "Noto Serif", Georgia, serif` at 700 |
+| Ledger, rubber stamp, newspaper (every model's favourite: only with a real reason) | `Rockwell, "Roboto Slab", "Noto Serif", Georgia, serif` at 700 |
+| Modern shop, transport, technical | `"Century Gothic", "Avenir Next", Futura, "Noto Sans", sans-serif` at 600 |
 | Friendly, children, food | `ui-rounded, "Arial Rounded MT Bold", Nunito, Quicksand, sans-serif` |
 | Receipt, meter, token | `ui-monospace, Consolas, "Roboto Mono", monospace`, for numbers and codes only |
 
 If the project may load fonts, one web font for the display face is fine; keep a stack from the table behind it.
 
-**5. Colour with weight.** Pick a **lead** colour and let it fill one large area, flat: the header, the band behind the answer, or the main view itself. The same colour only on a button leaves the page grey. Add one **spark**, clearly different from the lead, for the one thing to notice. Then:
+**5. Colour with weight.** A colour that appears only on a button leaves the page grey. Choose a **lead** colour that fills one large area, flat, and a **spark**, clearly different from it, for the one thing to notice.
 
-- The first colour that comes to mind is the one every model picks: green for money, medicine and schools, blue for offices, cream paper for anything traditional. Write down three candidates from your five things and drop the first.
+The first pair you think of is the one every model picks. In a test, two different models gave the same tailor shop the same navy with burnt orange, and the same tent house the same maroon. So write down **five pairs** taken from your five things, and after each one your guess: of 100 designers given this request, how many would choose it? Use one that fewer than 10 would choose and that still has a clear reason. Navy, maroon, dark green and cream with an orange or teal button never count as under 10. Purple, violet and plum are out whatever the reason, and golden yellow is the usual spark, so look for another first.
+
+**Where the lead goes** decides the look even more than the colour does. A coloured band across the top is everyone's first idea. Count the letters in the app's name, divide by 5, and take the remainder:
+
+| Remainder | Where the lead goes |
+|---|---|
+| 0 | The whole page is the lead colour; the list lies on it as one light sheet |
+| 1 | The main object itself (the slip, the board, the page of the register) is filled with it, on a light page |
+| 2 | The bottom: the main action and the navigation sit in one solid block of it, in thumb reach; the top stays light |
+| 3 | The answer alone: very large figures in the lead colour straight on the page, no box or band behind them |
+| 4 | The band across the top, cut to a shape from the subject (a scalloped awning, a torn edge, a tab), never a plain rectangle |
+
+If that place fights with the shape of your main view, take the next row and say why.
+
 - The page background is a light tint that goes with the lead, not cream and not plain grey.
 - Colours for paid, late or full carry meaning, always beside a word. Keep them apart from lead and spark.
 
@@ -71,7 +85,7 @@ Use CSS variables at the top of the stylesheet (or the project's theme file), an
 
 ```css
 /* Subject: …   Five things: …, …, …, …, …
-   Shape: … because …   Lettering: … because …   Lead: … because …   Spark: … because … */
+   Shape: … because …   Lettering: … because …   Five pairs with guesses: …   Lead: …   Spark: …   Where the lead goes: … */
 :root {
   --lead: ; --on-lead: ; --spark: ; --on-spark: ;      /* from the subject */
   --bg: ; --surface: ; --text: ; --muted: ; --line: ;  /* tinted towards the lead */
@@ -143,7 +157,7 @@ A first-time user should see the idea working in one second. On first open, load
 
 A message starting "deepcraft check found" after you save means a hook ran the checker: fix what it lists. Otherwise run it yourself: `node <skill folder>/scripts/ui-check.mjs index.html app.js`. It finds the marks in section 3, low contrast and dead buttons, with line numbers. Fix the way something is drawn, not the idea behind it: a flagged stripe or cream page is a reason to draw the subject better, not to go back to plain grey. Run it again once, and report what is left. If it can't run, say so and search your code for `gradient`, `uppercase`, emoji and hex codes outside `:root`.
 
-Then look. Keep screenshots, browser profiles and throwaway test scripts in the system's temp folder, never in the project (one build left 116 MB behind). If you have a browser or screenshot tool, take a screenshot with the sample data at 375 px and at laptop width (and in dark mode if it exists), and answer in writing:
+Then look. Keep screenshots, browser profiles and throwaway test scripts in the system's temp folder, never in the project (one build left 116 MB behind). Take a screenshot with the sample data at phone and laptop width: `node <skill folder>/scripts/walk.mjs index.html "shot phone" "wide" "shot laptop"` prints where the pictures are. Open them if you can see images, and answer in writing:
 
 1. Where does the eye land first? It should be the answer to the screen's question.
 2. Cover the name: would this screen suit another business? If yes, go back to section 2; name, lettering, colour or shape is still a default.

@@ -169,7 +169,7 @@ test("flags a browser profile left in the project, not a folder of screenshots",
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-import { designFindings, missingStylesheet } from "./ui-check.mjs";
+import { designFindings, missingFiles } from "./ui-check.mjs";
 test("design reports say how to keep the idea, and wait for the stylesheet", () => {
   const list = [{ line: 3, name: "Side-tab accent border", snippet: ".row" }, { name: "Flat type hierarchy" }];
   assert.match(designFindings(list, false)[0], /^line 3: Side-tab accent border \(\.row\); .*whole view/);
@@ -177,9 +177,33 @@ test("design reports say how to keep the idea, and wait for the stylesheet", () 
   assert.equal(designFindings(list, true).length, 1);
   const dir = mkdtempSync(join(tmpdir(), "dc-css-"));
   try {
-    writeFileSync(join(dir, "index.html"), '<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="https://fonts.example/a.css">');
-    assert.equal(missingStylesheet(join(dir, "index.html")), true);
+    writeFileSync(join(dir, "index.html"), '<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="https://fonts.example/a.css"><script>let a = 1</script><script src="app.js"></script>');
+    assert.deepEqual(missingFiles(join(dir, "index.html")), ["styles.css", "app.js"]);
     writeFileSync(join(dir, "styles.css"), "");
-    assert.equal(missingStylesheet(join(dir, "index.html")), false);
+    assert.deepEqual(missingFiles(join(dir, "index.html")), ["app.js"]);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+import { walk } from "./walk.mjs";
+test("the walk uses an app like a person and says where it breaks", { skip: !findBrowser() }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "dc-walk-")), file = join(dir, "index.html");
+  writeFileSync(file, `<form><label>Customer <input id="n"></label><label>Price <input id="p" type="number"></label><label>Due <input id="d" type="date"></label><button>Save</button></form>
+    <label>Broken <input id="b"></label><ul></ul><script>
+    const all = JSON.parse(localStorage.list || "[]"), ul = document.querySelector("ul");
+    const draw = () => ul.replaceChildren(...all.map((o) => { const li = document.createElement("li"), b = document.createElement("button"), t = document.createElement("span");
+      t.textContent = o.n + " " + o.p + (o.cut ? " is cut" : "") + (o.d ? " due" : ""); b.textContent = "Mark cut"; b.hidden = !!o.cut; b.onclick = () => { o.cut = 1; localStorage.list = JSON.stringify(all); draw(); }; li.append(t, b); return li; }));
+    document.forms[0].onsubmit = (e) => { e.preventDefault(); all.push({ n: n.value, p: p.value, d: d.value }); localStorage.list = JSON.stringify(all); draw(); };
+    document.addEventListener("input", (e) => { if (e.target.id === "b") { const c = e.target.cloneNode(); c.value = e.target.value; e.target.replaceWith(c); } }); draw();</script>`);
+  const add = (name) => [`fill Customer = ${name}`, "fill price = 500", "fill Due = today+1", "tap Save"];
+  const last = async (...steps) => { const r = await walk(file, steps); return (r.ok ? "" : "FAILED ") + r.lines.at(-1); };
+  try {
+    const got = await Promise.all([
+      last(...add("Asha"), ...add("Imran"), "tap Mark cut in Asha", "reopen", "see Asha 500 is cut due", "gone Imran 500 is cut"),
+      last(...add("Asha"), ...add("Imran"), "tap Mark cut in Asha", "tap Mark cut in Asha"), // only Imran's is left
+      last("see Nothing like this"), last("fill Broken = 7")]);
+    assert.match(got[0], /^ok/);
+    assert.match(got[1], /^FAILED.*\n.*no button or link with that name there/);
+    assert.match(got[2], /it is not on the screen/);
+    assert.match(got[3], /keyboard closes/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

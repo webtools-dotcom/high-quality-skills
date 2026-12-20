@@ -33,7 +33,7 @@ function detectorFindings(file) {
     shell: true, encoding: "utf8", timeout: 90_000, env: { ...process.env, DO_NOT_TRACK: "1" },
   });
   try {
-    return designFindings(JSON.parse(run.stdout), missingStylesheet(file));
+    return designFindings(JSON.parse(run.stdout), missingFiles(file).some((f) => /\.css$/i.test(f)));
   } catch {
     return [];
   }
@@ -55,12 +55,15 @@ export function designFindings(list, unstyled) {
     });
 }
 
-// A local stylesheet the page links to that hasn't been written yet.
-export function missingStylesheet(file) {
-  if (!/\.html?$/i.test(file)) return false;
-  return [...readFileSync(file, "utf8").matchAll(/<link\b[^>]*>/gi)].map((m) => m[0]).filter((t) => /stylesheet/i.test(t))
-    .map((t) => t.match(/href\s*=\s*["']([^"'?#]+)/i)?.[1]).some((h) => h && !/^(https?:)?\/\//i.test(h) && !existsSync(join(dirname(file), h)));
+// Local scripts and stylesheets the page links to that don't exist. A save that was cut off leaves the page without them.
+export function missingFiles(file) {
+  if (!/\.html?$/i.test(file)) return [];
+  return [...readFileSync(file, "utf8").matchAll(/<(?:script|link)\b[^>]*>/gi)].map((m) => m[0])
+    .filter((t) => /^<script/i.test(t) || /stylesheet/i.test(t))
+    .map((t) => t.match(/\b(?:src|href)\s*=\s*["']([^"'?#]+)/i)?.[1])
+    .filter((h) => h && !/^([a-z]+:|\/)/i.test(h) && !existsSync(join(dirname(file), h)));
 }
+const missingFindings = (page) => missingFiles(page).map((f) => `${basename(page)} links to ${f}, which doesn't exist. Write it next (a long file in parts); nothing that depends on it works until then`);
 
 // Emoji and symbols used as icons in visible text. The detector doesn't flag these.
 function emojiFindings(file) {
@@ -100,7 +103,7 @@ export async function checkFile(file) {
   const plainPage = /\.(html?|m?js)$/i.test(file); // pages that open straight from disk, no build step
   const page = plainPage ? pageFor(file) : null;
   // Broken behaviour first, so it is never cut off by the line limit.
-  const findings = [...(plainPage ? staticFindings(dirname(file)) : []), ...(page ? await smokeFindings(page) : []), ...(page ? testFindings(dirname(page)) : []), ...storageFindings(text),
+  const findings = [...(page ? missingFindings(page) : []), ...(plainPage ? staticFindings(dirname(file)) : []), ...(page ? await smokeFindings(page) : []), ...(page ? testFindings(dirname(page)) : []), ...storageFindings(text),
     ...(isUiFile(file) ? detectorFindings(file) : []), ...emojiFindings(file)];
   if (findings.length === 0 && plainPage) findings.push(...leftoverFindings(dirname(file))); // only once the app works: not while it is still testing
   if (findings.length === 0) return "";
@@ -147,7 +150,7 @@ if (mode === "--claude") {
     const found = [];
     for (const page of pages) {
       const dir = dirname(page);
-      for (const f of [...staticFindings(dir), ...(await smokeFindings(page)), ...testFindings(dir), ...leftoverFindings(dir)]) found.push(`${basename(page)}: ${f}`);
+      for (const f of [...missingFindings(page), ...staticFindings(dir), ...(await smokeFindings(page)), ...testFindings(dir), ...leftoverFindings(dir)]) found.push(`${basename(page)}: ${f}`);
     }
     if (found.length) {
       state.__stops = (state.__stops ?? 0) + 1;

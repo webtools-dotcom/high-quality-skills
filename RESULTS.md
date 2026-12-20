@@ -321,6 +321,25 @@ Everything above was tuned on the same three apps. So two new ones, a coaching c
 - All four DeepSeek builds hit the 30-minute limit while still testing themselves. DeepSeek with the skill left test scripts and screenshots in both projects, although `ui.md` says to use the temp folder, so that rule did not work.
 - One build per model per app and one judge run, about $2.50. The phone screenshots are now taken at a true 390 px, so nothing is cut off.
 
+## The rewritten UI guide, old against new
+
+Two more unseen apps, a tailoring shop in Jaipur and a wedding rental business in Lucknow, built once each by Gemini Flash and DeepSeek V4.1 Flash, with the skill before the `ui.md` rewrite (`3cebca7`) and after it (`5282d39`). Judged blind, with the design notes in the stylesheets removed.
+
+| UI/code, blind | Gemini, old guide | Gemini, new guide | DeepSeek, old guide | DeepSeek, new guide |
+|---|---|---|---|---|
+| Tailoring shop | 5/4, 3rd | 7/5, 2nd | 5/3, 4th | **8/7, 1st** |
+| Wedding rental | 5/4, 4th | 7/5, 3rd | **8/7, 1st** | 7/6, 2nd |
+| Average UI | 5.0 | 7.0 | 6.5 | 7.5 |
+
+- UI went up in three of four pairs (by 2, 2 and 3 points) and down by 1 in the fourth. Code scores moved too, though the code advice was the same, so part of this is chance. One build per cell.
+- **Sameness is the new weakness.** All four new-guide apps had a flat coloured header; both tailor apps were navy with burnt orange, both tent apps maroon.
+- DeepSeek's first new-guide rental app was never finished: one save of the main script passed its output limit and nothing was stored. The same error hit two old-guide builds (one recovered). The table uses one rebuild with the same setup. A failed first try counts against the skill: 7 of 8 builds worked the first time.
+- All finished builds pass the page check, yet the judge found, and the code confirms, flaws it cannot see: a stage button one step ahead (new orders could never be marked cut), a quantity field that closes the phone's keyboard at every digit, overdue chairs promised again, `1500.00` read as 150000, "Clear sample" deleting real orders.
+- Two of those came from the skill's own words: it told models to hide the sample strip once real data exists (so samples got stuck), and its line about joining on the 15th led to part fees nobody asked for. Both are corrected.
+- DeepSeek wrote its own browser test tool, 13 to 55 KB of code, in 6 of 10 builds with the skill. The skill now ships one, `scripts/walk.mjs`: it uses the app step by step, types key by key, and stops where it breaks. On these apps it catches the stage button and the keyboard flaw. Its effect on new builds is not tested yet.
+- `ui.md` now asks for five colour pairs with a guess of how common each is (the idea of [verbalized sampling](https://arxiv.org/abs/2510.01171)), and the number of letters in the app's name decides where the main colour goes. Tried only on design decisions so far, with Claude Haiku and three businesses: the old guide gave a full-width header band 3 times out of 3, the new one a bottom block twice and a scalloped band once. No app has been built with it yet. Repetition is common to all models: [a 2026 benchmark](https://arxiv.org/abs/2610.11539) measured 0.58 for how much a model's design changes with the subject, against 0.90 for human designers.
+- Three leftover test scripts stayed in one blind copy (DeepSeek, new guide, rental), which may have helped or hurt it.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.
