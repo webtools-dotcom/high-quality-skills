@@ -16,8 +16,7 @@
 // A long walk can go in a text file, one step a line: node walk.mjs index.html steps.txt
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { openBrowser } from "./page-check.mjs";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -141,7 +140,8 @@ export async function walk(htmlFile, steps) {
         case "wide": await width(1280, 800); break;
         case "phone": await width(390, 844); break;
         case "shot": {
-          const dir = join(tmpdir(), "deepcraft-shots"); mkdirSync(dir, { recursive: true });
+          const dir = join(dirname(resolve(htmlFile)), ".shots"); mkdirSync(dir, { recursive: true }); // beside the page: agents often may not open files elsewhere
+          writeFileSync(join(dir, ".gitignore"), "*\n");
           const file = join(dir, `${rest.replace(/[^\w-]+/g, "-") || "shot"}.png`);
           writeFileSync(file, Buffer.from((await page.send("Page.captureScreenshot", { format: "png" })).data, "base64")); note = ` -> ${file}`; break;
         }

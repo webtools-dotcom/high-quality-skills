@@ -17,6 +17,9 @@ Code that "works" in a first test usually still has these. **Try each one that a
 - A total on screen equals the sum of the rows under it.
 - **Read typed amounts as people write them:** `1,500`, `₹1500`, `1500.00`. Stripping everything that isn't a digit turns `1500.00` into 150000 and `-500` into 500. Remove only `₹`, commas and spaces, then refuse what isn't a plain positive number, and refuse a payment above what is owed (or record it clearly as paid ahead).
 - **A second tap must not pay twice.** After a payment is saved, close the form or leave the amount empty. Don't refill it with what is still owed.
+- **Debt outlives the record.** Someone who moved out, or a job that was handed over, with money still unpaid stays in the total owed and on the list of who owes, with a way to take the payment later. In one test app, moving a tenant out made their debt disappear.
+- **A new price counts from now on.** Changing a rent or a rate must not rewrite the months already billed. Keep each price with the month it starts from.
+- **The big number counts exactly what its words say.** "To finish today" leaves out what is already repaired.
 
 ## 3. Rules the request implies
 
@@ -52,6 +55,8 @@ Names and notes typed by a person must not be put into `innerHTML` or an `onclic
 Empty, one item, very many, a very long name, a failed save: each looks intentional at 375 px (see `ui.md`, craft rules).
 
 **Never redraw a field while someone types in it.** Rebuilding the form on every key throws the cursor out and closes the phone's keyboard after one digit. Update only what depends on the field (the total, the free count). The same goes for a redraw when the page becomes visible again or after a refused form: what was typed stays.
+
+**A message must be reachable.** While a `<dialog>` is open with `showModal()`, everything outside it is covered and can't be tapped, so an Undo button there is dead. Put the message inside the open dialog, or close the dialog first.
 
 ## 8. Leftovers
 

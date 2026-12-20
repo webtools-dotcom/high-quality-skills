@@ -340,6 +340,23 @@ Two more unseen apps, a tailoring shop in Jaipur and a wedding rental business i
 - `ui.md` now asks for five colour pairs with a guess of how common each is (the idea of [verbalized sampling](https://arxiv.org/abs/2510.01171)), and the number of letters in the app's name decides where the main colour goes. Tried only on design decisions so far, with Claude Haiku and three businesses: the old guide gave a full-width header band 3 times out of 3, the new one a bottom block twice and a scalloped band once. No app has been built with it yet. Repetition is common to all models: [a 2026 benchmark](https://arxiv.org/abs/2610.11539) measured 0.58 for how much a model's design changes with the subject, against 0.90 for human designers.
 - Three leftover test scripts stayed in one blind copy (DeepSeek, new guide, rental), which may have helped or hurt it.
 
+## With the skill against without it, after the fixes
+
+Two more unseen apps, a PG (shared rooms) in Bengaluru and a mobile repair shop in Bhopal, built once each with the skill (`2ad16e1`) and without it. Judged blind, design notes removed.
+
+| UI/code, blind | Gemini, no skill | Gemini, skill | DeepSeek, no skill | DeepSeek, skill |
+|---|---|---|---|---|
+| PG | 5.5/4, 4th | 6.5/5, 3rd | 7/6.5, 2nd | **8/7.5, 1st** |
+| Mobile repair shop | 6/3.5, 4th | 6.5/6, 3rd | 7.5/7, 2nd | **8/7, 1st** |
+| Average | 5.8/3.8 | 6.5/5.5 | 7.3/6.8 | 8/7.3 |
+
+- With the skill, the UI score was higher in all four pairs (by 0.5 to 1) and the code score in three, equal in the fourth. One build per cell, so half a point can be chance.
+- Page check: all four builds with the skill pass; the four without it have 2 to 4 problems each, mostly lost data and a date that sticks after midnight. The skill teaches exactly these points, so this is not a neutral test; the blind scores are.
+- Every build with the skill used `walk.mjs` instead of writing a browser script of its own.
+- DeepSeek's PG build with the skill was stopped by the test's 30-minute limit during its last walk-throughs. It was judged as it stood. The one without the skill finished after 29 minutes.
+- **Still alike:** both Gemini apps came out dark blue with rust, under the names "granite-petrol" and "service-manual cobalt". The checker now reads the colour values. Not tested on a new build yet.
+- The judge found, and the code confirms: a tenant who moves out owing money vanishes from the total (Gemini, with the skill; ₹49,500 became ₹45,000), a new rent rewrites old months (DeepSeek, with the skill), an Undo button behind an open dialog (Gemini, with the skill), repaired phones counted as "to finish" (DeepSeek, with the skill). `flaws.md` now covers all four.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.

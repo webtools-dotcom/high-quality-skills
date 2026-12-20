@@ -65,6 +65,25 @@ export function missingFiles(file) {
 }
 const missingFindings = (page) => missingFiles(page).map((f) => `${basename(page)} links to ${f}, which doesn't exist. Write it next (a long file in parts); nothing that depends on it works until then`);
 
+// The colour pairs every model falls back on, judged by value: "granite-petrol" and "service-manual cobalt" were still navy.
+export function colourFindings(css) {
+  const hsl = (name) => {
+    const hex = css.match(new RegExp(`--${name}\\s*:\\s*#([0-9a-f]{6}|[0-9a-f]{3})\\b`, "i"))?.[1];
+    if (!hex) return null;
+    const [r, g, b] = (hex.length === 3 ? [...hex].map((c) => c + c) : hex.match(/../g)).map((c) => parseInt(c, 16) / 255);
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 2;
+    const h = !d ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return { h: h * 60, s: d ? d / (1 - Math.abs(2 * l - 1)) : 0, l };
+  };
+  const lead = hsl("lead"), spark = hsl("spark");
+  if (!lead || lead.s < 0.12) return [];
+  const warm = spark && spark.s > 0.4 && spark.h <= 50;
+  const pair = lead.l < 0.35 && (lead.h >= 340 || lead.h <= 5) ? "maroon"
+    : warm && lead.l < 0.4 && lead.h >= 195 && lead.h <= 250 ? "dark blue with orange or rust"
+    : warm && lead.l < 0.3 && lead.h >= 90 && lead.h <= 175 ? "dark green with orange or gold" : "";
+  return pair ? [`whole file: --lead and --spark are ${pair}, whatever they are called in the comment; most models give most businesses this pair. Unless the person asked for it, take another of your five pairs, one whose lead is a different colour and not just a darker or lighter version`] : [];
+}
+
 // Emoji and symbols used as icons in visible text. The detector doesn't flag these.
 function emojiFindings(file) {
   const found = [];
@@ -104,7 +123,7 @@ export async function checkFile(file) {
   const page = plainPage ? pageFor(file) : null;
   // Broken behaviour first, so it is never cut off by the line limit.
   const findings = [...(page ? missingFindings(page) : []), ...(plainPage ? staticFindings(dirname(file)) : []), ...(page ? await smokeFindings(page) : []), ...(page ? testFindings(dirname(page)) : []), ...storageFindings(text),
-    ...(isUiFile(file) ? detectorFindings(file) : []), ...emojiFindings(file)];
+    ...(isUiFile(file) ? [...colourFindings(text), ...detectorFindings(file)] : []), ...emojiFindings(file)];
   if (findings.length === 0 && plainPage) findings.push(...leftoverFindings(dirname(file))); // only once the app works: not while it is still testing
   if (findings.length === 0) return "";
   const shown = findings.slice(0, MAX_LINES);

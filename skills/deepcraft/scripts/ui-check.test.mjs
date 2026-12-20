@@ -185,6 +185,13 @@ test("design reports say how to keep the idea, and wait for the stylesheet", () 
 });
 
 import { walk } from "./walk.mjs";
+import { colourFindings } from "./ui-check.mjs";
+test("names the usual colour pairs by value, and leaves other pairs alone", () => {
+  const pair = (lead, spark) => colourFindings(`:root { --lead: ${lead}; --on-lead: #fff; --spark: ${spark}; }`).length;
+  assert.deepEqual([pair("#243847", "#B8331B"), pair("#15437A", "#B44418"), pair("#7a1c24", "#0e6b63"), pair("#143d2b", "#e0a526")], [1, 1, 1, 1]);
+  assert.deepEqual([pair("#22383b", "#0c6e6a"), pair("#8e3b23", "#0c544f"), pair("#B3204A", "#F2B705"), pair("#333", "#B44418")], [0, 0, 0, 0]);
+  assert.deepEqual(colourFindings("body { color: #123456 }"), []);
+});
 test("the walk uses an app like a person and says where it breaks", { skip: !findBrowser() }, async () => {
   const dir = mkdtempSync(join(tmpdir(), "dc-walk-")), file = join(dir, "index.html");
   writeFileSync(file, `<form><label>Customer <input id="n"></label><label>Price <input id="p" type="number"></label><label>Due <input id="d" type="date"></label><button>Save</button></form>
