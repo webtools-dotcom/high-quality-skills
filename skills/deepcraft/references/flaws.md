@@ -30,6 +30,8 @@ Each sentence of the request carries rules nobody spelled out. "Flats can pay se
 
 **One per slot.** If there can be only one (a farmer's milk for this evening, a car's class at 9), choosing someone who already has it opens that entry instead of saving a second. Check it in the code that saves, because the general "Add" button reaches it without the list. In one test app the same farmer's milk went in twice and both were paid.
 
+**Undo and Reopen are saves too.** They go through the same checks as a new entry. In one test app a class was marked missed, the free hour was given to someone else, and Undo put the first class back: one car, two students.
+
 **A job for everyone gets a button for everyone.** "Settle every farmer on the 10th" is one action with the total and a confirmation, as well as one by one.
 
 **Steps in order.** When something moves through stages (cut, stitched, delivered), the button on each item offers exactly the next stage, with a way to go one back. Try it on a new item: an off-by-one here makes the whole app useless and no error appears.
@@ -45,11 +47,11 @@ Write each implied rule as one line, then put one real case of it through your c
 - Saved data that can't be read at all is never replaced with sample data or an empty list and saved over: one cut-off save would delete the person's records. Copy the raw text to another key as soon as reading it fails, show a message, start from empty. Leaving it alone on opening is not enough: the next save writes over it. If you block saving instead, say so on every change, never "Saved". The same when only some records are damaged: before dropping any, copy the raw text. Most generated apps lost data in one of these two ways.
 - A page kept open past midnight moves to the new day: a phone at a counter stays open for days. Work out today's date each time it is used and render again on `visibilitychange`, never once at load. 7 of 24 generated apps kept yesterday's date.
 - A save that fails (storage full, private mode, blocked) is told to the person, never swallowed: `try { localStorage.setItem(...) } catch { return false }` with nobody reading the `false` loses their work in silence. Catch where you save, keep the change on screen, show "Couldn't save on this phone", and never show "Saved" for a write that failed.
-- Sample data goes in once, on the very first open (keep a `seeded` flag), never "whenever the list is empty", or it comes back after Clear. Mark sample records (`sample: true`) and keep the strip with its Clear button on screen as long as any of them is left, also after real records are added. While they are there they count in the totals like any row, so the numbers agree with the list. Clear removes only sample records that nothing real points to: a sample customer with a real order or payment stays and becomes a real one.
+- Sample data goes in once, on the very first open (keep a `seeded` flag), never "whenever the list is empty", or it comes back after Clear. Mark sample records (`sample: true`) and keep the strip with its Clear button on screen as long as any of them is left, also after real records are added. While they are there they count in the totals like any row, so the numbers agree with the list. Clear removes only sample records that nothing real points to: a sample customer with an order or payment the person added stays and becomes a real one. Trying a button on a sample ("Done", "Missed") or editing it leaves it a sample.
 
 ## 5. Everything the request asked for
 
-List every noun and verb in the request and point to where each one works in the app. People expect to **add, see, change and remove** the things they keep, even if they only said "keep my customers". A missing "edit" is a flaw.
+List every noun and verb in the request and point to where each one works in the app. People expect to **add, see, change and remove** the things they keep, even if they only said "keep my customers". A missing "edit" is a flaw. What can be booked for a later day can also be seen there: a "today" list alone hides tomorrow.
 
 ## 6. User text placed into the page
 

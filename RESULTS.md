@@ -357,6 +357,24 @@ Two more unseen apps, a PG (shared rooms) in Bengaluru and a mobile repair shop 
 - **Still alike:** both Gemini apps came out dark blue with rust, under the names "granite-petrol" and "service-manual cobalt". The checker now reads the colour values. Not tested on a new build yet.
 - The judge found, and the code confirms: a tenant who moves out owing money vanishes from the total (Gemini, with the skill; ₹49,500 became ₹45,000), a new rent rewrites old months (DeepSeek, with the skill), an Undo button behind an open dialog (Gemini, with the skill), repaired phones counted as "to finish" (DeepSeek, with the skill). `flaws.md` now covers all four.
 
+## The same comparison on two more apps
+
+A milk collection centre near Kolhapur and a driving school in Kochi, neither seen before, built once each with the skill (`43fb08b`) and without it. Judged blind, design notes removed.
+
+| UI/code, blind | Gemini, no skill | Gemini, skill | DeepSeek, no skill | DeepSeek, skill |
+|---|---|---|---|---|
+| Milk collection | 6/3.5, 4th | 6/5.5, 3rd | 7/5.5, 2nd | **8/8, 1st** |
+| Driving school | 5/3.5, 4th | 7/7, 2nd | 6/7, 3rd | **8/6.5, 1st** |
+| Average | 5.5/3.5 | 6.5/6.3 | 6.5/6.3 | 8/7.3 |
+
+- UI was higher with the skill in three pairs and equal in one (Gemini, milk). Code was higher in three and half a point lower in one (DeepSeek, driving school).
+- Over this round and the one before, eight pairs on four apps: UI higher in 7 and equal in 1; code higher in 6, equal in 1, lower in 1. Still one build per cell.
+- Page check: all four builds with the skill pass. Without it: 2 and 3 problems (Gemini), 2 and 1 (DeepSeek).
+- DeepSeek's first two driving-school builds were cut off by the free limit, one with the skill and one without. Both were thrown away and rebuilt with the same setup.
+- The dark blue with rust is gone: brown with green, terracotta with teal, brown with teal, yellow with red. **But the layout repeated.** Gemini's last four apps with the skill all have the main colour in a bottom bar. The place came from the letter count of a name the model picks itself, so `scripts/pick.mjs` now rolls it. No app has been built with that yet.
+- Found by the judge or by walking through the apps, and confirmed in the code of builds **with** the skill: a class marked missed can be put back with Undo after its hour went to someone else (DeepSeek); a farmer's milk can be entered twice for one evening (Gemini); milk brought after a settlement stays hidden behind "Settled" until the next period (Gemini); 15 sample farmers instead of the 40 asked for, so nobody noticed the list had no search (DeepSeek); a sample class marked "Done" counts as real and survives Clear (Gemini); deleting a student deletes the debt without saying so (Gemini). `flaws.md` and `ui.md` now cover all six. Not tested on a new build yet.
+- Two faults in our own tools: the page check took `rgba(` inside a script's styles for a missing function, and the walk tapped "Undo settlement" when told to tap "Settle". Both are fixed and have tests.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.

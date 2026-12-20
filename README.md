@@ -80,6 +80,8 @@ Models don't reliably run checks they are told to run, so the installer also add
 
 The check clicks everything, but it can't know what a button is for. For that the skill has `walk.mjs`, which uses the app the way its owner would: `node skills/deepcraft/scripts/walk.mjs index.html "tap New order" "fill Price = 500" "tap Save" "reopen" "see 500"`. It stops at the first step that fails and shows what was on the screen.
 
+Left to choose, a model gives every app the same layout. So `scripts/pick.mjs` rolls where the main colour goes, two lettering styles to choose from and the page background, once per app.
+
 To run it by hand: `node skills/deepcraft/scripts/ui-check.mjs index.html`. Its tests: `node --test skills/deepcraft/scripts/ui-check.test.mjs`.
 
 ## Use
