@@ -324,6 +324,14 @@ export async function smokeFindings(htmlFile, { maxClicks = 40 } = {}) {
         errors.push('after clearing the sample data and opening the page again, the sample data is back. Put sample data in only on the very first open (keep a "seeded" flag), and make Clear remove only the sample records, never ones the person added');
     }
 
+    // Opening the page again must show the same records, not add the defaults on top each time.
+    step = "opening the page several times";
+    const sizes = [];
+    for (let i = 0; i < 3; i++) { await open(); sizes.push(await evaluate("[document.body.innerText.length, Object.values(localStorage).join('').length]")); }
+    const grew = (k) => sizes[1][k] >= sizes[0][k] + 50 && sizes[2][k] >= sizes[1][k] + 50;
+    if (grew(1))
+      errors.push("each time the page is opened again it saves more than before, so saved records are being added on top of the starting ones (for example the default list is copied in, then the saved list appended). Loading saved data must give back exactly what was saved, nothing more");
+
     // Saved data that can't be read (a cut-off write) must survive the next open and the next save.
     step = "reloading with saved data that can't be read";
     // Counts saves in __dcTries: to the given keys, or to any key when none are given.

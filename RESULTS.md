@@ -375,6 +375,22 @@ A milk collection centre near Kolhapur and a driving school in Kochi, neither se
 - Found by the judge or by walking through the apps, and confirmed in the code of builds **with** the skill: a class marked missed can be put back with Undo after its hour went to someone else (DeepSeek); a farmer's milk can be entered twice for one evening (Gemini); milk brought after a settlement stays hidden behind "Settled" until the next period (Gemini); 15 sample farmers instead of the 40 asked for, so nobody noticed the list had no search (DeepSeek); a sample class marked "Done" counts as real and survives Clear (Gemini); deleting a student deletes the debt without saying so (Gemini). `flaws.md` and `ui.md` now cover all six. Not tested on a new build yet.
 - Two faults in our own tools: the page check took `rgba(` inside a script's styles for a missing function, and the walk tapped "Undo settlement" when told to tap "Settle". Both are fixed and have tests.
 
+## Round 19: a reading room and a water-tanker service
+
+A study reading room in Patna and a water-tanker service in Chennai, neither seen before, built once each with the skill (`f022e4e`) and without it. Judged blind, all four builds of an app together.
+
+| UI/code, blind | Gemini, no skill | Gemini, skill | DeepSeek, no skill | DeepSeek, skill |
+|---|---|---|---|---|
+| Reading room | 5/3, 4th | 7/5, 3rd | 7/6, 2nd | **8/8, 1st** |
+| Water tankers | 5/4, 4th | **6/7, 1st** | 6/5, 2nd | 8/3, 3rd |
+
+- With the skill, UI was higher in all four pairs. Code was higher in three and lower in one (DeepSeek, tankers).
+- DeepSeek's tanker build with the skill had the best screen of the four but a loading bug: every reload added the three starting lorries again (3, 6, 9) and lost the owner's edits. The page check passed it, so it now opens the page three times and reports saved data that grows each time. Checked on all eight builds: it flags only that one.
+- DeepSeek hit the free limit in the middle of three builds. Each was continued in the same conversation once the limit reset; the tanker build with the skill was cut off a last time while running its own final check, after the app was finished.
+- Page check: all four builds with the skill pass (the tanker one now fails the new reload check). Without it: 2 and 2 problems (Gemini), 0 and 2 (DeepSeek).
+- Confirmed in the code of builds with the skill: a refused first payment still saved the student and kept the seat (Gemini); a size change on an old trip kept the old price (Gemini); the lorry clash check only caught the same start minute (DeepSeek). Each became a general rule in `flaws.md`.
+- A local 9B model (Ornith 1.5, on a laptop GPU) built the reading room too. With the skill it worked for 104 steps over two hours and the page passes the page check. Without it, it stopped after 5 steps and 10 minutes, and the page throws an error on opening (a function it calls was never written). One build each.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.

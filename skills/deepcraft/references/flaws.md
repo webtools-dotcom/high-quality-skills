@@ -8,7 +8,7 @@ Code that "works" in a first test usually still has these. **Try each one that a
   - Check: search for `toISOString`, `toJSON` and `new Date("YYYY-MM-DD")` (that last one parses as UTC midnight). For each, ask whether it turns a moment into a day.
 - **Months have 28 to 31 days.** Loop over the real days (`new Date(year, month + 1, 0).getDate()`), never 30.
 - **Edges of a period:** the 1st and the last day of the month, Sunday to Monday, 31 December to 1 January. Try one by hand.
-- **When something starts and stops.** Someone who joins in March owes nothing for February. Whether the joining month is charged in full or in part is the owner's choice: charge the normal monthly fee unless the request says otherwise, and never invent part fees. One that leaves stops counting. Past and future periods use the data as it was then.
+- **When something starts and stops.** Someone who joins in March owes nothing for February. Whether the joining month is charged in full or in part is the owner's choice: charge the normal monthly fee unless the request says otherwise, and never invent part fees. One that leaves stops counting. Past and future periods use the data as it was then. Someone who comes back starts again: the months away aren't billed, and the old payments and debts stay.
 
 ## 2. Money and counts
 
@@ -28,23 +28,26 @@ Each sentence of the request carries rules nobody spelled out. "Flats can pay se
 
 **What counts is what happened, not what was planned.** Chairs that were due back yesterday and haven't come back are still out, so they can't be promised again today. Broken or lost pieces leave the stock as well as being charged. Work is late until it is marked done.
 
-**One per slot.** If there can be only one (a farmer's milk for this evening, a car's class at 9), choosing someone who already has it opens that entry instead of saving a second. Check it in the code that saves, because the general "Add" button reaches it without the list. In one test app the same farmer's milk went in twice and both were paid.
+**What follows a choice changes with it.** When the size changes, the price and the lorry follow, unless the person typed the price on this form; opening an old order to edit is not typing it. In one test app a 6,000 litre trip changed to 12,000 kept the smaller price and the smaller lorry.
+
+**One per slot.** If there can be only one (a farmer's milk for this evening, a car's class at 9), choosing someone who already has it opens that entry instead of saving a second. Check it in the code that saves, because the general "Add" button reaches it without the list. In one test app the same farmer's milk went in twice and both were paid. A slot is a stretch of time, not a start minute: a lorry out from 9:00 to 10:00 can't take a 9:15 trip, and the driver can't be in two places either.
 
 **Undo and Reopen are saves too.** They go through the same checks as a new entry. In one test app a class was marked missed, the free hour was given to someone else, and Undo put the first class back: one car, two students.
 
 **A job for everyone gets a button for everyone.** "Settle every farmer on the 10th" is one action with the total and a confirmation, as well as one by one.
 
-**Steps in order.** When something moves through stages (cut, stitched, delivered), the button on each item offers exactly the next stage, with a way to go one back. Try it on a new item: an off-by-one here makes the whole app useless and no error appears.
+**Steps in order.** When something moves through stages (cut, stitched, delivered), the button on each item offers exactly the next stage, with a way to go one back. Try it on a new item: an off-by-one here makes the whole app useless and no error appears. A stage can't be reached before what it needs is set: a trip with no lorry can't be delivered. The button says what it does ("Mark delivered"); the status is a quiet label, never the same word, or the owner can't tell done from not done.
 
 Write each implied rule as one line, then put one real case of it through your code by hand.
 
 ## 4. Data that can't make sense
 
 - If the request has "A or B", store one field with two values, not two yes/no fields that allow both or neither. Same for "X, Y or both".
-- Required fields are required in the form and checked in the code that saves. Phone numbers, amounts and dates are checked where they enter.
+- Required fields are required in the form and checked in the code that saves. Phone numbers, amounts and dates are checked where they enter. **A refused form saves nothing:** check every field, the first payment too, before writing anything. In one test app a first payment of 0 was refused after the student was already saved, so the seat stayed taken by a half-made record.
 - Deleting something removes or handles what points to it.
 - Saved data from an older version, a broken value, or another app's data under the same key doesn't crash the page. A `try` around `JSON.parse` is not enough: data with the wrong shape (`null`, `[]`, `{}`) crashes later. Take each field with a fallback (`customers: Array.isArray(d?.customers) ? d.customers : []`) under a key named after the app (`tiffin.v1`). 13 of 18 generated apps crashed this way.
 - Saved data that can't be read at all is never replaced with sample data or an empty list and saved over: one cut-off save would delete the person's records. Copy the raw text to another key as soon as reading it fails, show a message, start from empty. Leaving it alone on opening is not enough: the next save writes over it. If you block saving instead, say so on every change, never "Saved". The same when only some records are damaged: before dropping any, copy the raw text. Most generated apps lost data in one of these two ways.
+- Opening the page gives back exactly what was saved. Start from empty lists and fill them from the saved data, never start from the default list and add the saved one: in one test app every reload added the three starting lorries again (3, 6, 9) and lost the owner's edits.
 - A page kept open past midnight moves to the new day: a phone at a counter stays open for days. Work out today's date each time it is used and render again on `visibilitychange`, never once at load. 7 of 24 generated apps kept yesterday's date.
 - A save that fails (storage full, private mode, blocked) is told to the person, never swallowed: `try { localStorage.setItem(...) } catch { return false }` with nobody reading the `false` loses their work in silence. Catch where you save, keep the change on screen, show "Couldn't save on this phone", and never show "Saved" for a write that failed.
 - Sample data goes in once, on the very first open (keep a `seeded` flag), never "whenever the list is empty", or it comes back after Clear. Mark sample records (`sample: true`) and keep the strip with its Clear button on screen as long as any of them is left, also after real records are added. While they are there they count in the totals like any row, so the numbers agree with the list. Clear removes only sample records that nothing real points to: a sample customer with an order or payment the person added stays and becomes a real one. Trying a button on a sample ("Done", "Missed") or editing it leaves it a sample.
