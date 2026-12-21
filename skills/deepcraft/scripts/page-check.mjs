@@ -70,10 +70,34 @@ const BROWSER_GLOBALS = new Set("alert confirm prompt requestAnimationFrame canc
 // Styles written inside a script: "color: rgba(0, 0, 0, 0.2)" is not a call.
 const CSS_FUNCTIONS = new Set("rgb rgba hsl hsla oklch oklab mix var env calc clamp min max minmax repeat url gradient bezier steps translate translateX translateY translate3d scale scaleX scaleY rotate skew blur shadow polygon circle ellipse inset media supports not".split(" "));
 
+// Keeps the ${...} code of template strings (nested ones too) and drops their text: "repair job(s)" is not a call.
+function templateCode(s) {
+  let out = "", i = 0;
+  const text = () => {
+    while (i < s.length) {
+      if (s[i] === "\\") i += 2;
+      else if (s[i] === "`") { i++; return; }
+      else if (s[i] === "$" && s[i + 1] === "{") { i += 2; out += " "; code(); out += " "; }
+      else i++;
+    }
+  };
+  const code = () => {
+    for (let depth = 1; i < s.length; ) {
+      const c = s[i++];
+      if (c === "`") { out += '""'; text(); continue; }
+      if (c === "{") depth++;
+      else if (c === "}" && --depth === 0) return;
+      out += c;
+    }
+  };
+  while (i < s.length) if (s[i] === "`") { i++; out += '""'; text(); } else out += s[i++];
+  return out;
+}
+
 export function undefinedCallFindings(files) {
   const code = files.map((f) => ({ name: f.name, js: scriptOf(f) }));
   // Strip quoted strings and comments so words in text aren't read as calls.
-  const clean = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:\\])\/\/.*$/gm, "$1").replace(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g, '""');
+  const clean = (s) => templateCode(s).replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:\\])\/\/.*$/gm, "$1").replace(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g, '""');
   const all = code.map((c) => clean(c.js)).join("\n");
   const defined = new Set();
   const add = (list) => list.split(",").forEach((p) => { const n = p.replace(/[{}[\]\s.]|=.*$/g, "").split(":").pop(); if (n) defined.add(n); });

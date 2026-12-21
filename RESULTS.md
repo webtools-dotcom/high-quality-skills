@@ -422,6 +422,23 @@ A scooter rental for tourists in Goa and a halwai's catering business in Indore,
 - Two flaws came from the skill's own words. `flaws.md` said editing a sample record leaves it a sample, so Gemini's scooter app deleted real scooters the owner had typed over the samples when Clear was pressed; and it asked for "a plain positive number", so Qwen's app refused 0 as a fuel charge and the scooter couldn't be returned. Both rules are corrected.
 - Confirmed in the code of builds with the skill: the caterer form filled in 30% as an advance already taken in cash (Qwen), although the new rule about empty entries was in its copy; and moving an event's date let the guest count change after the two-day lock (Gemini). Both rules now say so directly.
 
+## Round 22: an auto-rickshaw fleet and a gym
+
+An owner who rents autos to drivers by the day in Pune, and a gym front desk, neither seen before, built once each with the skill (`4e3586d`) and without it, on Gemini and Qwen 4. Judged blind, all four builds of an app together.
+
+| UI/code, blind | Gemini, no skill | Gemini, skill | Qwen 4, no skill | Qwen 4, skill |
+|---|---|---|---|---|
+| Auto fleet | 8/4, 3rd | **7/7, 1st** | 4/4, 4th | 6/6, 2nd |
+| Gym | 6/3, 4th | **7/6, 1st** | 3/4, 3rd | 7/5, 2nd |
+
+- With the skill, each model's build beat its own build without it in all four pairs; the skill builds took first and second place on both apps for the third round running.
+- Page check: all four builds with the skill pass. Without it: 3 and 1 problems (Gemini), 3 and 3 (Qwen).
+- Qwen 4's builds with the skill needed a second one-hour turn again; both ended on an NVIDIA 503 while looking at their own screenshots, after their walks passed.
+- The page check called `job(s)` in "2 repair job(s)" a function that was never written; it now skips the text of template strings and still checks the code inside `${...}`.
+- One flaw came from the skill's own words: `flaws.md` said money received starts "at 0 or empty" and stopped there, so Gemini's gym app read a blank box as ₹0 and saved a fully paid plan as unpaid. The rule now says an empty amount is refused on save.
+- Confirmed in the code of builds with the skill: both auto apps got a repair during a rental wrong in opposite ways (Gemini allowed it, then blocked editing the rental; Qwen refused it although its billing skipped repair days); Qwen's gym dated a payment to the plan's start and added every past freeze to the current plan; Gemini's check-in toast was built before the change and always said "removed". `flaws.md` now covers each.
+- Clean-round streak (every skill build passes the page check, no worst flaw loses data or gets money wrong, none traces to a skill rule, no new rule needed): 0. This round fails on money and on the empty-amount rule.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.

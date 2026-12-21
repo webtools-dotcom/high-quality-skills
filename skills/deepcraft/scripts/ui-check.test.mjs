@@ -58,6 +58,8 @@ test("accepts methods with default values, callbacks and browser functions", () 
   const stub = "const doc = { body: { classList: { add() {}, remove() {} } } };\ndoc.body.classList.add('x'); add('y'); remove('z');";
   assert.deepEqual(undefinedCallFindings(page("", stub)), []);
   assert.equal(undefinedCallFindings(page("", "const o = { add() {} }; openDialog();")).length, 1);
+  const tpl = "const n = 2; el.innerHTML = `<p>${n} repair job(s)</p>${[1].map((x) => `<i>${x} item(s) ${fmt(x)}</i>`).join('')}`;";
+  assert.deepEqual(undefinedCallFindings(page("", tpl)).map((f) => f.split(":")[1].trim().split("(")[0]), ["fmt"]);
 });
 
 import { testFindings } from "./page-check.mjs";

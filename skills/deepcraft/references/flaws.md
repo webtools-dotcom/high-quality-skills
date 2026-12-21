@@ -32,6 +32,8 @@ Each sentence of the request carries rules nobody spelled out. "Flats can pay se
 
 **One per slot.** If there can be only one (a farmer's milk for this evening, a car's class at 9), choosing someone who already has it opens that entry instead of saving a second. Check it in the code that saves, because the general "Add" button reaches it without the list. In one test app the same farmer's milk went in twice and both were paid. A slot is a stretch of time, not a start minute: a lorry out from 9:00 to 10:00 can't take a 9:15 trip, and the driver can't be in two places either.
 
+**Two kinds of entry that can meet must agree.** When a repair can fall inside a rental, or a freeze inside a plan, decide once whether that is allowed and run the same check from both sides. In one test app a repair could be logged over a running rental, and then the rental could not be edited; in another the repair was refused although the billing already skipped repair days. Something that belongs to one plan (a freeze, a payment) stays with that plan, not with whichever ends last. A payment is dated the day it was taken, not the day the plan starts.
+
 **Edit, Undo and Reopen are saves too.** They go through the same checks as a new entry, and a lock ("guests fixed two days before") holds against them: in one test app moving the event date out, then changing the guests, got round it. In one test app a class was marked missed, the free hour was given to someone else, and Undo put the first class back: one car, two students.
 
 **A job for everyone gets a button for everyone.** "Settle every farmer on the 10th" is one action with the total and a confirmation, as well as one by one.
@@ -66,9 +68,9 @@ Empty, one item, very many, a very long name, a failed save: each looks intentio
 
 **Never redraw a field while someone types in it.** Rebuilding the form on every key throws the cursor out and closes the phone's keyboard after one digit. Update only what depends on the field (the total, the free count). The same goes for a redraw when the page becomes visible again or after a refused form: what was typed stays.
 
-**A new entry starts empty where it matters.** Who it is for and what was handed in are chosen by the person, never filled in with the first name on the list or one item already added: in a rush that saves a bundle to the wrong customer or bills a shirt nobody gave. Money received starts at 0 or empty, never a suggested amount: one test app filled in 30% as an advance taken in cash. Dates and the usual service can start filled. Enter in a small field (adding one item) must not save the whole form.
+**A new entry starts empty where it matters.** Who it is for and what was handed in are chosen by the person, never filled in with the first name on the list or one item already added: in a rush that saves a bundle to the wrong customer or bills a shirt nobody gave. Money received starts empty, never a suggested amount: one test app filled in 30% as an advance taken in cash. An empty amount is then refused on save ("Type 0 if nothing was paid"), never read as 0: in another, the desk took full cash, left the box blank, and the plan was saved as unpaid. A "Paid in full" button that fills the box is fine. Dates and the usual service can start filled. Enter in a small field (adding one item) must not save the whole form.
 
-**A message must be reachable.** While a `<dialog>` is open with `showModal()`, everything outside it is covered and can't be tapped, so an Undo button there is dead. Put the message inside the open dialog, or close the dialog first.
+**A message must be reachable.** While a `<dialog>` is open with `showModal()`, everything outside it is covered and can't be tapped, so an Undo button there is dead. Put the message inside the open dialog, or close the dialog first. Build the message after the change it reports: an argument is worked out before the function runs, so in one test app a check-in toast built from a flag the save sets always said "check-in removed".
 
 ## 8. Leftovers
 
