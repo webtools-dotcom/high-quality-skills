@@ -391,6 +391,21 @@ A study reading room in Patna and a water-tanker service in Chennai, neither see
 - Confirmed in the code of builds with the skill: a refused first payment still saved the student and kept the seat (Gemini); a size change on an old trip kept the old price (Gemini); the lorry clash check only caught the same start minute (DeepSeek). Each became a general rule in `flaws.md`.
 - A local 9B model (Ornith 1.5, on a laptop GPU) built the reading room too. With the skill it worked for 104 steps over two hours and the page passes the page check. Without it, it stopped after 5 steps and 10 minutes, and the page throws an error on opening (a function it calls was never written). One build each.
 
+## Round 20: school vans and a laundry counter
+
+School vans in Lucknow and a laundry and ironing shop in Jaipur, neither seen before, built once each with the skill (`857dc5d`) and without it. From this round the second model is Qwen 4 35B (NVIDIA's free API, through OpenCode) in place of DeepSeek. Judged blind, all four builds of an app together.
+
+| UI/code, blind | Gemini, no skill | Gemini, skill | Qwen 4, no skill | Qwen 4, skill |
+|---|---|---|---|---|
+| School vans | 6/4, 3rd | **8/7, 1st** | 4/2, 4th | 5/6, 2nd |
+| Laundry | 6/4, 3rd | **7/7, 1st** | 2/2, 4th | 7/7, 2nd |
+
+- With the skill, each model's build beat its own build without it in all four pairs, on both UI and code. The skill builds took first and second place on both apps.
+- Page check: all four builds with the skill pass. Without it: 3 and 2 problems (Gemini); 3 problems, and a laundry page that throws on opening, a value used before it is declared (Qwen).
+- Qwen 4 is slow on the free API: both builds with the skill used the full hour of their first turn and got one more turn in the same conversation, as cut-off builds did before. The van build's second turn was ended by the provider (a 503) after the app was working; the laundry build used its second hour too.
+- Qwen's van build with the skill passed the page check, yet an empty dark bar covered the pickup list from the start: `.toast { display: flex }` wins over the `hidden` attribute. The page check now reports anything marked hidden that is on screen. Checked on the other skill builds: it flags only that one.
+- Confirmed in the code of a build with the skill: a new laundry bundle started with the first customer chosen and one shirt already added (Gemini). It became a general rule in `flaws.md`: a new entry starts empty for who and what.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.

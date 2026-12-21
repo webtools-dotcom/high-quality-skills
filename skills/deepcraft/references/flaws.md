@@ -66,6 +66,8 @@ Empty, one item, very many, a very long name, a failed save: each looks intentio
 
 **Never redraw a field while someone types in it.** Rebuilding the form on every key throws the cursor out and closes the phone's keyboard after one digit. Update only what depends on the field (the total, the free count). The same goes for a redraw when the page becomes visible again or after a refused form: what was typed stays.
 
+**A new entry starts empty where it matters.** Who it is for and what was handed in are chosen by the person, never filled in with the first name on the list or one item already added: in a rush that saves a bundle to the wrong customer or bills a shirt nobody gave. Dates and the usual service can start filled. Enter in a small field (adding one item) must not save the whole form.
+
 **A message must be reachable.** While a `<dialog>` is open with `showModal()`, everything outside it is covered and can't be tapped, so an Undo button there is dead. Put the message inside the open dialog, or close the dialog first.
 
 ## 8. Leftovers

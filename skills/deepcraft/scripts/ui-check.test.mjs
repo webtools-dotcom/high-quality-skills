@@ -101,6 +101,18 @@ test("flags saved data that grows on every open, accepts data loaded as saved", 
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
+test("flags a hidden element a CSS display rule puts on screen, accepts one hidden properly", { skip: !findBrowser() && "no Chrome or Edge" }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "dc-hid-"));
+  try {
+    const bar = (css) => `<!doctype html><style>.toast { display: flex; height: 40px; } ${css}</style><p>Today</p><div id="toast" class="toast" hidden></div>`;
+    writeFileSync(join(dir, "shown.html"), bar(""));
+    writeFileSync(join(dir, "kept.html"), bar("[hidden] { display: none !important; }"));
+    const [shown, kept] = await smokeAll(dir, "shown", "kept");
+    assert.match(shown.join("\n"), /div#toast has the hidden attribute but is on screen/);
+    assert.doesNotMatch(kept.join("\n"), /hidden attribute/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 const addPage = (onBad) => `<!doctype html><button id="fresh">Start fresh</button><form><input name="n" required><button>Add</button></form><p id="o"></p><script>
 let list = []; const raw = localStorage.getItem("c"); let ok = true;
 try { list = raw ? JSON.parse(raw) : [{ name: "Asha Kulkarni", plan: "veg" }]; if (!Array.isArray(list)) list = []; } catch { ${onBad} }
