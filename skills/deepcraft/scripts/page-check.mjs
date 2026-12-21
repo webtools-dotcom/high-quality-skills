@@ -85,6 +85,7 @@ export function undefinedCallFindings(files) {
   for (const m of all.matchAll(/([\w$]+)\s*=>/g)) defined.add(m[1]);
   for (const m of all.matchAll(/catch\s*\(\s*([\w$]+)/g)) defined.add(m[1]);
   for (const m of all.matchAll(/^\s*(?:(?:async|static|get|set)\s+)*\*?([\w$]+)\s*\(((?:[^()]|\([^()]*\))*)\)\s*\{/gm)) if (!KEYWORDS.has(m[1])) { defined.add(m[1]); add(m[2]); } // methods
+  for (const m of all.matchAll(/[{,]\s*(?:async\s+)?\*?([\w$]+)\s*\(([^()]*)\)\s*\{/g)) if (!KEYWORDS.has(m[1])) { defined.add(m[1]); add(m[2]); } // methods on one line: { add() {}, remove() {} }
   for (const m of all.matchAll(/import\s*\{([^}]*)\}/g)) add(m[1].replace(/\s+as\s+/g, ":"));
   for (const m of all.matchAll(/import\s+([\w$]+)\s+from|import\s*\*\s*as\s+([\w$]+)/g)) defined.add(m[1] ?? m[2]);
   for (const m of all.matchAll(/(?:window|globalThis|self)\.([\w$]+)\s*=/g)) defined.add(m[1]);

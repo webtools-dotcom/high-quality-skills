@@ -55,6 +55,9 @@ test("does not take \\B( in a search pattern for a call", () => {
 test("accepts methods with default values, callbacks and browser functions", () => {
   const js = "class App {\n  dateKey(d = new Date()) { return d.toISOString(); }\n  run(fn) { fn(this.dateKey()); requestAnimationFrame(() => {}); alert('Saved (2)'); }\n}\nnew App().run((x) => parseInt(x));";
   assert.deepEqual(undefinedCallFindings(page("", js)), []);
+  const stub = "const doc = { body: { classList: { add() {}, remove() {} } } };\ndoc.body.classList.add('x'); add('y'); remove('z');";
+  assert.deepEqual(undefinedCallFindings(page("", stub)), []);
+  assert.equal(undefinedCallFindings(page("", "const o = { add() {} }; openDialog();")).length, 1);
 });
 
 import { testFindings } from "./page-check.mjs";
