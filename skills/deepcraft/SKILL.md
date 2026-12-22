@@ -7,6 +7,8 @@ description: How a senior engineer thinks, plans, structures code and designs sc
 
 You already know how to write code. This is about the decisions around it: what is really being asked, which part is hard, which approach fits, and how little is enough. Think these through in your reasoning. Show the user decisions and results, not the steps.
 
+**Fixing something that already exists?** Read `references/debugging.md` and stop there: `flaws.md`, `build.md` and `ui.md` are for new work, and following them here turns three small fixes into a rewrite.
+
 **Building an app, a feature or a screen? Read `references/flaws.md` now, before writing code**, and check your work against it again at the end. For a whole app, also read `references/build.md` (one app built start to finish).
 
 ## 1. Find the real request
@@ -51,7 +53,7 @@ Run it, including the nastiest case for the hard part. If something surprises yo
 
 Then read the diff as a stranger and make it smaller: remove one-use helpers, checks for things that can't happen, comments that repeat the code, options nobody asked for, edits to unrelated lines. Ask what else used what you changed, and whether the same mistake lives elsewhere.
 
-**Before you call a feature or app done, hunt for flaws.** Run the skill's checker once on your pages and scripts (`node <skill folder>/scripts/ui-check.mjs index.html app.js`): it opens the page, clicks every button, tries old and broken saved data and lists every error. If "deepcraft check found" messages appear after you save, a hook already runs it on every save: fix what they list instead of running it again yourself, and run it only once at the end. The checker can't know what your buttons are for, so **walk through each main task** with `scripts/walk.mjs` (steps in `references/flaws.md`, section 9); don't write a browser script of your own. Then try each item of `references/flaws.md` that applies on your own code. The ones that catch almost every first version:
+**Before you call a new feature or app done, hunt for flaws.** Run the skill's checker once on your pages and scripts (`node <skill folder>/scripts/ui-check.mjs index.html app.js`): it opens the page, clicks every button, tries old and broken saved data and lists every error. If "deepcraft check found" messages appear after you save, a hook already runs it on every save: fix what they list instead of running it again yourself, and run it only once at the end. The checker can't know what your buttons are for, so **walk through each main task** with `scripts/walk.mjs` (steps in `references/flaws.md`, section 9); don't write a browser script of your own. Then try each item of `references/flaws.md` that applies on your own code. The ones that catch almost every first version:
 
 - An element ID the page doesn't have, or a function that was never written (4 of 28 generated apps were dead on load or on a button).
 - `toISOString()` for a day (that is the UTC day), a month assumed to have 30 days, billing from the 1st for someone who joined later.
@@ -73,7 +75,7 @@ Open only the file for this kind of task, if it isn't small. Their examples show
 | A whole app or prototype | `references/build.md` (read first) |
 | A feature that needs a plan | `references/planning.md` |
 | Structuring several functions or files | `references/code.md` |
-| A bug whose cause isn't obvious | `references/debugging.md` |
+| Any bug, or a list of things that went wrong | `references/debugging.md` (only this one) |
 | A screen (always, for any UI) | `references/ui.md` |
 | Before calling a feature or app done | `references/flaws.md` (always) |
 | Review, audit, before shipping | `references/review.md` |

@@ -439,6 +439,32 @@ An owner who rents autos to drivers by the day in Pune, and a gym front desk, ne
 - Confirmed in the code of builds with the skill: both auto apps got a repair during a rental wrong in opposite ways (Gemini allowed it, then blocked editing the rental; Qwen refused it although its billing skipped repair days); Qwen's gym dated a payment to the plan's start and added every past freeze to the current plan; Gemini's check-in toast was built before the change and always said "removed". `flaws.md` now covers each.
 - Clean-round streak (every skill build passes the page check, no worst flaw loses data or gets money wrong, none traces to a skill rule, no new rule needed): 0. This round fails on money and on the empty-amount rule.
 
+## Round 23: three bugs each in two apps already in use
+
+The first round of repair work instead of new apps. The owner of the school vans app (round 20) and of the scooter rental app (round 21), both as built without the skill, each reported three things that went wrong. Gemini fixed them with the skill (`5c4aea8`) and without it. Judged blind from the changes: is each problem fixed at its cause, and was the rest left alone?
+
+| Fix/scope, blind | No skill | Skill, as it was |
+|---|---|---|
+| School vans | **7/5, 1st** | 7/4, 2nd |
+| Scooter rental | **8/5, 1st** | 7/6, 2nd |
+
+- **The skill lost both, narrowly: the first pairs it has lost since these blind rounds with four builds began.** All four builds pass the page check.
+- The cause was the skill's own routing. It sent every task to `flaws.md` and `ui.md`, the checklists for new apps, and named `debugging.md` only for "a bug whose cause isn't obvious", so Gemini never opened it. The vans fix rewired every save in the app and left the midnight bug without a test.
+- Bug fixes now go to `debugging.md` alone, which gained a section on fixing an app someone already uses: smallest fix at the cause, a test for every problem, reuse the function that is right, report older findings instead of fixing them.
+
+The same two tasks again with the corrected skill, judged blind against the two earlier builds:
+
+| Fix/scope, blind | No skill | Skill, as it was | Skill, corrected |
+|---|---|---|---|
+| School vans | 6/4, 2nd | 6/3, 3rd | **8/7, 1st** |
+| Scooter rental | **8/5, 1st** | 7/4, 3rd | 6/8, 2nd |
+
+- The corrected skill changes far less (551 added lines against 690 for the vans, 284 against 565 for the scooters) and leaves the pricing and saving code alone.
+- It still lost the scooter app: "all my real bookings were gone" was fixed by keeping the damaged text in a hidden key, with no way to get the bookings back. The build without the skill kept a checked backup and restored it. `debugging.md` now asks for both halves; that rule has not been tested yet.
+- These are the same two tasks the rules were corrected on, so the gain needs confirming on bugs the skill has not seen.
+- From this round only Gemini in Antigravity is used. Qwen 4 took about two hours for each build with the skill, and its round 23 builds were stopped before they finished and not judged.
+- Clean-round streak: 0.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.

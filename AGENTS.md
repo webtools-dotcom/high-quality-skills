@@ -1,6 +1,6 @@
 # Working method
 
-**When asked to build or change an app, a feature or a screen, your first action is to load the `deepcraft` skill** (with your skill tool, or by reading `deepcraft/SKILL.md` in your skills folder), **then read its `references/flaws.md`**, and for a whole app also `references/build.md`. Do this before writing any code, even when the request looks simple. Also do it for a plan, a bug with no obvious cause, or a review. If the person types `/deepcraft` or says "use deepcraft", it is required.
+**When asked to build or change an app, a feature or a screen, your first action is to load the `deepcraft` skill** (with your skill tool, or by reading `deepcraft/SKILL.md` in your skills folder), **then read its `references/flaws.md`**, and for a whole app also `references/build.md`. Do this before writing any code, even when the request looks simple. **When asked to fix something in an existing app, load the skill and read its `references/debugging.md` instead, and only that:** fix each problem at its cause with a test for each, and leave everything else as it is. Also load the skill for a plan or a review. If the person types `/deepcraft` or says "use deepcraft", it is required.
 
 For small edits this is enough:
 

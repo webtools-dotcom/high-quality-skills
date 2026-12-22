@@ -39,6 +39,20 @@ The report names a symptom. The cause is usually somewhere else. The fix is easy
 8. **Keep one test** that failed before and passes now.
 9. **Think about data already saved.** A fixed rule doesn't fix the records the old code wrote. Say what happens to them, or offer a repair.
 
+## Fixing an app someone already uses
+
+The owner lists what went wrong and wants the rest left alone. The app works, so every line you change beyond the fix is a risk they didn't ask for.
+
+- **Take the problems one at a time**: cause, smallest fix at the cause, its test, then the next. Three problems means at least three tests.
+- **Every problem gets a test, the awkward one too.** What gets skipped is the bug in the screen rather than in the rules: a date that goes stale at midnight, a button that acts on the wrong day. Move the rule into a plain function that takes "now" as an argument, or run the page's script with a fake clock.
+- **Reuse the function that is already right.** If the app prices each day correctly in one place, call that for the extra days. Don't write a second pricing function, and don't rewrite the first.
+- **Make the safe way the default.** If a check now needs today's date, let it work that out when a caller leaves it out, or the next caller brings the bug back.
+- **Repair old records only where this bug damaged them,** and work out the repair from that record itself, not from other people's entries. When something can't be known (the month a child joined), don't invent a debt: leave it and tell the owner.
+- **"My data was gone" has two halves.** Stop what destroyed it, and give the person a way back next time: keep the last good copy, written only after a save is read back and found whole, and restore it when the main one can't be read. Moving the damaged text to a hidden key saves nothing the owner can see.
+- **Loading keeps what it doesn't understand.** A stricter loader that rebuilds each record from a list of fields, or skips odd ones, deletes them on the next save.
+- **Run the checker before your first change and again at the end.** Fix what you caused and what the owner reported. Older findings go in your report in one line each, for them to decide.
+- **Read the diff last.** For each changed block, name the problem it fixes. No name, take it out: new messages, renamed helpers, tidied code, edited old tests.
+
 ## When stuck
 
 After two failed fixes, the mistake is in your picture, not in the patch. Undo the attempts. Write down what you have *seen* and what you *believed*. Test the belief you are most sure of, because that's the one nobody checked.
