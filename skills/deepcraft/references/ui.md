@@ -100,6 +100,17 @@ Use CSS variables at the top of the stylesheet (or the project's theme file), an
 - The name, the answer and the start of the main list all show without scrolling. Filters, dates and the sample-data strip together take at most a third of the height: put them on one line.
 - Rows people scan and tap are 52 to 64 px high, so eight or more fit. Leave out text that repeats on every row, such as "Not marked".
 - If something else needs attention today (money to chase, stock running out), show it under the answer in one line each, with its action.
+- **One button on a row: the next step** ("Mark baked"). Edit, cancel, go back and message open when the row itself is tapped. One test app put five buttons on every order, so two orders filled the screen.
+- Three to five screens: a bar at the bottom, where the thumb is, each with an icon and a word, and a count where something waits.
+
+### The first screen of a laptop
+
+A receptionist has it open all day and looks at it between two sentences. It is not the phone screen made wider: every judge preferred a plainer app that showed the whole day at once over ours, which showed half the morning in large boxes.
+
+- **The whole day fits without scrolling**, or nearly: what is being compared side by side (therapists, rooms, lorries), morning and evening together, in rows of 32 to 44 px. Two short lines for each booking, one button for the next step, the rest behind a click on it.
+- **What needs attention stays beside it**, in a narrow column that is always there: who owes, what is running out, each with its action.
+- Name, navigation, date and main button share one line. The lead colour fills that line or the side column, not the whole page.
+- Escape closes a dialog, Enter saves it, and the first field has the cursor.
 
 ## 3. Never do these
 
@@ -130,7 +141,7 @@ These are the marks of a generated screen. If one appears, replace it with somet
 
 ## 4. Craft rules
 
-- **Phone first:** 375 px wide, no sideways scroll, touch targets at least 44 px, inputs at 16 px or more so phones don't zoom.
+- **Phone first:** 375 px wide, no sideways scroll, touch targets at least 44 px (on a phone), inputs at 16 px or more so phones don't zoom.
 - **Lines of text** up to about 70 characters.
 - **Layout follows content:** a list beats cards when people compare. A table on a phone becomes rows, not a sideways scroll.
 - **Access:** real buttons, links and labels. Visible keyboard focus. Contrast as above.
@@ -145,7 +156,8 @@ A first-time user should see the idea working in one second. On first open, load
 
 - Numbers as people read them: `n.toLocaleString("en-IN")` gives ₹1,25,000 in India; use the person's locale.
 - Dates as people say them: "Today", "Fri 12 Dec", "3 days late".
-- `inputmode="numeric"` for amounts, today as the default date, the last choice remembered.
+- "Add" next to a day, a person or a room fills that in already: one test app put a cake added under Tomorrow on today.
+- `inputmode="numeric"` for amounts, today as the default date otherwise, the last choice remembered.
 - Undo for 5 seconds instead of "Are you sure?" or `alert()`; after an action, show the result in place.
 - Share where people share: `navigator.share`, or a WhatsApp link `https://wa.me/?text=` with the message already written.
 

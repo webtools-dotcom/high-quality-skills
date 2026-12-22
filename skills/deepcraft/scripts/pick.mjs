@@ -13,7 +13,7 @@ const PLACES = [
   "The main object itself (the slip, the board, the page of the register) is filled with the lead, on a light page.",
   "The bottom: the main action and the navigation sit in one solid block of the lead, in thumb reach; the top stays light.",
   "The answer alone: very large figures in the lead colour straight on the page, no box or band behind them. The navigation stays light.",
-  "A band across the top, cut to a shape from the subject (a scalloped awning, a torn edge, a tab), never a plain rectangle. The navigation stays light.",
+  "A band across the top, cut to a shape from the subject (say which object it comes from), never a plain rectangle and never a row of scallops, which five apps in a row had. The navigation stays light.",
 ];
 const LETTERING = ["Painted sign, timetable, sport", "Printed book, school, law, old shop", "Modern shop, transport, technical", "Friendly, children, food", "The system font, very large and very bold (800 or more)"];
 const PAGES = [

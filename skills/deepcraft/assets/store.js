@@ -15,7 +15,8 @@
 //   const problem = store.change((s) => { if (!room) return { refuse: "That room is taken." }; s.bookings.push(b); }, "Booking saved");
 //   if (problem) show it in the form and leave the form open; otherwise close it.
 //
-// Show an Undo button while store.undoLabel() has text. It needs no timer: the next change replaces it.
+// Show an Undo button while store.undoLabel() has text. It needs no timer: the next change replaces it,
+// and the bar's close button calls store.dismiss().
 function createStore({ key, clean, draw, tell }) {
   let state, undo = null, locked = false, day = new Date().toDateString();
   const write = (next) => { try { localStorage.setItem(key, JSON.stringify(next)); return true; } catch { return false; } };
@@ -57,6 +58,7 @@ function createStore({ key, clean, draw, tell }) {
       draw();
       return "";
     },
+    dismiss() { undo = null; draw(); }, // the change stays, only the offer to undo it goes
     undo() {
       if (!undo) return "";
       if (locked || !write(undo.before)) return cantSave();

@@ -19,6 +19,7 @@ type Store<T> = {
   change: (edit: (draft: T) => { refuse: string } | void, label?: string) => string; // "" or what went wrong
   undo: () => string;
   undoLabel: () => string;
+  dismiss: () => void;
 };
 
 export function createReactStore<T>(options: Options<T>) {

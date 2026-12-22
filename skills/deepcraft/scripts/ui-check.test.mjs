@@ -169,6 +169,8 @@ test("the store: Undo takes back the last change only, and a refused change leav
   assert.deepEqual(list(o), ["later"]);
   o.store.change((s) => { s.list = []; }, "Deleted"); o.store.undo();
   assert.deepEqual(list(o), ["later"]);
+  o.store.change((s) => { s.list.push("kept"); }, "Added"); o.store.dismiss(); o.store.undo();
+  assert.deepEqual([o.store.undoLabel(), list(o)], ["", ["later", "kept"]]);
 });
 test("the store: unreadable data is copied before anything is saved, and a second tab's records are kept", () => {
   for (const raw of ['{"list":["real"', "null", '{"list":["real",7]}']) {

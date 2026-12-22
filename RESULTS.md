@@ -485,6 +485,22 @@ From here on the tests use only Gemini Flash in Antigravity, and new phone apps 
 - **After the third set, not yet tried on a build:** offered burnt orange and another colour, Gemini took burnt orange five times out of five, so one pair is rolled instead of two. The rule for clearing sample data worked entry by entry and left a real farmer with half a history; it now works per person. New short rules cover what a cancellation must not touch, prices with paise, and reminders.
 - **Not a clean round:** wrong money in all four apps of the third set, and one flaw that came from a rule of the skill. Clean rounds in a row: 0.
 
+## Round 25: two React apps
+
+The first round on a real project setup: a fresh Vite, React and TypeScript project. A home baker's cake orders on a phone, and the front desk of a physiotherapy clinic on a laptop, each built by Gemini Flash with the skill and without it. Two blind judges for each pair, reading the apps in opposite order.
+
+Before the round, the skill's checker had said "no problems found" about React apps it never opened. It now builds the app into a temporary folder and tests that.
+
+| UI/code, both judges | No skill | Skill, as it was | No skill, judged again | Skill, screen guide fixed |
+|---|---|---|---|---|
+| Cake orders | 8/4, 8/5 | 7/8, 7/8 | 7/5, 7/6 | 7/8, 8/8 |
+| Physiotherapy clinic | 8/6, 8/5 | 7/8, 7/8 | 7/5, 7/5 | 8/8, 8/8 |
+
+- **All eight verdicts prefer the app made with the skill**, for its handling of money and records. The apps without it say "saved" when saving failed and replace unreadable records with sample data; the cake app wipes every order with one tap.
+- **The first time, all four judges preferred the screens made without the skill.** The guide described the first screen of a phone and not of a laptop, so the clinic showed half a morning in large boxes; the cake app had up to five buttons on every order, and its navigation out of the thumb's reach. An example in `pick.mjs` had put the same scalloped edge on five apps.
+- **After the fix, three judges preferred the skill's screens and one saw them level.** Judges mark by comparison: the same apps without the skill got 8 the first time and 7 the second. So read the order within a pair, not the numbers across. The second builds were of the same two requests, so the gain still has to show on new ones.
+- **Not a clean round:** cancelling a used package wiped a debt in the clinic app, and the baker had to type 0 for every order without an advance because a rule of the skill said so. The rule now asks for a "Nothing paid" button. Clean rounds in a row: 0.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.
