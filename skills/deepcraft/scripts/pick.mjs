@@ -6,6 +6,7 @@
 // Asked to choose, or to count letters in a name it chose itself, one model put the colour in a
 // bottom bar in four apps out of four, with the same narrow lettering on a pale blue or mint page.
 // Colour is rolled too: told which pairs to avoid, it gave six businesses in a row the same dark teal with rust.
+// One pair, not a choice of two: offered burnt orange and anything else, it took burnt orange five times out of five.
 
 const PLACES = [
   "The whole page is the lead colour; the content lies on it as one light sheet.",
@@ -24,17 +25,17 @@ const PAGES = [
 // name, hue from and to, saturation, lightness (0 = as light as white text allows), sparks that stand apart from it
 const COLOURS = {
   tomato: ["tomato red", 6, 12, 0.72, 0, ["cobalt", "leaf", "ink"]],
-  copper: ["burnt orange", 18, 24, 0.8, 0, ["cobalt", "leaf"]],
+  copper: ["burnt orange", 18, 24, 0.8, 0, ["cobalt", "leaf", "ink"]],
   raspberry: ["raspberry", 332, 338, 0.68, 0, ["leaf", "marigold", "cobalt"]],
-  leaf: ["leaf green", 128, 142, 0.5, 0, ["raspberry", "cobalt"]],
-  moss: ["moss", 72, 84, 0.5, 0, ["cobalt", "raspberry"]],
+  leaf: ["leaf green", 128, 142, 0.5, 0, ["raspberry", "marigold"]],
+  moss: ["moss", 72, 84, 0.5, 0, ["cobalt", "raspberry", "ink"]],
   cobalt: ["bright cobalt", 220, 228, 0.72, 0, ["marigold", "lime", "raspberry"]],
   ink: ["ink black", 20, 40, 0.08, 0.12, ["tomato", "marigold", "lime", "sky"]],
   marigold: ["marigold, with dark text", 38, 44, 0.92, 0.58, ["raspberry", "cobalt", "tomato"]],
-  lime: ["lime, with dark text", 72, 82, 0.65, 0.6, ["raspberry", "cobalt"]],
-  coral: ["coral, with dark text", 8, 14, 0.85, 0.7, ["cobalt", "leaf"]],
+  lime: ["lime, with dark text", 72, 82, 0.65, 0.6, ["raspberry", "ink"]],
+  coral: ["coral, with dark text", 8, 14, 0.85, 0.7, ["leaf", "ink"]],
   sky: ["sky blue, with dark text", 198, 206, 0.75, 0.72, ["tomato", "raspberry"]],
-  rose: ["rose pink, with dark text", 342, 350, 0.75, 0.82, ["leaf", "cobalt"]],
+  rose: ["rose pink, with dark text", 342, 350, 0.75, 0.82, ["leaf", "ink", "cobalt"]],
 };
 const DARK = "#1a1816";
 const toHex = (h, s, l) => "#" + [0, 8, 4].map((n) => { const k = (n + h / 30) % 12; return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0"); }).join("");
@@ -52,21 +53,18 @@ export function pick(random = Math.random) {
   const one = (list) => list[Math.floor(random() * list.length)];
   const place = one(PLACES), first = one(LETTERING);
   const keys = Object.keys(COLOURS).filter((k) => place !== PLACES[3] || !(COLOURS[k][4] > 0.5)); // pale figures on a light page can't be read
-  const lead = one(keys);
-  const colours = [lead, one(keys.filter((k) => k !== lead))].map((k) => ({ lead: shade(k, random), spark: shade(one(COLOURS[k][5]), random) }));
-  return { place, lettering: [first, one(LETTERING.filter((l) => l !== first))], page: one(PAGES), colours };
+  const key = one(keys);
+  return { place, lettering: [first, one(LETTERING.filter((l) => l !== first))], page: one(PAGES), lead: shade(key, random), spark: shade(one(COLOURS[key][5]), random) };
 }
 
 if (/pick\.mjs$/.test(process.argv[1] ?? "")) {
-  const { place, lettering, page, colours } = pick();
-  const say = ({ lead, spark }) => `lead ${lead.name} (--lead: ${lead.hex}; --on-lead: ${lead.on}) with spark ${spark.name} (--spark: ${spark.hex}; --on-spark: ${spark.on})`;
+  const { place, lettering, page, lead, spark } = pick();
+  const colour = `lead ${lead.name} (--lead: ${lead.hex}; --on-lead: ${lead.on}) with spark ${spark.name} (--spark: ${spark.hex}; --on-spark: ${spark.on})`;
   console.log(`Rolled for this app. Keep it and write it in the stylesheet's comment; don't roll again for a nicer one.
 Where the lead goes: ${place}
 Lettering: the better one for this subject of: "${lettering[0]}" or "${lettering[1]}".
 Page: ${page}
-Colour, the one with a reason in this subject of:
-  1. ${say(colours[0])}
-  2. ${say(colours[1])}
+Colour: ${colour}
   You may move a shade a little. Moving it to teal, navy, maroon or dark green is not a little.
   A lead with dark text is for filled areas; words and figures on the page itself stay in the dark text colour.
 If the person asked for something else, or one of these makes the app hard to use, change that one and say why.`);

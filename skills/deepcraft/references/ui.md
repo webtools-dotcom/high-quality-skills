@@ -60,7 +60,7 @@ If the project may load fonts, one web font for the display face is fine; keep a
 
 **5. Colour with weight.** A colour that appears only on a button leaves the page grey. Choose a **lead** colour that fills one large area, flat, and a **spark**, clearly different from it, for the one thing to notice.
 
-The first pair you think of is the one every model picks, and with that one forbidden, every model picks the same second one: six businesses in a row, from a gym to a homestay, came out in the same dark teal with a rust button. So the pair is rolled. **Run the script below before you write a colour**, take the one of its two pairs that has a reason in your five things, and use its values. Navy, maroon, dark green and dark teal are what it keeps you away from; the checker looks at the values, not the names. Purple, violet and plum are out whatever the reason. If the person has a colour of their own (a sign, a logo), theirs wins.
+The first pair you think of is the one every model picks, and with that one forbidden, every model picks the same second one: six businesses in a row, from a gym to a homestay, came out in the same dark teal with a rust button. So the pair is rolled. **Run the script below before you write a colour**, find what in your five things has that colour, and use its values. Navy, maroon, dark green and dark teal are what it keeps you away from; the checker looks at the values, not the names. Purple, violet and plum are out whatever the reason. If the person has a colour of their own (a sign, a logo), theirs wins.
 
 **Where the lead goes** decides the look even more than the colour does, and every model answers it the same way each time. So it is rolled, together with the colours, the lettering and the page. Run this once, before you write the stylesheet:
 
@@ -81,7 +81,7 @@ Use CSS variables at the top of the stylesheet (or the project's theme file), an
 
 ```css
 /* Subject: …   Five things: …, …, …, …, …
-   Shape: … because …   Lettering: … because …   Rolled pairs: …, …   Lead: … because …   Spark: …   Where the lead goes: … */
+   Shape: … because …   Lettering: … because …   Rolled pair: …   Lead: … because …   Spark: …   Where the lead goes: … */
 :root {
   --lead: ; --on-lead: ; --spark: ; --on-spark: ;      /* from the subject */
   --bg: ; --surface: ; --text: ; --muted: ; --line: ;  /* tinted towards the lead */

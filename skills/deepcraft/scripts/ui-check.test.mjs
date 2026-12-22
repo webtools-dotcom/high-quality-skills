@@ -281,8 +281,7 @@ test("the roll reaches every choice and never offers the same lettering twice", 
     places.add(p.place); pages.add(p.page);
     assert.notEqual(p.lettering[0], p.lettering[1]);
     assert.ok(p.lettering[0] && p.lettering[1]);
-    assert.notEqual(p.colours[0].lead.name, p.colours[1].lead.name);
-    for (const { lead, spark } of p.colours) { // every rolled pair is readable and passes the skill's own colour check
+    for (const { lead, spark } of [p]) { // every rolled pair is readable and passes the skill's own colour check
       leads.add(lead.name);
       for (const c of [lead, spark]) assert.ok(contrast(c.hex, c.on) >= 4.5, `${c.name} ${c.hex} on ${c.on}`);
       assert.deepEqual(colourFindings(`:root { --lead: ${lead.hex}; --spark: ${spark.hex}; }`), [], `${lead.hex} ${spark.hex}`);

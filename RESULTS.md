@@ -465,6 +465,26 @@ The same two tasks again with the corrected skill, judged blind against the two 
 - From this round only Gemini in Antigravity is used. Qwen 4 took about two hours for each build with the skill, and its round 23 builds were stopped before they finished and not judged.
 - Clean-round streak: 0.
 
+## Round 24: eight kinds of business, Gemini only
+
+From here on the tests use only Gemini Flash in Antigravity, and new phone apps are built only with the skill. Each app is judged blind on its own (UI/code out of 10, 7 = good), so these marks are not a comparison with building without it. Every finished build passes the page check and its own tests. The skill was changed between the sets.
+
+| UI/code | First set | Second set | Third set |
+|---|---|---|---|
+| Shop credit | 7/7 | | |
+| Homestay | 7/6 | 6/6 | |
+| Building workers | 7/5 | 6/7 | 7/7 |
+| Farm machines | 7/6 | | |
+| Mehndi artist | | 7/7 | |
+| Cold storage | | 7/7 | 7/7 |
+| Wedding photographer | | | 6/7 |
+| Village vet | | | 7/6 |
+
+- **After the first set: colour.** Side by side, the last six apps made with the skill were all dark teal, nearly all with a rust or crimson button. Judging one app at a time never showed it. `pick.mjs` now rolls the colours, and the checker flags that teal. The next eight apps no longer look alike.
+- **After the second set: saving.** More written rules had not stopped mistakes in Undo and failed saves, so the skill now includes a tested file, `assets/store.js`. All four apps of the third set copied it unchanged and saved only through it, and the judge found no flaw in Undo, failed saves or two open tabs in any of them. In the second set it had found one in each app.
+- **After the third set, not yet tried on a build:** offered burnt orange and another colour, Gemini took burnt orange five times out of five, so one pair is rolled instead of two. The rule for clearing sample data worked entry by entry and left a real farmer with half a history; it now works per person. New short rules cover what a cancellation must not touch, prices with paise, and reminders.
+- **Not a clean round:** wrong money in all four apps of the third set, and one flaw that came from a rule of the skill. Clean rounds in a row: 0.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.
@@ -479,6 +499,8 @@ Task: a "who owes who" page for four flatmates, as one HTML file.
 - **Cost.** Runs with the skill used 1.2 to 2.4 times the tokens. On a free plan with a daily limit, that means fewer tasks a day.
 
 ## Mistakes in the test itself
+
+- Round 24: the first try at the third set was cut off halfway in all four builds at the same moment, cause unknown. The test script took two quiet minutes for "finished", and its page check said nothing about a script file that was never written (the skill's own checker did). The script now waits for Gemini's final reply. Those four builds were thrown away and made again.
 
 - The planning test was unfair: one of the skill's own examples had almost the same answer, so its plan results are left out above.
 - Some early runs could see the hidden tests because of a setup error; those were thrown away and rerun.

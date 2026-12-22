@@ -6,7 +6,8 @@
 //     key: "udhaar.v1",
 //     clean: (data, { first, damaged }) => ({ ... }),   // saved data in, a complete state out. data is null on the first open
 //                                                       // (first: true, put sample data here) and when nothing could be read.
-//                                                       // Call damaged() before you leave out a record that makes no sense.
+//                                                       // Call damaged() before you leave out a record that makes no sense,
+//                                                       // or put a default (0, "") in place of a broken value.
 //     draw: () => { ... },                              // draws the page from store.get(), an open dialog too
 //     tell: (message) => { ... },                       // shows a problem where it can be seen, also above an open dialog
 //   });
