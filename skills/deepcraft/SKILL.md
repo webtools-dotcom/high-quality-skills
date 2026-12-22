@@ -9,7 +9,7 @@ You already know how to write code. This is about the decisions around it: what 
 
 **Fixing something that already exists?** Read `references/debugging.md` and stop there: `flaws.md`, `build.md` and `ui.md` are for new work, and following them here turns three small fixes into a rewrite.
 
-**Building an app, a feature or a screen? Read `references/flaws.md` now, before writing code**, and check your work against it again at the end. For a whole app, also read `references/build.md` (one app built start to finish).
+**Building an app, a feature or a screen? Read `references/flaws.md` now, before writing code**, and check your work against it again at the end. For a whole app, also read `references/build.md` (one app built start to finish), and copy `assets/store.js` for saving and undo.
 
 ## 1. Find the real request
 

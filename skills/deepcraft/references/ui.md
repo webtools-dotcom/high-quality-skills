@@ -60,15 +60,15 @@ If the project may load fonts, one web font for the display face is fine; keep a
 
 **5. Colour with weight.** A colour that appears only on a button leaves the page grey. Choose a **lead** colour that fills one large area, flat, and a **spark**, clearly different from it, for the one thing to notice.
 
-The first pair you think of is the one every model picks. In a test, two different models gave the same tailor shop the same navy with burnt orange, and the same tent house the same maroon. So write down **five pairs** taken from your five things, and after each one your guess: of 100 designers given this request, how many would choose it? Use one that fewer than 10 would choose and that still has a clear reason. Navy, maroon, dark green and cream with an orange or teal button never count as under 10, and a new name doesn't change a colour: "granite-petrol" and "service cobalt" were still navy. The checker looks at the values. Purple, violet and plum are out whatever the reason, and golden yellow is the usual spark, so look for another first.
+The first pair you think of is the one every model picks, and with that one forbidden, every model picks the same second one: six businesses in a row, from a gym to a homestay, came out in the same dark teal with a rust button. So the pair is rolled. **Run the script below before you write a colour**, take the one of its two pairs that has a reason in your five things, and use its values. Navy, maroon, dark green and dark teal are what it keeps you away from; the checker looks at the values, not the names. Purple, violet and plum are out whatever the reason. If the person has a colour of their own (a sign, a logo), theirs wins.
 
-**Where the lead goes** decides the look even more than the colour does, and every model answers it the same way each time. So it is rolled, together with the lettering and the page. Run this once, before you write the stylesheet:
+**Where the lead goes** decides the look even more than the colour does, and every model answers it the same way each time. So it is rolled, together with the colours, the lettering and the page. Run this once, before you write the stylesheet:
 
 ```
 node <skill folder>/scripts/pick.mjs
 ```
 
-Keep what it gives you. If you can't run scripts, divide today's day of the month by 5 and take the remainder: 0, the whole page is the lead with the list as a light sheet on it; 1, the main object itself is filled with it; 2, one solid block at the bottom holds the main action and the navigation; 3, only the answer, in very large figures without a box; 4, a band across the top, cut to a shape from the subject.
+Keep what it gives you. If you can't run scripts, take the colours from the two things on your list that nobody would think of first, and divide today's day of the month by 5 and take the remainder: 0, the whole page is the lead with the list as a light sheet on it; 1, the main object itself is filled with it; 2, one solid block at the bottom holds the main action and the navigation; 3, only the answer, in very large figures without a box; 4, a band across the top, cut to a shape from the subject.
 
 - The page background has the hue of the lead, never cream, plain grey or the pale mint that goes with everything. If the lead is brown, orange or yellow, its tint turns to cream, so take white.
 - Colours for paid, late or full carry meaning, always beside a word. Keep them apart from lead and spark.
@@ -81,7 +81,7 @@ Use CSS variables at the top of the stylesheet (or the project's theme file), an
 
 ```css
 /* Subject: …   Five things: …, …, …, …, …
-   Shape: … because …   Lettering: … because …   Five pairs with guesses: …   Lead: …   Spark: …   Where the lead goes: … */
+   Shape: … because …   Lettering: … because …   Rolled pairs: …, …   Lead: … because …   Spark: …   Where the lead goes: … */
 :root {
   --lead: ; --on-lead: ; --spark: ; --on-spark: ;      /* from the subject */
   --bg: ; --surface: ; --text: ; --muted: ; --line: ;  /* tinted towards the lead */

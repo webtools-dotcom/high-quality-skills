@@ -14,6 +14,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, extname, basename, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import { staticFindings, smokeFindings, pageFor, testFindings, leftoverFindings } from "./page-check.mjs";
 
 const UI_FILES = new Set([".html", ".htm", ".css", ".scss", ".jsx", ".tsx", ".vue", ".svelte", ".astro"]);
@@ -80,8 +81,9 @@ export function colourFindings(css) {
   const warm = spark && spark.s > 0.4 && spark.h <= 50;
   const pair = lead.l < 0.35 && (lead.h >= 340 || lead.h <= 5) ? "maroon"
     : warm && lead.l < 0.4 && lead.h >= 195 && lead.h <= 250 ? "dark blue with orange or rust"
+    : lead.l < 0.4 && lead.s > 0.4 && lead.h > 170 && lead.h < 210 ? "dark teal, the colour left over when navy and green are ruled out (six apps in a row had it)"
     : warm && lead.l < 0.3 && lead.h >= 90 && lead.h <= 175 ? "dark green with orange or gold" : "";
-  return pair ? [`whole file: --lead and --spark are ${pair}, whatever they are called in the comment; most models give most businesses this pair. Unless the person asked for it, take another of your five pairs, one whose lead is a different colour and not just a darker or lighter version`] : [];
+  return pair ? [`whole file: --lead and --spark are ${pair}, whatever they are called in the comment; most models give most businesses these colours. Unless the person asked for it, run node ${join(dirname(fileURLToPath(import.meta.url)), "pick.mjs")} and take one of the two pairs it rolls, not a darker or lighter version of this one`] : [];
 }
 
 // Emoji and symbols used as icons in visible text. The detector doesn't flag these.

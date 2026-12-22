@@ -239,6 +239,7 @@ import { colourFindings } from "./ui-check.mjs";
 test("names the usual colour pairs by value, and leaves other pairs alone", () => {
   const pair = (lead, spark) => colourFindings(`:root { --lead: ${lead}; --on-lead: #fff; --spark: ${spark}; }`).length;
   assert.deepEqual([pair("#243847", "#B8331B"), pair("#15437A", "#B44418"), pair("#7a1c24", "#0e6b63"), pair("#143d2b", "#e0a526")], [1, 1, 1, 1]);
+  assert.deepEqual([pair("#0d5c63", "#9e1b3c"), pair("#165363", "#B5263D"), pair("#115c73", "#b5281c")], [1, 1, 1]); // three businesses, one teal
   assert.deepEqual([pair("#22383b", "#0c6e6a"), pair("#8e3b23", "#0c544f"), pair("#B3204A", "#F2B705"), pair("#333", "#B44418")], [0, 0, 0, 0]);
   assert.deepEqual(colourFindings("body { color: #123456 }"), []);
 });
@@ -272,14 +273,85 @@ test("the walk taps the button with that exact name before one that only mention
   try { assert.ok((await walk(file, ["tap Settle in Ganesh", "see paid"])).ok); } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-import { pick } from "./pick.mjs";
+import { pick, contrast } from "./pick.mjs";
 test("the roll reaches every choice and never offers the same lettering twice", () => {
-  const places = new Set(), pages = new Set();
+  const places = new Set(), pages = new Set(), leads = new Set();
   for (let i = 0; i < 500; i++) {
     const p = pick();
     places.add(p.place); pages.add(p.page);
     assert.notEqual(p.lettering[0], p.lettering[1]);
     assert.ok(p.lettering[0] && p.lettering[1]);
+    assert.notEqual(p.colours[0].lead.name, p.colours[1].lead.name);
+    for (const { lead, spark } of p.colours) { // every rolled pair is readable and passes the skill's own colour check
+      leads.add(lead.name);
+      for (const c of [lead, spark]) assert.ok(contrast(c.hex, c.on) >= 4.5, `${c.name} ${c.hex} on ${c.on}`);
+      assert.deepEqual(colourFindings(`:root { --lead: ${lead.hex}; --spark: ${spark.hex}; }`), [], `${lead.hex} ${spark.hex}`);
+    }
   }
-  assert.deepEqual([places.size, pages.size], [5, 3]);
+  assert.deepEqual([places.size, pages.size, leads.size], [5, 3, 12]);
+});
+
+// --- assets/store.js: the saving code apps copy ---
+import vm from "node:vm";
+import { readFileSync } from "node:fs";
+const STORE = readFileSync(new URL("../assets/store.js", import.meta.url), "utf8");
+function openStore(saved = {}, extra = {}) {
+  const on = {}, told = [];
+  const box = { data: { ...saved }, full: false };
+  const localStorage = { getItem: (k) => box.data[k] ?? null, setItem: (k, v) => { if (box.full) throw new Error("full"); box.data[k] = String(v); } };
+  const c = vm.createContext({ localStorage, structuredClone, setTimeout: (f) => f(), setInterval() {}, addEventListener: (n, f) => { on[n] = f; }, document: { addEventListener() {} } });
+  vm.runInContext(STORE + ";globalThis.createStore = createStore;", c);
+  const clean = (d, { first, damaged }) => ({ list: (Array.isArray(d?.list) ? d.list : first ? ["sample"] : []).filter((x) => typeof x === "string" || (damaged(), false)) });
+  return { store: c.createStore({ key: "app.v1", clean, draw() {}, tell: (m) => told.push(m), ...extra }), box, on, told };
+}
+const list = (o) => [...o.store.get().list];
+test("the store: a failed save changes nothing, and saving again adds one entry, not two", () => {
+  const o = openStore();
+  assert.deepEqual(list(o), ["sample"]);
+  o.box.full = true;
+  assert.match(o.store.change((s) => { s.list.push("300"); }, "Saved"), /Couldn't save/);
+  assert.deepEqual([list(o), o.told.length], [["sample"], 1]);
+  o.box.full = false;
+  assert.equal(o.store.change((s) => { s.list.push("300"); }, "Saved"), "");
+  assert.deepEqual(JSON.parse(o.box.data["app.v1"]).list, ["sample", "300"]);
+});
+test("the store: Undo takes back the last change only, and a refused change leaves nothing", () => {
+  const o = openStore();
+  o.store.change((s) => { s.list.pop(); }, "Deleted");
+  o.store.change((s) => { s.list.push("later"); });
+  assert.equal(o.store.undoLabel(), ""); // the old Undo is gone, so it can't wipe "later"
+  o.store.undo();
+  assert.deepEqual(list(o), ["later"]);
+  assert.equal(o.store.change((s) => { s.list.push("x"); return { refuse: "That room is taken." }; }), "That room is taken.");
+  assert.deepEqual(list(o), ["later"]);
+  o.store.change((s) => { s.list = []; }, "Deleted"); o.store.undo();
+  assert.deepEqual(list(o), ["later"]);
+});
+test("the store: unreadable data is copied before anything is saved, and a second tab's records are kept", () => {
+  for (const raw of ['{"list":["real"', "null", '{"list":["real",7]}']) {
+    const o = openStore({ "app.v1": raw });
+    assert.ok(Object.entries(o.box.data).some(([k, v]) => k.startsWith("app.v1.damaged") && v === raw), raw);
+    assert.ok(!list(o).includes("sample"));
+    assert.equal(o.told.length, 1);
+  }
+  const o = openStore({ "app.v1": '{"list":["a"]}' });
+  o.box.data["app.v1"] = '{"list":["a","from the other tab"]}';
+  o.on.storage({ key: "app.v1" });
+  o.store.change((s) => { s.list.push("b"); });
+  assert.deepEqual(JSON.parse(o.box.data["app.v1"]).list, ["a", "from the other tab", "b"]);
+});
+test("an app built on the store passes the whole page check", { skip: !findBrowser() && "no Chrome or Edge" }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "dc-store-"));
+  try {
+    writeFileSync(join(dir, "store.js"), STORE);
+    writeFileSync(join(dir, "index.html"), `<!doctype html><p id="day"></p><p id="msg"></p><form id="f"><input id="n" required><button>Add</button></form><button id="undo">Undo</button><p id="o"></p><script src="store.js"></script><script>
+const $ = (id) => document.getElementById(id);
+const store = createStore({ key: "shop.v1", clean: (d) => ({ list: Array.isArray(d?.list) ? d.list.filter((x) => typeof x === "string") : [] }), draw, tell: (m) => { $("msg").textContent = m; } });
+function draw() { $("day").textContent = new Date().toLocaleDateString("en-IN"); $("o").textContent = store.get().list.join(", "); $("undo").hidden = !store.undoLabel(); }
+$("f").addEventListener("submit", (e) => { e.preventDefault(); if (!store.change((s) => { s.list.push($("n").value); }, "Added")) $("f").reset(); });
+$("undo").addEventListener("click", () => store.undo());
+draw();
+</script>`);
+    assert.deepEqual(await smokeFindings(join(dir, "index.html")), []);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

@@ -1,0 +1,67 @@
+// Saving, undo and damaged data for an app that keeps its records in localStorage. Copy this file as it is
+// and load it before your own script. Every change goes through store.change(), so the mistakes can't happen:
+// a failed save never leaves half a change behind, and Undo never wipes a later entry.
+//
+//   const store = createStore({
+//     key: "udhaar.v1",
+//     clean: (data, { first, damaged }) => ({ ... }),   // saved data in, a complete state out. data is null on the first open
+//                                                       // (first: true, put sample data here) and when nothing could be read.
+//                                                       // Call damaged() before you leave out a record that makes no sense.
+//     draw: () => { ... },                              // draws the page from store.get(), an open dialog too
+//     tell: (message) => { ... },                       // shows a problem where it can be seen, also above an open dialog
+//   });
+//   draw();
+//   const problem = store.change((s) => { if (!room) return { refuse: "That room is taken." }; s.bookings.push(b); }, "Booking saved");
+//   if (problem) show it in the form and leave the form open; otherwise close it.
+//
+// Show an Undo button while store.undoLabel() has text. It needs no timer: the next change replaces it.
+function createStore({ key, clean, draw, tell }) {
+  let state, undo = null, locked = false, day = new Date().toDateString();
+  const write = (next) => { try { localStorage.setItem(key, JSON.stringify(next)); return true; } catch { return false; } };
+  const fail = (message) => { tell(message); return message; };
+  const cantSave = () => fail(locked ? "Couldn't save: older records can't be read, and there is no space to keep a copy of them." : "Couldn't save on this phone. Nothing was changed.");
+
+  function load() {
+    let raw = null, data = null, bad = false, message = "";
+    try { raw = localStorage.getItem(key); } catch { message = "This browser doesn't let the app save anything. Open it in another one."; }
+    if (raw !== null) {
+      try { data = JSON.parse(raw); } catch {}
+      if (!data || typeof data !== "object" || Array.isArray(data)) { data = null; bad = true; }
+    }
+    state = clean(data, { first: raw === null, damaged: () => { bad = true; } });
+    undo = null; locked = false;
+    if (bad) { // keep the unreadable text before anything is saved over it
+      try { localStorage.setItem(`${key}.damaged.${Date.now()}`, raw); write(state); message = "Some saved records couldn't be read. A copy of them is kept on this phone."; }
+      catch { locked = true; message = "Some saved records couldn't be read. Free some space on this phone before you add anything."; }
+    } else if (raw === null) write(state);
+    return message;
+  }
+
+  const message = load();
+  if (message) setTimeout(() => tell(message)); // after the page is drawn
+  addEventListener("storage", (e) => { if (e.key === key || e.key === null) { load(); draw(); } }); // saved in another tab
+  const newDay = () => { const now = new Date().toDateString(); if (now !== day) { day = now; draw(); } };
+  document.addEventListener("visibilitychange", newDay);
+  setInterval(newDay, 30_000);
+
+  return {
+    get: () => state, // ask again at every draw; a copy you keep goes stale
+    undoLabel: () => undo?.label ?? "",
+    change(edit, label = "") {
+      const next = structuredClone(state), refuse = edit(next)?.refuse;
+      if (refuse) return refuse;
+      if (locked || !write(next)) return cantSave();
+      undo = label ? { before: state, label } : null;
+      state = next;
+      draw();
+      return "";
+    },
+    undo() {
+      if (!undo) return "";
+      if (locked || !write(undo.before)) return cantSave();
+      state = undo.before; undo = null;
+      draw();
+      return "";
+    },
+  };
+}
