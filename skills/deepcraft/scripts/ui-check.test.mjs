@@ -74,6 +74,9 @@ test("reports a failing rule test by name", () => {
     const f = testFindings(dir);
     assert.equal(f.length, 1);
     assert.match(f[0], /bill for June/);
+    mkdirSync(join(dir, "app/tests"), { recursive: true }); // tests/ is found as well as test/
+    writeFileSync(join(dir, "app/tests/fees.test.mjs"), 'import test from "node:test";\ntest("fee for July", () => { throw new Error("no"); });\n');
+    assert.match(testFindings(join(dir, "app"))[0], /fee for July/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
@@ -115,6 +118,16 @@ test("flags a hidden element a CSS display rule puts on screen, accepts one hidd
     const [shown, kept] = await smokeAll(dir, "shown", "kept");
     assert.match(shown.join("\n"), /div#toast has the hidden attribute but is on screen/);
     assert.doesNotMatch(kept.join("\n"), /hidden attribute/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("says so when a button freezes the page, and does not wait for ever", { skip: !findBrowser() && "no Chrome or Edge", timeout: 60_000 }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "dc-loop-"));
+  try {
+    writeFileSync(join(dir, "loop.html"), '<!doctype html><button>Today</button><button onclick="missing.rent++">Add rent</button><button onclick="for (;;);">Work out rent</button>');
+    const found = await smokeFindings(join(dir, "loop.html"), { patience: 4000 });
+    assert.match(found.join("\n"), /clicking "Work out rent": the page stopped answering/);
+    assert.match(found.join("\n"), /clicking "Add rent": ReferenceError/); // named after its own button
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

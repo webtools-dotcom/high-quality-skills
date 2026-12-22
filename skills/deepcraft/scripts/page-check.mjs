@@ -207,9 +207,11 @@ function dateShown(shift) {
     .some((s) => new RegExp(`(^|[^0-9A-Za-z])${s.replaceAll("/", "\\/")}($|[^0-9A-Za-z])`).test(document.body.innerText));
 }
 
+const FROZEN = "the page stopped answering";
+
 // Opens a page in a headless browser with an empty profile. Throws when there is no browser to use.
 // onError gets every uncaught error in the page, onDialog the text of every alert or confirm (both are accepted).
-export async function openBrowser(htmlFile, { onError = () => {}, onDialog = () => {} } = {}) {
+export async function openBrowser(htmlFile, { onError = () => {}, onDialog = () => {}, patience = 30_000 } = {}) {
   const browser = findBrowser();
   if (!browser || typeof WebSocket !== "function") throw new Error("no Chrome or Edge found, or this Node has no WebSocket");
   const profile = mkdtempSync(join(tmpdir(), "deepcraft-page-"));
@@ -248,10 +250,18 @@ export async function openBrowser(htmlFile, { onError = () => {}, onDialog = () 
         const what = (d.exception?.description ?? d.text ?? "error").split("\n")[0];
         onError(what + (d.url ? ` (${d.url.split("/").pop()} line ${d.lineNumber + 1})` : ""));
       }
-      if (msg.method === "Page.javascriptDialogOpening") onDialog(msg.params.message ?? ""), send("Page.handleJavaScriptDialog", { accept: true, promptText: "1" });
+      if (msg.method === "Page.javascriptDialogOpening") onDialog(msg.params.message ?? ""), send("Page.handleJavaScriptDialog", { accept: true, promptText: "1" }).catch(() => {});
       if (msg.method === "Page.loadEventFired") loaded();
     };
-    const send = (method, params = {}) => new Promise((res) => { const n = ++id; waiting.set(n, res); ws.send(JSON.stringify({ id: n, method, params })); });
+    // Never waits for ever: a page in an endless loop or a browser that died would hang the check, and the agent with it.
+    const send = (method, params = {}) => new Promise((res, rej) => {
+      const n = ++id;
+      const stop = (why) => { clearTimeout(t); waiting.delete(n); rej(new Error(why)); };
+      const t = setTimeout(stop, patience, FROZEN);
+      waiting.set(n, Object.assign((r) => { clearTimeout(t); res(r); }, { stop }));
+      if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ id: n, method, params })); else stop("the browser closed");
+    });
+    ws.onclose = () => { for (const w of [...waiting.values()]) w.stop("the browser closed"); };
     const evaluate = async (expression) => (await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })).result?.value;
     const open = async () => { const done = new Promise((r) => { loaded = r; }); await send("Page.navigate", { url: pathToFileURL(htmlFile).href }); await Promise.race([done, sleep(8000)]); await sleep(600); };
     await send("Runtime.enable");
@@ -264,7 +274,7 @@ export async function openBrowser(htmlFile, { onError = () => {}, onDialog = () 
   }
 }
 
-export async function smokeFindings(htmlFile, { maxClicks = 40 } = {}) {
+export async function smokeFindings(htmlFile, { maxClicks = 40, patience } = {}) {
   const errors = [];
   const dialogs = [];
   let step = "on load", page;
@@ -272,6 +282,7 @@ export async function smokeFindings(htmlFile, { maxClicks = 40 } = {}) {
     page = await openBrowser(htmlFile, {
       onError: (what) => { const text = `${step}: ${what}`; if (!errors.includes(text)) errors.push(text); },
       onDialog: (text) => dialogs.push(text),
+      patience,
     });
     const { evaluate, open } = page;
     // Uses the page (clicks, fills and submits forms) until it tries to save; the caller counts saves in __dcTries.
@@ -297,12 +308,14 @@ export async function smokeFindings(htmlFile, { maxClicks = 40 } = {}) {
 
     const total = (await evaluate(`${CLICKABLES}.length`)) ?? 0;
     for (let i = 0; i < Math.min(total, maxClicks); i++) {
-      const label = await evaluate(`(() => { const e = ${CLICKABLES}[${i}]; if (!e) return null;
-        const l = (e.getAttribute('aria-label') || e.textContent || e.value || e.tagName).trim().replace(/\\s+/g, ' ').slice(0, 40);
-        if (e.tagName === 'SELECT') { e.selectedIndex = (e.selectedIndex + 1) % Math.max(1, e.options.length); e.dispatchEvent(new Event('change', { bubbles: true })); }
-        else e.click(); return l; })()`);
+      // The name first, then the click, so an error or a freeze is reported on this button and not on the one before.
+      const label = await evaluate(`(() => { const e = ${CLICKABLES}[${i}];
+        return e ? (e.getAttribute('aria-label') || e.textContent || e.value || e.tagName).trim().replace(/\\s+/g, ' ').slice(0, 40) : null; })()`);
       if (label === null || label === undefined) break;
       step = `clicking "${label}"`;
+      await evaluate(`(() => { const e = ${CLICKABLES}[${i}]; if (!e) return;
+        if (e.tagName === 'SELECT') { e.selectedIndex = (e.selectedIndex + 1) % Math.max(1, e.options.length); e.dispatchEvent(new Event('change', { bubbles: true })); }
+        else e.click(); })()`);
       await sleep(150);
       if (!(await evaluate("location.protocol === 'file:'"))) await open();
     }
@@ -397,7 +410,8 @@ export async function smokeFindings(htmlFile, { maxClicks = 40 } = {}) {
       await evaluate(`(() => { const k = Object.keys(localStorage); k.forEach((key, i) => localStorage.setItem(key, ['{}', '[]', 'null', '{"version":0}'][i % 4])); })()`);
       await open();
     }
-  } catch {
+  } catch (e) {
+    if (e.message === FROZEN) errors.push(`${step}: ${FROZEN}, so the person's phone freezes there. Look for a loop that never ends`);
     // no browser, blocked port, odd page: stay silent rather than block the agent
   } finally {
     await page?.close();
@@ -431,7 +445,7 @@ export function leftoverFindings(dir, depth = 3) {
 
 export function testFindings(dir) {
   const names = readdirSync(dir);
-  const hasTests = names.some((f) => /\.(test|spec)\.m?js$/.test(f)) || (existsSync(join(dir, "test")) && readdirSync(join(dir, "test")).some((f) => /\.m?js$/.test(f)));
+  const hasTests = names.some((f) => /\.(test|spec)\.m?js$/.test(f)) || ["test", "tests"].some((d) => existsSync(join(dir, d)) && readdirSync(join(dir, d)).some((f) => (d === "test" ? /\.m?js$/ : /\.(test|spec)\.m?js$/).test(f)));
   if (hasTests) {
     const run = spawnSync(process.execPath, ["--test", "--test-reporter=tap"], { cwd: dir, encoding: "utf8", timeout: 60_000, env: Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^NODE_(OPTIONS|TEST_CONTEXT)$/.test(k))) });
     const failed = [...(run.stdout ?? "").matchAll(/^\s*not ok \d+ - (.*)$/gm)].map((m) => m[1]).filter((n) => !/\.m?js$/.test(n));
