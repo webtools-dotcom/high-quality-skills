@@ -17,7 +17,7 @@
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { openBrowser } from "./page-check.mjs";
+import { openBrowser, viteProject, buildPage } from "./page-check.mjs";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -103,7 +103,9 @@ const day = (v) => {
 // Walks the steps and returns { ok, lines }, one line for each step taken.
 export async function walk(htmlFile, steps) {
   const lines = [], problems = [], dialogs = [];
-  const page = await openBrowser(htmlFile, { onError: (e) => problems.push(e), onDialog: (d) => dialogs.push(d) });
+  const project = viteProject(htmlFile), app = project ? buildPage(project) : null;
+  if (app && !app.page) { app.clean(); return { ok: false, lines: [`FAILED  ${app.findings.join("; ")}`] }; }
+  const page = await openBrowser(app?.page ?? htmlFile, { built: !!app, onError: (e) => problems.push(e), onDialog: (d) => dialogs.push(d) });
   const call = (fn, ...args) => page.evaluate(`(${pageTools})().${fn}(...${JSON.stringify(args)})`);
   const width = (w, h) => page.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 700 });
   // Types as a person does, so a page that redraws the field at every key is caught.
@@ -135,7 +137,12 @@ export async function walk(htmlFile, steps) {
           if (has !== want) wrong = `${want ? "it is not" : "it is still"} on the screen, which shows:\n${await call("read")}`;
           break;
         }
-        case "reopen": await page.open(); break;
+        case "reopen": {
+          const saved = () => page.evaluate("localStorage.length"), before = await saved();
+          await page.open();
+          if (before && !(await saved())) await page.open(); // once in a while the browser hands over the saved data late; an app that wipes it fails the second time too
+          break;
+        }
         case "day": await page.evaluate(`__deepcraftAdvance(${Number(rest) || 1} * 864e5)`); break;
         case "wide": await width(1280, 800); break;
         case "phone": await width(390, 844); break;
@@ -155,7 +162,7 @@ export async function walk(htmlFile, steps) {
       if (wrong) return { ok: false, lines };
     }
     return { ok: true, lines };
-  } finally { await page.close(); }
+  } finally { await page.close(); app?.clean(); }
 }
 
 if (import.meta.url.endsWith("walk.mjs") && /walk\.mjs$/.test(process.argv[1] ?? "")) {

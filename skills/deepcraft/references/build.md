@@ -54,7 +54,7 @@ Pick the one whose **shape fits the data**: the notebook page. A customer's page
 ## 6. Build in working slices
 
 1. Entries, `balanceOf` and "since when" as plain functions in their own file (`ledger.js`), with a few `node --test` cases: credit 500, credit 300, pay 600 means balance 200, owed since the date of the 300; and one case that crosses a month end. Money and date rules are where wrong numbers hide, and a test finds them in a second.
-2. The record sheet and the home list. **Saving is already written: copy `<skill folder>/assets/store.js` into the app** and send every change through its `store.change()`. It handles a failed save, Undo, damaged data, a second tab and midnight; how to use it is at the top of the file. Don't write your own `saveState` or undo timer: nearly every test app got one of these wrong.
+2. The record sheet and the home list. **Saving is already written: copy `<skill folder>/assets/store.js` into the app** and send every change through its `store.change()`. It handles a failed save, Undo, damaged data, a second tab and midnight; how to use it is at the top of the file. In a React app copy `use-store.ts` beside it as well. Don't write your own `saveState` or undo timer: nearly every test app got one of these wrong.
 3. The ledger page with edit and delete. An entry can be deleted; a customer with entries can only be marked "closed", or the money already counted would vanish from past months.
 4. Sample data, WhatsApp reminder, empty and error states.
 5. Look at it, at 375 px and laptop width, and fix what looks off.

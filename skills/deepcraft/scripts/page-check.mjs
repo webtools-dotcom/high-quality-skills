@@ -13,7 +13,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { readFileSync, readdirSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, extname, relative } from "node:path";
+import { join, dirname, resolve, extname, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const SOURCE = new Set([".html", ".htm", ".js", ".mjs"]);
@@ -166,16 +166,17 @@ const CLOCK = `(() => { const R = Date; let off = 0; const ticks = [];
 // `later` moves the dates to tomorrow, for apps that refuse an hour of today that has passed.
 function fillAndSubmit(later) {
   const seen = (e) => e.getClientRects().length > 0;
+  const set = (e, v) => Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), "value").set.call(e, v); // React ignores a plain e.value = v
   const f = [...document.forms].find(seen);
   const d = new Date(Date.now() + (later ? 864e5 : 0)), p = (n) => String(n).padStart(2, "0"), day = d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
   for (const el of f ? f.elements : document.querySelectorAll("input, select, textarea")) {
     const t = (el.type || "").toLowerCase(), hint = [el.id, el.name, el.placeholder, el.getAttribute("aria-label"), el.labels?.[0]?.textContent].join(" ");
     if (el.disabled || !seen(el) || t === "search" || /search|filter/i.test(hint)) continue;
     if (el.tagName === "SELECT") { if (!el.value && el.options.length > 1) el.selectedIndex = 1; }
-    else if (t === "checkbox" || t === "radio") { if (el.required && !el.checked) el.checked = true; }
-    else if (t === "date" && later) el.value = day;
+    else if (t === "checkbox" || t === "radio") { if (el.required && !el.checked) el.click(); }
+    else if (t === "date" && later) set(el, day);
     else if (!el.value && !/^(submit|button|reset|hidden|file|image)$/.test(t) && el.tagName !== "BUTTON" && el.tagName !== "FIELDSET")
-      el.value = t === "tel" || /phone|mobile|whatsapp/i.test(hint) ? "9876543210" : t === "number" || /numeric|decimal/.test(el.inputMode) ? "100" : t === "date" ? day : t === "month" ? day.slice(0, 7) : t === "time" ? "18:00" : t === "email" ? "test@example.com" : "Asha Kulkarni";
+      set(el, t === "tel" || /phone|mobile|whatsapp/i.test(hint) ? "9876543210" : t === "number" || /numeric|decimal/.test(el.inputMode) ? "100" : t === "date" ? day : t === "month" ? day.slice(0, 7) : t === "time" ? "18:00" : t === "email" ? "test@example.com" : "Asha Kulkarni");
     el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true }));
   }
   if (f) f.requestSubmit ? f.requestSubmit() : f.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
@@ -211,12 +212,12 @@ const FROZEN = "the page stopped answering";
 
 // Opens a page in a headless browser with an empty profile. Throws when there is no browser to use.
 // onError gets every uncaught error in the page, onDialog the text of every alert or confirm (both are accepted).
-export async function openBrowser(htmlFile, { onError = () => {}, onDialog = () => {}, patience = 30_000 } = {}) {
+export async function openBrowser(htmlFile, { onError = () => {}, onDialog = () => {}, patience = 30_000, built = false } = {}) {
   const browser = findBrowser();
   if (!browser || typeof WebSocket !== "function") throw new Error("no Chrome or Edge found, or this Node has no WebSocket");
   const profile = mkdtempSync(join(tmpdir(), "deepcraft-page-"));
   const proc = spawn(browser, ["--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--remote-debugging-port=0",
-    `--user-data-dir=${profile}`, "--window-size=390,844", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+    `--user-data-dir=${profile}`, "--window-size=390,844", ...(built ? ["--allow-file-access-from-files"] : []), "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
   let ws;
   const close = async () => {
     try { ws?.close(); } catch {}
@@ -248,7 +249,8 @@ export async function openBrowser(htmlFile, { onError = () => {}, onDialog = () 
       if (msg.method === "Runtime.exceptionThrown") {
         const d = msg.params.exceptionDetails;
         const what = (d.exception?.description ?? d.text ?? "error").split("\n")[0];
-        onError(what + (d.url ? ` (${d.url.split("/").pop()} line ${d.lineNumber + 1})` : ""));
+        const where = [...(d.exception?.description ?? "").matchAll(/^\s+at ([\w$.]+) \(/gm)].slice(0, 2).map((m) => m[1]).join(" < ");
+        onError(what + (built ? where && ` (in ${where})` : d.url ? ` (${d.url.split("/").pop()} line ${d.lineNumber + 1})` : ""));
       }
       if (msg.method === "Page.javascriptDialogOpening") onDialog(msg.params.message ?? ""), send("Page.handleJavaScriptDialog", { accept: true, promptText: "1" }).catch(() => {});
       if (msg.method === "Page.loadEventFired") loaded();
@@ -274,7 +276,7 @@ export async function openBrowser(htmlFile, { onError = () => {}, onDialog = () 
   }
 }
 
-export async function smokeFindings(htmlFile, { maxClicks = 40, patience } = {}) {
+export async function smokeFindings(htmlFile, { maxClicks = 40, patience, built } = {}) {
   const errors = [];
   const dialogs = [];
   let step = "on load", page;
@@ -282,7 +284,7 @@ export async function smokeFindings(htmlFile, { maxClicks = 40, patience } = {})
     page = await openBrowser(htmlFile, {
       onError: (what) => { const text = `${step}: ${what}`; if (!errors.includes(text)) errors.push(text); },
       onDialog: (text) => dialogs.push(text),
-      patience,
+      patience, built,
     });
     const { evaluate, open } = page;
     // Uses the page (clicks, fills and submits forms) until it tries to save; the caller counts saves in __dcTries.
@@ -426,6 +428,39 @@ export function pageFor(file) {
   return pages.includes("index.html") ? join(dir, "index.html") : pages[0] ? join(dir, pages[0]) : null;
 }
 
+// --- an app with a build step (React, Vue or Svelte on Vite) ----------------------------------
+// Its index.html shows nothing when opened from disk, so it is built into a temporary folder and that is opened.
+
+export function viteProject(file) {
+  for (let dir = dirname(resolve(file)); ; dir = dirname(dir)) {
+    if (existsSync(join(dir, "package.json")))
+      return ["index.html", "package.json"].every((f) => existsSync(join(dir, f))) && /"vite"\s*:/.test(readFileSync(join(dir, "package.json"), "utf8")) ? dir : null;
+    if (dirname(dir) === dir) return null;
+  }
+}
+
+// Returns { page, findings, clean }; page is null when it can't be built. Call clean() when done with the page.
+export function buildPage(dir) {
+  const tool = (path) => (existsSync(join(dir, "node_modules", path)) ? join(dir, "node_modules", path) : null);
+  const vite = tool("vite/bin/vite.js"), tsc = tool("typescript/bin/tsc");
+  if (!vite) return { page: null, findings: ["the app was not opened, because its packages aren't installed. Run npm install, then check again"], clean() {} };
+  const out = mkdtempSync(join(tmpdir(), "deepcraft-build-"));
+  const run = (args) => spawnSync(process.execPath, args, { cwd: dir, encoding: "utf8", timeout: 60_000, env: { ...process.env, NODE_ENV: "development", NO_COLOR: "1" } });
+  const lines = (r) => `${r.stdout ?? ""}\n${r.stderr ?? ""}`.replace(/\x1b\[[\d;]*m/g, "").split("\n").map((l) => l.trim()).filter(Boolean);
+  const findings = [];
+  const config = ["tsconfig.app.json", "tsconfig.json"].find((f) => existsSync(join(dir, f)));
+  if (tsc && config) // unused names are normal while the app is half written
+    findings.push(...lines(run([tsc, "-p", config, "--noEmit", "--pretty", "false"])).filter((l) => /error TS(?!6133|6192|6196)\d+/.test(l)).slice(0, 5));
+  const build = () => run([vite, "build", "--mode", "development", "--base", "./", "--outDir", out, "--emptyOutDir", "--minify", "false", "--logLevel", "error"]);
+  let r = build();
+  const busy = () => r.status !== 0 && /another vite build/i.test(`${r.stdout}${r.stderr}`); // one build at a time per project: wait for the other one
+  for (let i = 0; i < 10 && busy(); i++) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1000 + Math.random() * 500); r = build(); }
+  if (busy()) return { page: null, findings: [...findings, "the app was not opened, because another Vite build of this project is still running. Check again when it has ended"], clean: () => rmSync(out, { recursive: true, force: true }) };
+  const page = join(out, "index.html"), ok = r.status === 0 && existsSync(page);
+  if (!ok) findings.push(`the app doesn't build, so nothing of it works: ${lines(r).filter((l) => !/^at /.test(l)).slice(0, 3).join(" ").slice(0, 400)}`);
+  return { page: ok ? page : null, findings, clean: () => { try { rmSync(out, { recursive: true, force: true }); } catch {} } };
+}
+
 // --- 4. files left over from the agent's own testing ---------------------------------------
 // Only browser profiles: they never belong in a project. A folder of screenshots could be the person's own.
 
@@ -445,13 +480,18 @@ export function leftoverFindings(dir, depth = 3) {
 
 export function testFindings(dir) {
   const names = readdirSync(dir);
-  const hasTests = names.some((f) => /\.(test|spec)\.m?js$/.test(f)) || ["test", "tests"].some((d) => existsSync(join(dir, d)) && readdirSync(join(dir, d)).some((f) => (d === "test" ? /\.m?js$/ : /\.(test|spec)\.m?js$/).test(f)));
-  if (hasTests) {
-    const run = spawnSync(process.execPath, ["--test", "--test-reporter=tap"], { cwd: dir, encoding: "utf8", timeout: 60_000, env: Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^NODE_(OPTIONS|TEST_CONTEXT)$/.test(k))) });
-    const failed = [...(run.stdout ?? "").matchAll(/^\s*not ok \d+ - (.*)$/gm)].map((m) => m[1]).filter((n) => !/\.m?js$/.test(n));
-    return failed.slice(0, 4).map((n) => `test fails: "${n}"; fix the code (or the test, if the test is wrong), then run node --test again`);
+  if (viteProject(join(dir, "index.html"))) { // only when the project itself runs its tests this way
+    if (!/"test"\s*:\s*"node --test/.test(readFileSync(join(dir, "package.json"), "utf8"))) return [];
+    return failedTests(dir);
   }
+  const hasTests = names.some((f) => /\.(test|spec)\.m?js$/.test(f)) || ["test", "tests"].some((d) => existsSync(join(dir, d)) && readdirSync(join(dir, d)).some((f) => (d === "test" ? /\.m?js$/ : /\.(test|spec)\.m?js$/).test(f)));
   // ponytail: no "write tests" nag. Pushing Haiku to split rules out and test them made its apps worse
   // in a blind test (it tested its own wrong rules and broke the screens while restructuring).
-  return [];
+  return hasTests ? failedTests(dir) : [];
+}
+
+function failedTests(dir) {
+  const run = spawnSync(process.execPath, ["--test", "--test-reporter=tap"], { cwd: dir, encoding: "utf8", timeout: 60_000, env: Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^NODE_(OPTIONS|TEST_CONTEXT)$/.test(k))) });
+  const failed = [...(run.stdout ?? "").matchAll(/^\s*not ok \d+ - (.*)$/gm)].map((m) => m[1]).filter((n) => !/\.m?[jt]s$/.test(n));
+  return failed.slice(0, 4).map((n) => `test fails: "${n}"; fix the code (or the test, if the test is wrong), then run node --test again`);
 }

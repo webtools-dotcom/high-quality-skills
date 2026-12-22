@@ -82,9 +82,11 @@ The check clicks everything, but it can't know what a button is for. For that th
 
 Left to choose, a model gives every app the same layout. So `scripts/pick.mjs` rolls the two main colours, where the first one goes, two lettering styles to choose from and the page background, once per app.
 
-Saving is where generated apps lose data, so the skill hands over that part ready-made: `assets/store.js` handles saving, Undo, a full phone, damaged data, a second tab and midnight. Its tests are in the same file as the checker's.
+Saving is where generated apps lose data, so the skill hands over that part ready-made: `assets/store.js` handles saving, Undo, a full phone, damaged data, a second tab and midnight. Its tests are beside the checker's. `assets/use-store.ts` does the same for React.
 
-To run it by hand: `node skills/deepcraft/scripts/ui-check.mjs index.html`. Its tests: `node --test skills/deepcraft/scripts/ui-check.test.mjs`.
+An app made with Vite (React, Vue, Svelte) shows nothing when its page is opened from disk, so the check builds it into a temporary folder first and opens that. Other build tools, such as Next.js, it can't open, and it says so.
+
+To run it by hand: `node skills/deepcraft/scripts/ui-check.mjs index.html`. Its tests: `node --test "skills/deepcraft/scripts/*.test.mjs"`.
 
 ## Use
 

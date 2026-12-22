@@ -15,7 +15,7 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, extname, basename, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { staticFindings, smokeFindings, pageFor, testFindings, leftoverFindings } from "./page-check.mjs";
+import { staticFindings, smokeFindings, pageFor, testFindings, leftoverFindings, viteProject, buildPage } from "./page-check.mjs";
 
 const UI_FILES = new Set([".html", ".htm", ".css", ".scss", ".jsx", ".tsx", ".vue", ".svelte", ".astro"]);
 const SCRIPT_FILES = new Set([".js", ".mjs", ".ts"]); // only the emoji and saved-data scans
@@ -118,15 +118,25 @@ export function storageFindings(text) {
   return found.slice(0, 4);
 }
 
+// Opens the app this file belongs to and lists what is broken in it.
+async function appFindings(file) {
+  const project = viteProject(file);
+  if (project) {
+    const { page, findings, clean } = buildPage(project);
+    try { return [...findings, ...(page ? await smokeFindings(page, { built: true }) : []), ...testFindings(project)]; } finally { clean(); }
+  }
+  if (!/\.(html?|m?js)$/i.test(file)) return [];
+  const page = pageFor(file);
+  return [...(page ? missingFindings(page) : []), ...staticFindings(dirname(file)), ...(page ? [...(await smokeFindings(page)), ...testFindings(dirname(page))] : [])];
+}
+
 export async function checkFile(file) {
   if (!isCheckedFile(file) || !existsSync(file)) return "";
   const text = readFileSync(file, "utf8");
-  const plainPage = /\.(html?|m?js)$/i.test(file); // pages that open straight from disk, no build step
-  const page = plainPage ? pageFor(file) : null;
   // Broken behaviour first, so it is never cut off by the line limit.
-  const findings = [...(page ? missingFindings(page) : []), ...(plainPage ? staticFindings(dirname(file)) : []), ...(page ? await smokeFindings(page) : []), ...(page ? testFindings(dirname(page)) : []), ...storageFindings(text),
+  const findings = [...(await appFindings(file)), ...storageFindings(text),
     ...(isUiFile(file) ? [...colourFindings(text), ...detectorFindings(file)] : []), ...emojiFindings(file)];
-  if (findings.length === 0 && plainPage) findings.push(...leftoverFindings(dirname(file))); // only once the app works: not while it is still testing
+  if (findings.length === 0 && /\.(html?|m?js|tsx?|jsx)$/i.test(file)) findings.push(...leftoverFindings(viteProject(file) ?? dirname(file))); // only once the app works: not while it is still testing
   if (findings.length === 0) return "";
   const shown = findings.slice(0, MAX_LINES);
   const more = findings.length > shown.length ? `\n- and ${findings.length - shown.length} more` : "";
@@ -166,12 +176,12 @@ if (mode === "--claude") {
   const stateFile = join(tmpdir(), `deepcraft-ui-check-${String(input.session_id).replace(/[^\w-]/g, "")}.json`);
   let state = {};
   try { state = JSON.parse(readFileSync(stateFile, "utf8")); } catch {}
-  const pages = [...new Set(Object.keys(state).filter((f) => f !== "__stops" && existsSync(f) && /\.(html?|m?js)$/i.test(f)).map(pageFor).filter(Boolean))];
+  const pages = [...new Set(Object.keys(state).filter((f) => f !== "__stops" && existsSync(f)).map((f) => { const p = viteProject(f); return p ? join(p, "index.html") : /\.(html?|m?js)$/i.test(f) ? pageFor(f) : null; }).filter(Boolean))];
   if ((state.__stops ?? 0) < 2 && pages.length) {
     const found = [];
     for (const page of pages) {
       const dir = dirname(page);
-      for (const f of [...missingFindings(page), ...staticFindings(dir), ...(await smokeFindings(page)), ...testFindings(dir), ...leftoverFindings(dir)]) found.push(`${basename(page)}: ${f}`);
+      for (const f of [...(await appFindings(page)), ...leftoverFindings(dir)]) found.push(`${basename(page)}: ${f}`);
     }
     if (found.length) {
       state.__stops = (state.__stops ?? 0) + 1;
@@ -190,10 +200,12 @@ if (mode === "--claude") {
   // Antigravity replaces the tool result with overwriteResult, so say the edit itself worked.
   process.stdout.write(JSON.stringify(report ? { overwriteResult: `The file was saved.\n\n${report}` } : {}));
 } else if (import.meta.url.endsWith(basename(process.argv[1] ?? ""))) {
-  const reports = (await Promise.all(process.argv.slice(2).map(checkFile))).filter(Boolean);
+  const files = process.argv.slice(2);
+  const reports = (await Promise.all(files.map(checkFile))).filter(Boolean);
   if (reports.length) {
     console.log(reports.join("\n\n"));
     process.exit(1);
   }
-  console.log("deepcraft UI check: no problems found.");
+  const opened = files.some((f) => existsSync(f) && (viteProject(f) || (/\.(html?|m?js)$/i.test(f) && pageFor(f))));
+  console.log("deepcraft UI check: no problems found." + (opened ? "" : " Only the text of these files was read: this kind of project can't be opened by the checker, so run it and try each main task yourself."));
 }
