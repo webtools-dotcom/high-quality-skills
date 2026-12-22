@@ -179,6 +179,13 @@ test("the store: unreadable data is copied before anything is saved, and a secon
     assert.ok(!list(o).includes("sample"));
     assert.equal(o.told.length, 1);
   }
+  // a record with an id that clean() leaves out without a word is noticed as well; one that is kept is not reported
+  const clean = (d) => ({ list: (d?.list ?? []).filter((x) => x.amount > 0) });
+  for (const [amount, copies] of [["25,000", 1], [25000, 0]]) {
+    const o = openStore({ "app.v1": JSON.stringify({ list: [{ id: 7, amount }] }) }, { clean });
+    assert.equal(Object.keys(o.box.data).filter((k) => k.includes("damaged")).length, copies);
+    assert.equal(o.told.length, copies);
+  }
   const o = openStore({ "app.v1": '{"list":["a"]}' });
   o.box.data["app.v1"] = '{"list":["a","from the other tab"]}';
   o.on.storage({ key: "app.v1" });

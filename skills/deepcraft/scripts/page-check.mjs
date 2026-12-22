@@ -304,9 +304,12 @@ export async function smokeFindings(htmlFile, { maxClicks = 40, patience, built 
     await open();
     const firstSaved = (await evaluate(RECORDS)) ?? []; // the clicks below may empty it ("Start fresh", "Clear")
     // A `display` rule in the CSS beats the hidden attribute, so the "hidden" bar or dialog is on screen anyway.
-    const shown = (await evaluate(`[...document.querySelectorAll('[hidden]:not([hidden=until-found])')].filter((e) => getComputedStyle(e).display !== 'none' && e.getClientRects().length).map((e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : e.classList[0] ? '.' + e.classList[0] : '')).slice(0, 3)`)) ?? [];
+    const shown = (await evaluate(`[...document.querySelectorAll('[hidden]:not([hidden=until-found])')].filter((e) => getComputedStyle(e).display !== 'none' && (e.getClientRects().length || e.closest('dialog:not([open])'))).map((e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : e.classList[0] ? '.' + e.classList[0] : '')).slice(0, 3)`)) ?? [];
     if (shown.length)
-      errors.push(`${shown.join(", ")} has the hidden attribute but is on screen, because a display rule in the CSS (such as .toast { display: flex }) wins over hidden. Add [hidden] { display: none !important; } to the CSS`);
+      errors.push(`${shown.join(", ")} has the hidden attribute but is on screen (or will be, once its dialog opens), because a display rule in the CSS (such as .toast { display: flex }) wins over hidden. Add [hidden] { display: none !important; } to the CSS`);
+
+    if (await evaluate("typeof keepAbove === 'function' && !!document.querySelector('dialog') && !document.querySelector('[data-above]')"))
+      errors.push("nobody can tap Undo or read a message while a dialog is open, because the dialog covers the rest of the page. Call keepAbove(bar) from store.js once, with the element that holds the Undo button and the messages");
 
     const total = (await evaluate(`${CLICKABLES}.length`)) ?? 0;
     for (let i = 0; i < Math.min(total, maxClicks); i++) {

@@ -501,6 +501,23 @@ Before the round, the skill's checker had said "no problems found" about React a
 - **After the fix, three judges preferred the skill's screens and one saw them level.** Judges mark by comparison: the same apps without the skill got 8 the first time and 7 the second. So read the order within a pair, not the numbers across. The second builds were of the same two requests, so the gain still has to show on new ones.
 - **Not a clean round:** cancelling a used package wiped a debt in the clinic app, and the baker had to type 0 for every order without an advance because a rule of the skill said so. The rule now asks for a "Nothing paid" button. Clean rounds in a row: 0.
 
+## Round 26: a chit fund, blood samples, borewells and an optician
+
+Four new kinds of business, built by Gemini Flash with the skill only. Three are for a phone, the optician's counter is for a laptop. All four passed the page check as it was then, and their own tests. One blind judge for each app.
+
+| App | UI | Code |
+|---|---|---|
+| Chit fund (Warangal) | 6 | 6 |
+| Home blood samples (Lucknow) | 7 | 7 |
+| Borewells (Coimbatore) | 7 | 7 |
+| Optician, on a laptop (Bhopal) | 7 | 7 |
+
+- **No gain in the scores** over the third set of round 24 (6 to 7). There was no version without the skill, so this round doesn't say how much the skill adds. The optician's screen does follow the new laptop section: the whole day in rows, with what needs attention beside it.
+- **Two rules were in the skill and still not followed.** At least two apps dropped a saved record they couldn't read without a word, and all four put Undo where an open dialog covers it. So these are no longer left to the model: `store.js` now notices a record that disappears while loading, and has `keepAbove(bar)`, which moves the Undo bar into the open dialog. The page check reports an app that doesn't call it.
+- **The checker missed something:** Delete buttons marked hidden, inside a closed dialog, that show once it opens. It now finds them.
+- **Not a clean round:** wrong money in all four. In the chit fund, changing the instalment or adding a member rewrote months already paid. In the optician's app, changing the frame on an order kept the old price, which a rule already forbids. Three rules were made more exact. Clean rounds in a row: 0.
+- **Not tested yet:** the new parts were tried on these four apps and in the tests, not on an app that Gemini builds with them.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.

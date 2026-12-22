@@ -6,8 +6,8 @@
 //     key: "udhaar.v1",
 //     clean: (data, { first, damaged }) => ({ ... }),   // saved data in, a complete state out. data is null on the first open
 //                                                       // (first: true, put sample data here) and when nothing could be read.
-//                                                       // Call damaged() before you leave out a record that makes no sense,
-//                                                       // or put a default (0, "") in place of a broken value.
+//                                                       // Call damaged() before you put a default (0, "") in place of a broken
+//                                                       // value. A record with an id that you leave out is noticed by itself.
 //     draw: () => { ... },                              // draws the page from store.get(), an open dialog too
 //     tell: (message) => { ... },                       // shows a problem where it can be seen, also above an open dialog
 //   });
@@ -16,7 +16,16 @@
 //   if (problem) show it in the form and leave the form open; otherwise close it.
 //
 // Show an Undo button while store.undoLabel() has text. It needs no timer: the next change replaces it,
-// and the bar's close button calls store.dismiss().
+// and the bar's close button calls store.dismiss(). An open dialog covers the rest of the page, so call
+// keepAbove(bar) once, with the element that holds the Undo button and the messages (not in React).
+const idsIn = (value, found = new Set()) => {
+  if (value && typeof value === "object") {
+    if (value.id != null) found.add(String(value.id));
+    Object.values(value).forEach((v) => idsIn(v, found));
+  }
+  return found;
+};
+
 function createStore({ key, clean, draw, tell }) {
   let state, undo = null, locked = false, day = new Date().toDateString();
   const write = (next) => { try { localStorage.setItem(key, JSON.stringify(next)); return true; } catch { return false; } };
@@ -31,6 +40,7 @@ function createStore({ key, clean, draw, tell }) {
       if (!data || typeof data !== "object" || Array.isArray(data)) { data = null; bad = true; }
     }
     state = clean(data, { first: raw === null, damaged: () => { bad = true; } });
+    if (data) { const kept = idsIn(state); for (const id of idsIn(JSON.parse(raw))) if (!kept.has(id)) bad = true; }
     undo = null; locked = false;
     if (bad) { // keep the unreadable text before anything is saved over it
       try { localStorage.setItem(`${key}.damaged.${Date.now()}`, raw); write(state); message = "Some saved records couldn't be read. A copy of them is kept on this phone."; }
@@ -67,4 +77,15 @@ function createStore({ key, clean, draw, tell }) {
       return "";
     },
   };
+}
+
+// Moves the bar into the dialog that is open, and back when it closes: outside it, nobody can tap Undo.
+function keepAbove(bar) {
+  const place = () => {
+    const host = [...document.querySelectorAll("dialog[open]")].at(-1) ?? document.body;
+    if (bar.parentNode !== host) host.append(bar);
+  };
+  bar.dataset.above = "";
+  place();
+  new MutationObserver(place).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["open"] });
 }

@@ -53,6 +53,28 @@ draw();
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
+import { openBrowser } from "./page-check.mjs";
+test("Undo can be tapped while a dialog is open, also after the dialog is drawn again", { skip: !findBrowser() && "no Chrome or Edge" }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "dc-above-"));
+  const html = (call) => `<!doctype html><p>Today</p><div id="bar" style="position:fixed;bottom:0;left:0;width:200px;height:50px"><button id="undo">Undo</button></div><dialog id="d"><p>Order</p></dialog><script src="store.js"></script><script>${call}</script>`;
+  try {
+    writeFileSync(join(dir, "store.js"), STORE);
+    writeFileSync(join(dir, "left.html"), html(""));
+    writeFileSync(join(dir, "kept.html"), html("keepAbove(document.getElementById('bar'))"));
+    const [left, kept] = await Promise.all(["left", "kept"].map((n) => smokeFindings(join(dir, n + ".html"))));
+    assert.match(left.join("\n"), /keepAbove\(bar\)/);
+    assert.deepEqual(kept, []);
+    const page = await openBrowser(join(dir, "kept.html"));
+    try {
+      await page.open();
+      const reach = `new Promise((r) => setTimeout(() => { const b = undo.getBoundingClientRect(); r(document.elementFromPoint(b.x + 5, b.y + 5) === undo && bar.parentNode.tagName); }, 50))`;
+      const seen = [];
+      for (const step of ["d.showModal()", "d.innerHTML = '<p>Order, drawn again</p>'", "d.close()"]) { await page.evaluate(step + "; 0"); seen.push(await page.evaluate(reach)); }
+      assert.deepEqual(seen, ["DIALOG", "DIALOG", "BODY"]);
+    } finally { await page.close(); }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 // --- an app with a build step ---
 import { mkdirSync } from "node:fs";
 import { checkFile } from "./ui-check.mjs";

@@ -39,8 +39,10 @@ test("flags a hidden element a CSS display rule puts on screen, accepts one hidd
     const bar = (css) => `<!doctype html><style>.toast { display: flex; height: 40px; } ${css}</style><p>Today</p><div id="toast" class="toast" hidden></div>`;
     writeFileSync(join(dir, "shown.html"), bar(""));
     writeFileSync(join(dir, "kept.html"), bar("[hidden] { display: none !important; }"));
-    const [shown, kept] = await smokeAll(dir, "shown", "kept");
+    writeFileSync(join(dir, "inside.html"), `<!doctype html><style>.btn { display: flex; }</style><p>Today</p><dialog><button class="btn" id="del" hidden>Delete</button></dialog>`);
+    const [shown, kept, inside] = await smokeAll(dir, "shown", "kept", "inside");
     assert.match(shown.join("\n"), /div#toast has the hidden attribute but is on screen/);
+    assert.match(inside.join("\n"), /button#del has the hidden attribute/);
     assert.doesNotMatch(kept.join("\n"), /hidden attribute/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
