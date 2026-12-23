@@ -552,6 +552,23 @@ Gemini Flash, one build each, no comparison without the skill. One blind judge p
 - Added to `flaws.md`: a plan ends by its date, a past month's profit doesn't change with today's prices, a typed rate has a date, the month on screen moves on by itself, a reopened job shows what was already paid.
 - **Not a clean round.** Clean rounds in a row: 0. The new rules haven't been tried on a build yet.
 
+## Round 29: six complaints with more than one place to fix
+
+Bug fixing again, harder than round 27. Six complaints in two apps from round 28, each needing a fix in two places: two causes that add up to the owner's wrong number, or the same mistake in a second place he hadn't met yet. The apps' own tests and the page check notice nothing. Gemini Flash, with the skill and without it.
+
+| | Hidden tests | Fix/scope/report, judge 1 | Judge 2 | Time |
+|---|---|---|---|---|
+| RO service, no skill | 10 of 10 | 8/9/7 | **8/9/8, 1st** | 3 min |
+| RO service, skill | 10 of 10 | **8.5/9/8, 1st** | 8/9/8 | 5 min |
+| Pandit, no skill | 11 of 11 | **8/8/7, 1st** | 8/7/6 | 3 min |
+| Pandit, skill | 11 of 11 | 8/8/7 | **8/8/7, 1st** | 7 min |
+
+- **A tie.** Both fixed all six complaints in every place. Each judge preferred the app it had read last, in all four verdicts, so the first places say nothing.
+- **On bug fixes this size the skill adds no measurable gain for Gemini Flash, and it takes about twice as long.** The clear win on the owner's report in round 27 didn't repeat: without the skill the RO report named the damaged records as well.
+- The pandit pair was judged twice. In the first run our own clean-up of the reports had garbled a line in the skill's report, both judges marked it down for that, and the app without the skill came first twice. The table shows the run with the line taken out.
+- One real point for the build without the skill: its clash message names the day, which matters once a clash can come from the night before. That is now a line in `debugging.md`, and so is telling the owner about the double booking that is still in his list.
+- Clean rounds in a row: 0.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.
