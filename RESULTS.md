@@ -535,6 +535,23 @@ Repair work again, to confirm the correction of round 23 on new bugs. Three bugs
 - **Not a clean round:** for a fix of one line, the skill's build moved the whole payment form's saving into a new function, because `debugging.md` said to move the rule out for testing. It now says to move only the line that decides. Clean rounds in a row: 0.
 - A first try gave nothing: Gemini Flash didn't answer, and all four folders came back unchanged. The runner now asks for one word before it starts, and doesn't judge unfinished work.
 
+## Round 28: four new phone apps, skill only
+
+Gemini Flash, one build each, no comparison without the skill. One blind judge per app; the worst claims were then checked in the code, and two of them in the running apps.
+
+| | UI | Code | Worst confirmed flaw |
+|---|---|---|---|
+| RO water purifier service | 7 | 7 | A yearly plan never ends: free visit and parts long after its last day |
+| Scrap dealer | 7 | 7 | Deleting a purchase leaves its payment behind as an advance |
+| Egg farm | 7 | 7 | After "Clear sample data" a shop still owes an invented ₹60,560 |
+| Pandit with assistants | 7 | 7 | The Undo bar covers Save and Cancel in the next form |
+
+- All four pass the page check, all four call `keepAbove`, and three of the four have the "Nothing paid" button.
+- **Two of these flaws came from the skill.** The rule for clearing sample data said that a sample person with one real entry keeps all their history; two apps followed it. Now every invented entry goes, and the person stays as a name only.
+- **The Undo bar was the other one.** `keepAbove` moved it into every dialog, where the app's own style put it over the buttons at the bottom. Now an offer that is already showing waits on the page, and only news from inside the dialog takes the bar there, at the top, in its own space. Tried in all four apps: Save can be tapped in every form that has one.
+- Added to `flaws.md`: a plan ends by its date, a past month's profit doesn't change with today's prices, a typed rate has a date, the month on screen moves on by itself, a reopened job shows what was already paid.
+- **Not a clean round.** Clean rounds in a row: 0. The new rules haven't been tried on a build yet.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.

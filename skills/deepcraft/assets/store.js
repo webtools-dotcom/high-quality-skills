@@ -79,13 +79,24 @@ function createStore({ key, clean, draw, tell }) {
   };
 }
 
-// Moves the bar into the dialog that is open, and back when it closes: outside it, nobody can tap Undo.
+// Outside an open dialog nobody can tap Undo, so news from inside a dialog takes the bar there and closing it takes the
+// bar back. It stands at the top and takes its own space, because at the bottom it covers the Save button. An offer that
+// was already on the page when the dialog opened waits there.
 function keepAbove(bar) {
-  const place = () => {
-    const host = [...document.querySelectorAll("dialog[open]")].at(-1) ?? document.body;
-    if (bar.parentNode !== host) host.append(bar);
+  const inDialog = { position: "sticky", inset: "0 auto auto auto", width: "auto", transform: "none", zIndex: "9" };
+  const onPage = Object.fromEntries(Object.keys(inDialog).map((k) => [k, bar.style[k]]));
+  let front = document.body;
+  const place = (changes = []) => {
+    const top = [...document.querySelectorAll("dialog[open]")].at(-1) ?? document.body;
+    const justOpened = top !== front;
+    front = top;
+    const lost = !bar.isConnected || bar.closest("dialog:not([open])");
+    const news = !justOpened && changes.some((c) => bar.contains(c.target));
+    if (bar.parentNode === top || !(top === document.body || lost || news)) return;
+    Object.assign(bar.style, top === document.body ? onPage : inDialog);
+    if (top === document.body) top.append(bar); else top.prepend(bar);
   };
   bar.dataset.above = "";
   place();
-  new MutationObserver(place).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["open"] });
+  new MutationObserver(place).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["open", "hidden", "class"] });
 }
