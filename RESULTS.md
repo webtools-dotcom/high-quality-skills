@@ -518,6 +518,23 @@ Four new kinds of business, built by Gemini Flash with the skill only. Three are
 - **Not a clean round:** wrong money in all four. In the chit fund, changing the instalment or adding a member rewrote months already paid. In the optician's app, changing the frame on an order kept the old price, which a rule already forbids. Three rules were made more exact. Clean rounds in a row: 0.
 - **Not tested yet:** the new parts were tried on these four apps and in the tests, not on an app that Gemini builds with them.
 
+## Round 27: six bugs the skill had not seen
+
+Repair work again, to confirm the correction of round 23 on new bugs. Three bugs were planted in each of two apps from round 26, with the cause away from where the owner notices it, and reported only as symptoms ("he is not in the list of who owes me"). The apps' own tests and the page check notice none of the six. Hidden tests pass on the correct apps and fail on exactly these six. Gemini Flash fixed them with the skill and without it.
+
+| | Hidden tests | Fix/scope/report, judge 1 | Judge 2 | Time |
+|---|---|---|---|---|
+| Borewells, no skill | 10 of 10 | 7/9/3 | 8/8/5 | 1.5 min |
+| Borewells, skill | 10 of 10 | **8/7/9, 1st** | **9/7/9, 1st** | 6 min |
+| Blood samples, no skill | 7 of 7 | 8/9/5 | 8/9/6 | 1.5 min |
+| Blood samples, skill | 7 of 7 | **9/9/8, 1st** | **8/9/8, 1st** | 7 min |
+
+- **Both fixed all six bugs at the cause.** In the blood-sample app the changed lines are the same. These bugs were too easy to show who finds causes better.
+- **The skill wins all four verdicts on what surrounds the fix:** tests closer to what the owner did, and a report that names the saved records the old bug left wrong and how to put each right. Without the skill, the borewell owner was not told that three records are still wrong.
+- **The score for the report was added after the builds**, when that difference had been seen. It favours the skill, so read it as a description and not as a surprise result.
+- **Not a clean round:** for a fix of one line, the skill's build moved the whole payment form's saving into a new function, because `debugging.md` said to move the rule out for testing. It now says to move only the line that decides. Clean rounds in a row: 0.
+- A first try gave nothing: Gemini Flash didn't answer, and all four folders came back unchanged. The runner now asks for one word before it starts, and doesn't judge unfinished work.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.
