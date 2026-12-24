@@ -192,3 +192,14 @@ test("the store: unreadable data is copied before anything is saved, and a secon
   o.store.change((s) => { s.list.push("b"); });
   assert.deepEqual(JSON.parse(o.box.data["app.v1"]).list, ["a", "from the other tab", "b"]);
 });
+
+import { newerCheckStarted } from "./ui-check.mjs";
+
+test("edits saved together open the app once: only the newest check does, and a stylesheet can't take over", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "deepcraft-batch-"));
+  writeFileSync(join(dir, "index.html"), "<p>Hi</p>");
+  const together = await Promise.all(["a.js", "index.html", "b.js", "s.css"].map((f) => newerCheckStarted(join(dir, f), 200)));
+  const alone = await newerCheckStarted(join(dir, "a.js"), 10);
+  rmSync(dir, { recursive: true, force: true });
+  assert.deepEqual([...together, alone], [true, true, false, false, false]);
+});

@@ -569,6 +569,48 @@ Bug fixing again, harder than round 27. Six complaints in two apps from round 28
 - One real point for the build without the skill: its clash message names the day, which matters once a clash can come from the night before. That is now a line in `debugging.md`, and so is telling the owner about the double booking that is still in his list.
 - Clean rounds in a row: 0.
 
+## Round 30: fixed money cases, a stricter judge, and two other models
+
+Two new apps, a papad business with 12 women working at home and a JCB hire business. Antigravity's quota ran out, so they were built with Claude Haiku 5.5, and with Gemini 3.5 Flash-Lite through its free API. The bar is higher: 9 money cases per app with one right answer each, written before any build, and Opus 5.6 reading each app alone, so reading order can't decide anything.
+
+**Haiku 5.5**
+
+| | Money cases | Design | Code | Page check | Time | Cost |
+|---|---|---|---|---|---|---|
+| Papad, no skill | 8 of 9 | 5 | 6 | 1 fault | 5 min | $0.14 |
+| Papad, skill | 8 of 9 | 6 | 7 | clean | 14 min | $0.74 |
+| JCB, no skill | 7 of 9 | 6 | 6 | 1 fault | 9 min | $0.32 |
+| JCB, skill | 6 of 9 | 6 | 7 | clean | 21 min | $1.10 |
+
+- **The skill did not make the money rules more reliable.** The sample data case passes by itself in an app without samples; without it the count is 14 of 16 with the skill and 13 of 16 without.
+- What it did give: saved data that survives damage, a page that moves to the new day, tests, and one more point for code. It took more than twice as long and cost 3 to 5 times as much.
+- None of the four is clean. Confirmed in the running apps with the skill: "You owe the women ₹5,510" when ₹6,305 had to be paid (an advance was netted off), and a finished sample job left an invented customer owing ₹3,200 after Clear.
+- The JCB app came out raspberry pink. That was our colour roll, which had no exception for a thing with a well-known colour.
+
+**Flash-Lite:** all four apps were broken. With the skill both called `createStore()` from a file that the model had read but never copied, so the papad app didn't open at all: worse than without the skill. The page checker would have shown it, and neither build ran it.
+
+- Changed: copying the file is now a command, and the checker is a required last step. New lines on advances and debts as two figures, payments without a job and money given back, "Show all" on short lists, what "earned" means, finished samples, and a known colour before the roll.
+- Clean rounds in a row: 0.
+
+## Round 31: two more apps on Haiku, and why the skill is slow
+
+A used-phone shop with instalments and exchanges, and six ice cream carts that settle every evening. Same set-up as round 30, with 8 fixed cases per app.
+
+| Haiku 5.5 | Cases | Design | Code | Page check | Time | Cost |
+|---|---|---|---|---|---|---|
+| Phones, no skill | 6 of 8 | 6 | 6 | clean | 6 min | $0.32 |
+| Phones, skill | 6 of 8, 1 can't be done in the app | 6 | 7 | clean | 21 min | $1.22 |
+| Carts, no skill | 6 of 8 | 5 | 6 | 2 faults | 6 min | $0.30 |
+| Carts, skill | 7 of 8 | 7 | 7 | clean | 19 min | $1.10 |
+
+- The skill is a little ahead, by 13 cases to 12 and by one to two points in three of the four marks, but no app reaches the bar (all cases, no serious flaw, 8 for design and code).
+- Confirmed by running the code of the two skill apps: a price raised in the afternoon made a cart that had paid in full owe ₹280; a load forgotten before the evening count could never be added; December's pieces cost ₹11 instead of ₹12, because the average included stock sold out in November; a phone sold earlier couldn't be bought back; with two sales of one phone on the same day, the later buyer was hidden.
+- **One flaw came from our own new rule** ("a sample record the owner changes stays a sample"): six carts renamed as the owner's own would be deleted by Clear.
+- **Where the time went:** in the carts build 372 seconds of waiting were counted on 33 edits, because edits saved together each opened a browser on the same app; the last check opened the app once per file named; and the code that sorts sample records from real ones was rewritten eight times.
+- Changed: edits saved together now open the app once, and so does the last check (90 seconds before, 37 after, on the same app, measured once on a busy laptop). Sample data is one whole invented book that Clear replaces. New or sharper rules: the price and the cost are copied onto the entry, a refusal needs a way out that works, the same thing can come back, a return undoes the whole deal, and the first screen names people. None of this has been measured on a new build yet.
+- **Flash-Lite again, with round 30's fix:** both apps now have the store file. The papad build ran the checker, fixed what it found and works, with one message hidden behind a dialog. The JCB build skipped the checker, called the store the wrong way and is still broken.
+- Clean rounds in a row: 0.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.

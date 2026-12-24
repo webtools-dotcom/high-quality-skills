@@ -48,13 +48,15 @@ Pick the one whose **shape fits the data**: the notebook page. A customer's page
 ## 5. Design values, sample data, details
 
 - The face comes from the same book: the name "Udhaar Bahi" in a sturdy slab face, and the red cloth cover as a flat band across the top that holds the total owed; ink blue is the spark, for the main button. All of it in CSS variables first (see `ui.md`).
-- First open shows a shop a month in: 12 customers with local names (Sharma ji, Rukhsana Bi, Patel Medical), ₹40 to ₹3,200, one paid ahead, one owing for 45 days, one very long name, and a "Sample data · Clear" strip (rules in `ui.md` and `flaws.md`).
+- First open shows a shop a month in: 12 customers with local names (Sharma ji, Rukhsana Bi, Patel Medical), ₹40 to ₹3,200, one paid ahead, one owing for 45 days, one very long name, and a "Sample book, all invented · Clear" strip (rules in `ui.md` and `flaws.md`).
 - `₹1,25,000` (`toLocaleString("en-IN")`), "Yesterday", "19 days"; "Saved · Undo" instead of `alert()`; every entry editable and deletable, because typos happen at a busy counter.
 
 ## 6. Build in working slices
 
-1. Entries, `balanceOf` and "since when" as plain functions in their own file (`ledger.js`), with a few `node --test` cases: credit 500, credit 300, pay 600 means balance 200, owed since the date of the 300; and one case that crosses a month end. Money and date rules are where wrong numbers hide, and a test finds them in a second.
-2. The record sheet and the home list. **Saving is already written: copy `<skill folder>/assets/store.js` into the app** and send every change through its `store.change()`. It handles a failed save, Undo, damaged data, a second tab and midnight; how to use it is at the top of the file. In a React app copy `use-store.ts` beside it as well. Don't write your own `saveState` or undo timer: nearly every test app got one of these wrong.
+Put the files straight into the folder you were given, with `index.html` at its top, not in a new subfolder.
+
+1. Entries, `balanceOf` and "since when" as plain functions in their own file (`ledger.js`), with a few `node --test` cases: credit 500, credit 300, pay 600 means balance 200, owed since the date of the 300; and one case that crosses a month end. Money and date rules are where wrong numbers hide, and a test finds them in a second. The page is opened as a file, where `import` and `export` don't work: use plain scripts, and end `ledger.js` with `if (typeof module !== "undefined") module.exports = { balanceOf };` so that the test can load it.
+2. The record sheet and the home list. **Saving is already written: copy it into the app with `node -e "fs.copyFileSync('<skill folder>/assets/store.js', 'store.js')"`**, load it with a plain `<script src="store.js">` before your own scripts, and send every change through its `store.change()`. It handles a failed save, Undo, damaged data, a second tab and midnight; how to use it is at the top of the file, so read that first: it takes one object, `createStore({ key, clean, draw, tell })`, not a key and some data. In a React app copy `use-store.ts` beside it as well. Don't write your own `saveState` or undo timer: nearly every test app got one of these wrong.
 3. The ledger page with edit and delete. An entry can be deleted; a customer with entries can only be marked "closed", or the money already counted would vanish from past months.
 4. Sample data, WhatsApp reminder, empty and error states.
 5. Look at it, at 375 px and laptop width, and fix what looks off.

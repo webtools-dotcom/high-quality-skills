@@ -368,7 +368,7 @@ export async function smokeFindings(htmlFile, { maxClicks = 40, patience, built 
       const reopened = await size();
       const cameBack = cleared < before * 0.85 && reopened > cleared + (before - cleared) * 0.6;
       if (cameBack || (await evaluate(`!!(${FIND_CLEAR})`)))
-        errors.push('after clearing the sample data and opening the page again, the sample data is back. Put sample data in only on the very first open (keep a "seeded" flag), and make Clear remove only the sample records, never ones the person added');
+        errors.push('after clearing the sample data and opening the page again, the sample data is back. Put sample data in only on the very first open, when nothing was ever saved, and let Clear save an empty state in its place');
     }
 
     // Opening the page again must show the same records, not add the defaults on top each time.

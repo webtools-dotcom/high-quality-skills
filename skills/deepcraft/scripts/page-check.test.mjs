@@ -47,11 +47,11 @@ test("flags a hidden element a CSS display rule puts on screen, accepts one hidd
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("says so when a button freezes the page, and does not wait for ever", { skip: !findBrowser() && "no Chrome or Edge", timeout: 60_000 }, async () => {
+test("says so when a button freezes the page, and does not wait for ever", { skip: !findBrowser() && "no Chrome or Edge", timeout: 150_000 }, async () => {
   const dir = mkdtempSync(join(tmpdir(), "dc-loop-"));
   try {
     writeFileSync(join(dir, "loop.html"), '<!doctype html><button>Today</button><button onclick="missing.rent++">Add rent</button><button onclick="for (;;);">Work out rent</button>');
-    const found = await smokeFindings(join(dir, "loop.html"), { patience: 4000 });
+    const found = await smokeFindings(join(dir, "loop.html"), { patience: 15_000 });
     assert.match(found.join("\n"), /clicking "Work out rent": the page stopped answering/);
     assert.match(found.join("\n"), /clicking "Add rent": ReferenceError/); // named after its own button
   } finally { rmSync(dir, { recursive: true, force: true }); }

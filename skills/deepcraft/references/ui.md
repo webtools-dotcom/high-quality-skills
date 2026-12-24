@@ -60,7 +60,7 @@ If the project may load fonts, one web font for the display face is fine; keep a
 
 **5. Colour with weight.** A colour that appears only on a button leaves the page grey. Choose a **lead** colour that fills one large area, flat, and a **spark**, clearly different from it, for the one thing to notice.
 
-The first pair you think of is the one every model picks, and with that one forbidden, every model picks the same second one: six businesses in a row, from a gym to a homestay, came out in the same dark teal with a rust button. So the pair is rolled. **Run the script below before you write a colour**, find what in your five things has that colour, and use its values. Navy, maroon, dark green and dark teal are what it keeps you away from; the checker looks at the values, not the names. Purple, violet and plum are out whatever the reason. If the person has a colour of their own (a sign, a logo), theirs wins.
+The first pair you think of is the one every model picks, and with that one forbidden, every model picks the same second one: six businesses in a row, from a gym to a homestay, came out in the same dark teal with a rust button. So the pair is rolled. **Run the script below before you write a colour**, find what in your five things has that colour, and use its values. Navy, maroon, dark green and dark teal are what it keeps you away from; the checker looks at the values, not the names. Purple, violet and plum are out whatever the reason. If the person has a colour of their own (a sign, a logo), theirs wins. So does the colour everyone already knows the thing by, when you can name it without thinking: a JCB is yellow, a post box is red. Then roll only for the spark and the rest; a JCB book in raspberry pink looks like someone else's app. Most trades have no such colour.
 
 **Where the lead goes** decides the look even more than the colour does, and every model answers it the same way each time. So it is rolled, together with the colours, the lettering and the page. Run this once, before you write the stylesheet:
 
@@ -97,6 +97,7 @@ Use CSS variables at the top of the stylesheet (or the project's theme file), an
 
 ### The first screen of a phone
 
+- The first screen names people and things, not only counts: "Ramesh, 12 days late, ₹2,832 · Remind" instead of "1 late, ₹2,832".
 - The name, the answer and the start of the main list all show without scrolling. Filters, dates and the sample-data strip together take at most a third of the height: put them on one line.
 - Rows people scan and tap are 52 to 64 px high, so eight or more fit. Leave out text that repeats on every row, such as "Not marked".
 - If something else needs attention today (money to chase, stock running out), show it under the answer in one line each, with its action.
@@ -150,7 +151,7 @@ These are the marks of a generated screen. If one appears, replace it with somet
 
 ## 5. Open on believable sample data
 
-A first-time user should see the idea working in one second. On first open, load a believable month of this person's life: local names, local currency, a mix of states (paid, late, ahead, a very long name), and as many rows as they said (40 farmers means 40: with 15 you won't notice that the list needs a search), with a "Sample data · Clear" strip. Clearing leaves an empty state that says what to do first. Sample data lives in one place, apart from the logic (how to seed and clear it safely: `flaws.md`). Never open on an empty form or a grid of zeros.
+A first-time user should see the idea working in one second. On first open, load a believable month of this person's life: local names, local currency, a mix of states (paid, late, ahead, a very long name), and as many rows as they said (40 farmers means 40: with 15 you won't notice that the list needs a search), with a "Sample book, all invented · Clear" strip. Clearing leaves an empty state that says what to do first. Sample data lives in one place, apart from the logic (how: `flaws.md`, section 4). Never open on an empty form or a grid of zeros.
 
 ## 6. Details a careful person adds
 

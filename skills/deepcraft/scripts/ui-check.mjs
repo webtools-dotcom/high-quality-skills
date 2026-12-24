@@ -12,6 +12,7 @@
 
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join, extname, basename, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -118,6 +119,29 @@ export function storageFindings(text) {
   return found.slice(0, 4);
 }
 
+// Several edits saved together each start this check on the same app. Only the last one needs to open it:
+// the others see that a newer one has begun and leave it to that one.
+export async function newerCheckStarted(file, wait = 1200) {
+  if (!viteProject(file) && !/\.(html?|m?js)$/i.test(file)) return false; // a stylesheet doesn't open the app, so it can't take over
+  const app = viteProject(file) ?? dirname(pageFor(file) ?? file);
+  const latest = join(tmpdir(), `deepcraft-latest-${createHash("sha1").update(app).digest("hex").slice(0, 16)}`);
+  const mine = randomUUID();
+  try {
+    writeFileSync(latest, mine);
+    await new Promise((done) => setTimeout(done, wait));
+    return readFileSync(latest, "utf8") !== mine;
+  } catch { return false; }
+}
+
+// Files named together on the command line usually belong to one app: open it once, for the first of them.
+const opened = new Set();
+function firstOfItsApp(file) {
+  const app = viteProject(file) || (/\.(html?|m?js)$/i.test(file) && pageFor(file)) || file;
+  if (opened.has(app)) return false;
+  opened.add(app);
+  return true;
+}
+
 // Opens the app this file belongs to and lists what is broken in it.
 async function appFindings(file) {
   const project = viteProject(file);
@@ -130,13 +154,13 @@ async function appFindings(file) {
   return [...(page ? missingFindings(page) : []), ...staticFindings(dirname(file)), ...(page ? [...(await smokeFindings(page)), ...testFindings(dirname(page))] : [])];
 }
 
-export async function checkFile(file) {
+export async function checkFile(file, { openApp = true } = {}) {
   if (!isCheckedFile(file) || !existsSync(file)) return "";
   const text = readFileSync(file, "utf8");
   // Broken behaviour first, so it is never cut off by the line limit.
-  const findings = [...(await appFindings(file)), ...storageFindings(text),
+  const findings = [...(openApp ? await appFindings(file) : []), ...storageFindings(text),
     ...(isUiFile(file) ? [...colourFindings(text), ...detectorFindings(file)] : []), ...emojiFindings(file)];
-  if (findings.length === 0 && /\.(html?|m?js|tsx?|jsx)$/i.test(file)) findings.push(...leftoverFindings(viteProject(file) ?? dirname(file))); // only once the app works: not while it is still testing
+  if (openApp && findings.length === 0 && /\.(html?|m?js|tsx?|jsx)$/i.test(file)) findings.push(...leftoverFindings(viteProject(file) ?? dirname(file))); // only once the app works: not while it is still testing
   if (findings.length === 0) return "";
   const shown = findings.slice(0, MAX_LINES);
   const more = findings.length > shown.length ? `\n- and ${findings.length - shown.length} more` : "";
@@ -164,7 +188,7 @@ const mode = process.argv[2];
 if (mode === "--claude") {
   const input = readStdin();
   const file = input.tool_input?.file_path;
-  const report = isCheckedFile(file) && allowedToReport(input.session_id, file) ? await checkFile(file) : "";
+  const report = isCheckedFile(file) && allowedToReport(input.session_id, file) ? await checkFile(file, { openApp: !(await newerCheckStarted(file)) }) : "";
   if (report) {
     process.stderr.write(report + "\n");
     process.exit(2); // PostToolUse exit 2: Claude Code shows stderr to the model
@@ -196,16 +220,16 @@ if (mode === "--claude") {
   const args = input.toolCall?.args ?? {};
   const readsOnly = /view|read|list|search|grep|find/i.test(input.toolCall?.name ?? "");
   const file = readsOnly ? undefined : Object.values(args).find(isCheckedFile);
-  const report = file && !input.error && allowedToReport(input.conversationId, file) ? await checkFile(file) : "";
+  const report = file && !input.error && allowedToReport(input.conversationId, file) ? await checkFile(file, { openApp: !(await newerCheckStarted(file)) }) : "";
   // Antigravity replaces the tool result with overwriteResult, so say the edit itself worked.
   process.stdout.write(JSON.stringify(report ? { overwriteResult: `The file was saved.\n\n${report}` } : {}));
 } else if (import.meta.url.endsWith(basename(process.argv[1] ?? ""))) {
   const files = process.argv.slice(2);
-  const reports = (await Promise.all(files.map(checkFile))).filter(Boolean);
+  const reports = (await Promise.all(files.map((f) => checkFile(f, { openApp: firstOfItsApp(f) })))).filter(Boolean);
   if (reports.length) {
     console.log(reports.join("\n\n"));
     process.exit(1);
   }
-  const opened = files.some((f) => existsSync(f) && (viteProject(f) || (/\.(html?|m?js)$/i.test(f) && pageFor(f))));
-  console.log("deepcraft UI check: no problems found." + (opened ? "" : " Only the text of these files was read: this kind of project can't be opened by the checker, so run it and try each main task yourself."));
+  const couldOpen = files.some((f) => existsSync(f) && (viteProject(f) || (/\.(html?|m?js)$/i.test(f) && pageFor(f))));
+  console.log("deepcraft UI check: no problems found." + (couldOpen ? "" : " Only the text of these files was read: this kind of project can't be opened by the checker, so run it and try each main task yourself."));
 }
