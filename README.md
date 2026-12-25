@@ -82,7 +82,7 @@ The check clicks everything, but it can't know what a button is for. For that th
 
 Left to choose, a model gives every app the same layout. So `scripts/start.mjs` starts a new app from a small one that already works, and `scripts/pick.mjs` rolls the two main colours, where the first one goes, two lettering styles to choose from and the page background, once per app.
 
-Saving is where generated apps lose data, so the skill hands over that part ready-made: `assets/store.js` handles saving, Undo, a full phone, damaged data, a second tab and midnight. Its tests are beside the checker's. `assets/use-store.ts` does the same for React. Money is the other place, so `assets/money.js` does balances, since when somebody owes, deposits, rent by the day and the month's profit.
+Saving is where generated apps lose data, so the skill hands over that part ready-made: `assets/store.js` handles saving, Undo, a full phone, damaged data, a second tab and midnight. In a plain page `assets/screen.js` does the same for buttons, forms, correcting and deleting. Its tests are beside the checker's. `assets/use-store.ts` does the same for React. Money is the other place, so `assets/money.js` does balances, since when somebody owes, deposits, rent by the day and the month's profit.
 
 An app made with Vite (React, Vue, Svelte) shows nothing when its page is opened from disk, so the check builds it into a temporary folder first and opens that. Other build tools, such as Next.js, it can't open, and it says so.
 

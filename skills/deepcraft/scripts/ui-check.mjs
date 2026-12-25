@@ -74,7 +74,7 @@ export function missingFiles(file) {
 }
 // Paths in messages use forward slashes: Git Bash drops backslashes, and a build whose copy command failed that way wrote its own rent sums instead.
 const skillFile = (path) => join(dirname(fileURLToPath(import.meta.url)), "..", path).replaceAll("\\", "/");
-const READY = { "store.js": /function createStore\b/, "money.js": /rentCharges[\s\S]*owedSince|owedSince[\s\S]*rentCharges/ };
+const READY = { "store.js": /function createStore\b/, "money.js": /rentCharges[\s\S]*owedSince|owedSince[\s\S]*rentCharges/, "screen.js": /window\.startScreen\b/ };
 const copyCommand = (f) => `cp "${skillFile(`assets/${basename(f)}`)}" "${f}"`;
 const missingFindings = (page) => missingFiles(page).map((f) => basename(f) === "look.css" || (READY[basename(f)] && dirname(f) === ".")
   ? `${basename(page)} links to ${f}, which doesn't exist. Don't write it, run this (it leaves your own files alone and prints how to use what it adds): node "${skillFile("scripts/start.mjs")}" "${dirname(page).replaceAll("\\", "/")}"`
@@ -85,7 +85,7 @@ const missingFindings = (page) => missingFiles(page).map((f) => basename(f) === 
 // A store.js or money.js the page loads that isn't the skill's: home-made versions are where data was lost and sums went wrong.
 export function homemadeFindings(page) {
   if (!/\.html?$/i.test(page)) return [];
-  return [...readFileSync(page, "utf8").matchAll(/<script\b[^>]*\bsrc\s*=\s*["']((?:\.\/)?(?:store|money)\.js)["']/gi)].map((m) => m[1])
+  return [...readFileSync(page, "utf8").matchAll(/<script\b[^>]*\bsrc\s*=\s*["']((?:\.\/)?(?:store|money|screen)\.js)["']/gi)].map((m) => m[1])
     .filter((f) => existsSync(join(dirname(page), f)) && !READY[basename(f)]?.test(readFileSync(join(dirname(page), f), "utf8")))
     .map((f) => `${f} is home-made. The skill's tested one already does this job: read the notes at its top, copy it with ${copyCommand(f)} and call its functions from your own scripts. If this file was here before you started, leave it`);
 }
@@ -96,7 +96,7 @@ export function homemadeFindings(page) {
 const scriptFindings = (page) => {
   if (!/\.html?$/i.test(page)) return [];
   return [...new Set([...readFileSync(page, "utf8").matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"':]+\.m?js)["']/gi)].map((m) => join(dirname(page), m[1])))]
-    .filter((f) => existsSync(f) && !/^(store|money)\.js$/.test(basename(f)))
+    .filter((f) => existsSync(f) && !/^(store|money|screen)\.js$/.test(basename(f)))
     .flatMap((f) => [...storageFindings(readFileSync(f, "utf8")), ...emojiFindings(f)].map((x) => `${basename(f)} ${x}`)).slice(0, 6);
 };
 

@@ -167,20 +167,31 @@ export function deadNameFindings(files) {
     if (keys) for (const [, used] of js.matchAll(new RegExp(`\\b${fn.replace(/\$/g, "\\$")}\\(\\s*["']([\\w$-]+)["']`, "g")))
       if (!keys.has(used)) found.add(`${fn}("${used}") is called, but ${table} has no "${used}", so nothing opens. Write ${table}.${used}`);
   }
+  // The skill's screen.js: data-form is FORMS, data-page is PAGES, data-tab is TABS, data-do is DO or one of its own jobs.
+  if (/\bstartScreen\(\{/.test(code)) {
+    const own = files.filter((f) => f.name !== "screen.js").map((f) => f.text.replace(/^\s*\/\/.*$/gm, "")).join("\n");
+    for (const [attr, table, ready] of [["data-form", "FORMS", []], ["data-page", "PAGES", []], ["data-tab", "TABS", []], ["data-do", "DO", ["edit", "remove", "back", "close", "hide", "undo", "clear"]]]) {
+      const keys = new RegExp(`\\b(?:const|let|var)\\s+${table}\\s*=\\s*\\{\\s*\\}`).test(code) ? new Set() : keysOf(table);
+      if (keys) for (const [, used] of own.matchAll(new RegExp(`\\s${attr}=\\\\?["']([\\w-]+)\\\\?["']`, "g")))
+        if (!keys.has(used) && !ready.includes(used)) found.add(`${attr}="${used}" is on the page, but ${table} has no "${used}", so pressing it does nothing. Write ${table}.${used}, or take it off the page`);
+    }
+  }
   return [...found].slice(0, 6);
 }
 
 // Ready-made parts used half: both mistakes look right on screen and give no error.
 export function readyMadeFindings(files) {
-  const own = files.filter((f) => !/^(store|money)\.js$|\.html?$/.test(f.name)), all = own.map((f) => clean(f.text)).join("\n"), found = [];
+  const own = files.filter((f) => !/^(store|money|screen)\.js$|\.html?$/.test(f.name)), all = own.map((f) => clean(f.text)).join("\n"), found = [];
   const loose = own.filter((f) => /\bstore\.get\(/.test(f.text) && !/^\s*(?:(?:\/\/.*|\/\*[\s\S]*?\*\/)\s*)*["']use strict["']/.test(f.text) && !/^\s*(import|export)\b/m.test(f.text)).map((f) => f.name);
   if (loose.length)
     found.push(`${loose.join(", ")}: put "use strict"; on the first line${loose.length > 1 ? " of each" : ""}. Without it a change to what store.get() gives is lost without an error (a pass kept showing 8 washes left); with it the browser says where. Then make that change inside store.change()`);
   const start = all.match(/\bempty\s*=\s*\(\)\s*=>\s*\(\{([\s\S]*?)\n?\}\)/)?.[1];
   if (start && !/(?<!delete )\b(?:s|st|state|next|draft|data)\[/.test(all)) { // no s[list].push(…): then the names can be followed
-    const never = [...start.matchAll(/([\w$]+)\s*:\s*\[\s*\]/g)].map((m) => m[1]).filter((k) => !new RegExp(`\\.${k}\\s*(?:\\.\\s*(?:push|unshift|splice|concat)\\(|=[^=>])`).test(all));
+    const never = [...start.matchAll(/([\w$]+)\s*:\s*\[\s*\]/g)].map((m) => m[1]).filter((k) => !new RegExp(`\\.${k}\\s*(?:\\.\\s*(?:push|unshift|splice|concat)\\(|=[^=>])`).test(all) && !own.some((f) => new RegExp(`\\blist:\\s*["']${k}["']`).test(f.text) || (k === "entries" && /\bkind:\s*["']/.test(f.text))));
     if (never.length) found.push(`nothing in the app ever adds to ${never.join(", ")}, so once the sample book is cleared ${never.length > 1 ? "they stay" : "it stays"} empty for ever, and a form that asks to choose from it can't be saved. Write the form that adds one and its button (or remove the list if nobody needs it)`);
   }
+  const cut = own.filter((f) => /\bparseFloat\(/.test(clean(f.text))).map((f) => f.name);
+  if (cut.length && files.some((f) => f.name === "money.js")) found.push(`${cut.join(", ")}: parseFloat reads "10,000" as 10 and saves it without a word. Read every number a person types with Money.parseAmount(…): it gives 10000, or null when it isn't a number, and then say so in the form`);
   if (/\bMoney\.countAt\(/.test(all) && !/\bMoney\.tooMany\(/.test(all))
     found.push("things are counted with Money.countAt, but nothing stops somebody from moving or selling more than there are. In store.change(), before the move is saved: const no = Money.tooMany(s.moves, move); if (no) return { refuse: no };");
   return found;
@@ -189,7 +200,7 @@ export function readyMadeFindings(files) {
 // store.change() gives the sentence itself. An app that asked for problem.refuse closed the form and lost every refusal.
 export function refusalFindings(files) {
   if (!files.some((f) => /\bcreateStore\(\{/.test(f.text) && f.name !== "store.js")) return [];
-  return files.filter((f) => f.name !== "store.js").flatMap((f) => {
+  return files.filter((f) => !/^(store|screen)\.js$/.test(f.name)).flatMap((f) => {
     const m = clean(scriptOf(f)).match(/\b([\w$]+)\??\.refuse\b(?!\s*=[^=])/);
     return m ? [`${f.name}: ${m[1]}.refuse is always empty, because store.change() gives the sentence itself: "" when it is saved, or "That bay is taken." So the form closes as if it was saved. Write: if (${m[1]}) show ${m[1]} in the form; else close it`] : [];
   });
@@ -263,6 +274,12 @@ const CLICK_NEXT = `(() => { const tried = (window.__dcTried ??= {});
     .sort((a, b) => (tried[a.l] ?? 0) - (tried[b.l] ?? 0) || a.r - b.r);
   if (!list.length) return false;
   tried[list[0].l] = (tried[list[0].l] ?? 0) + 1; list[0].e.click(); return list[0].l; })()`;
+
+// Runs in the page: a list that must be chosen from and has nothing to choose, so the form can never be saved.
+function emptyList() {
+  const e = [...document.querySelectorAll("dialog[open] select[required]")].find((s) => s.getClientRects().length && ![...s.options].some((o) => o.value && !o.disabled));
+  return e ? (e.closest("label")?.firstChild?.textContent || e.name || "list").trim().slice(0, 30) : null;
+}
 
 // Runs in the page: is the open form without a single value a person typed before?
 function blankForm() {
@@ -534,6 +551,7 @@ export async function smokeFindings(htmlFile, { maxClicks = 40, patience, built 
       await sleep(150);
       if (mayBeDead && dialogs.length === said && errors.length === before && (await evaluate("window.__dcSame?.()"))) dead.add(label);
       if (!told.blank && /^(edit|correct)\b/i.test(label) && (await evaluate(`(${blankForm})()`))) errors.push(told.blank = `${step}: the form opens empty, so saving adds a second record and the wrong one stays. Put what was saved into its fields (value="…") with the old id, and save it over the old record`);
+      if (!told.list) { const list = await evaluate(`(${emptyList})()`); if (list) errors.push(told.list = `${step}: the form asks to choose from "${list}", but there is nothing in the list, so it can never be saved. Fill it from what is stored (in screen.js: fields: (s, id, e) => …, options(s.people, id)). If nothing is there yet, say what to add first instead of opening the form`); }
       if (!(await evaluate("location.protocol === 'file:'"))) { await open(); await evaluate(WATCH); }
       squeezed ??= await evaluate(`(${squeezedTable})()`);
       broken ??= await evaluate(`(${brokenWords})()`);
@@ -564,6 +582,7 @@ export async function smokeFindings(htmlFile, { maxClicks = 40, patience, built 
         await sleep(120);
         if (mayBeDead && dialogs.length === said && errors.length === before && (await evaluate("window.__dcSame?.()"))) dead.add(label);
         if (!told.blank && /^(edit|correct)\b/i.test(label) && (await evaluate(`(${blankForm})()`))) errors.push(told.blank = `${step}: the form opens empty, so saving adds a second record and the wrong one stays. Put what was saved into its fields (value="…") with the old id, and save it over the old record`);
+        if (!told.list) { const list = await evaluate(`(${emptyList})()`); if (list) errors.push(told.list = `${step}: the form asks to choose from "${list}", but there is nothing in the list, so it can never be saved. Fill it from what is stored (in screen.js: fields: (s, id, e) => …, options(s.people, id)). If nothing is there yet, say what to add first instead of opening the form`); }
         if (!(await evaluate("location.protocol === 'file:'"))) break;
         await seeWrong();
         await evaluate(`document.querySelectorAll('dialog[open]').forEach((d) => d.close())`);

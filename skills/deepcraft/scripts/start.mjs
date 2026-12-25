@@ -13,25 +13,28 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url)), assets = join(here, "..", "assets"), dir = resolve(process.argv[2] ?? ".");
 mkdirSync(dir, { recursive: true });
 const wrote = [], kept = [];
-for (const [from, to] of [["store.js", "store.js"], ["money.js", "money.js"], ["start/index.html", "index.html"], ["start/style.css", "style.css"], ["start/app.js", "app.js"]]) {
+for (const [from, to] of [["store.js", "store.js"], ["money.js", "money.js"], ["screen.js", "screen.js"], ["start/index.html", "index.html"], ["start/style.css", "style.css"], ["start/app.js", "app.js"]]) {
   if (existsSync(join(dir, to))) kept.push(to); else { copyFileSync(join(assets, from), join(dir, to)); wrote.push(to); }
 }
 if (existsSync(join(dir, "look.css"))) kept.push("look.css");
 else { execFileSync(process.execPath, [join(here, "pick.mjs"), join(dir, "look.css")], { stdio: "ignore" }); wrote.push("look.css"); }
 
-const notes = (file) => readFileSync(join(assets, file), "utf8").replaceAll("\r", "").match(/^(?:\/\/.*\n)+/)[0];
+const notes = (file) => readFileSync(join(assets, file), "utf8").replaceAll("\r", "").match(/^(?:"use strict";\n)?(?:\/\/.*\n)+/)[0];
 const place = readFileSync(join(dir, "look.css"), "utf8").match(/Where the lead goes: (.*?)(?: \*\/)?$/m)?.[1];
 console.log(`Wrote ${wrote.join(", ") || "nothing"}.${kept.length ? ` Already there, left alone: ${kept.join(", ")}.` : ""}
 
 index.html opens and works now, as a small khata. Read app.js, then change it into the app you were asked for, one part at a time:
 1. In app.js: the records, the sample book, clean(), then a view and a form for each thing the person does. Delete what they didn't ask for.
-   A button is data-do="name" and DO.name; a form is FORMS.name. Rename both together. Keep "edit" working for every kind of entry you add.
+   A button that opens a form is data-form="name" with FORMS.name; one that opens a record is data-page="name" with PAGES.name.
+   Saving, correcting (data-do="edit"), deleting, Undo and the tabs already work, in screen.js: write no listener and no save code.
 2. In index.html: the name with its own mark, the tabs, and the "starter" comment out.
 3. In style.css: the main view, shaped like the thing itself (rooms, racks, a day's hours, a slip), not one more list.
-Leave store.js and money.js as they are. No type="module": the browser blocks it in a page opened from a file.
+Leave store.js, money.js and screen.js as they are. No type="module": the browser blocks it in a page opened from a file.
 The lead colour goes here: ${place}
 
----- store.js ----
+---- screen.js: your views, forms and buttons ----
+${notes("screen.js").replace(/^"use strict";\n/, "")}
+---- store.js: screen.js calls it for you, so you call nothing here ----
 ${notes("store.js")}
 ---- money.js ----
 ${notes("money.js")}`);

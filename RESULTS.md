@@ -754,6 +754,31 @@ A car wash in Nagpur (3 bays, passes, a taxi company on credit, washers paid by 
 - `store.js` now also takes a plain sentence as a refusal: one app showed "Payment recorded" for a payment it had refused.
 - These fixes came after the builds and are untested in a round. Clean rounds in a row: 0.
 
+## Round 37: dog boarding and silk weavers, with the wiring in a ready file
+
+New before the round: `screen.js` holds the starter's buttons, forms, saving, correcting, deleting, tabs and Undo, so the model only writes views and what a form asks. Two new apps, a dog boarding place in Pune and a silk yarn and saree business in Yeola, skill frozen before the first build with it, 8 fixed cases per app, Opus 5.6 reading each app alone, one build each.
+
+| Haiku 5.5 | Cases | Design | Code | Page check | Time | Cost |
+|---|---|---|---|---|---|---|
+| Kennel, no skill | 7 of 8 | 6 | 6 | faults | 7 min | $0.37 |
+| Kennel, skill | 7 of 8 | 7 | 7 | clean | 21 min | $1.06 |
+| Looms, no skill | 8 of 8 | 5 | 7 | faults | 6 min | $0.32 |
+| Looms, skill | 8 of 8 | 6 | 6 | clean | 18 min | $0.89 |
+
+| Gemini 3.5 Flash-Lite | Cases | Design | Code | Page check |
+|---|---|---|---|---|
+| Kennel, no skill | 2 of 8 | 4 | 3 | faults |
+| Kennel, skill | 0 of 8 | 4 | 2 | clean, wrongly |
+| Looms, no skill | 5 of 8 | 5 | 3 | faults |
+| Looms, skill | 0 of 8 | 4 | 2 | clean, wrongly |
+
+- **Haiku: 15 of 16 with the skill and 15 without.** Design one point higher in both apps, code one up and one down, at about 3 times the time and cost.
+- **Flash-Lite: 0 of 16 with the skill, 7 without. The new file caused it.** Every function in it got the stored data first, except the one that draws a form. The model expected it there too, so every list to choose from was empty and no form could be saved. The check called both apps clean, because it never looked whether a list has anything in it.
+- `screen.js` also had a fault of its own: correcting a saree gave the shop's bill for it to the weaver. Found by the judge in the Haiku app, fixed, with a test.
+- Now the stored data comes first in every function, `make`, `run` and own jobs change a copy that is saved by itself, `options()` fills a list, and `empty()` with invented records stops with an error.
+- New in the check: a form whose required list is empty, and `parseFloat` on typed numbers ("10,000" became 10 in both rounds). It now names both broken apps and none of the four Haiku skill apps of rounds 36 and 37.
+- Clean rounds in a row: 0.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.
