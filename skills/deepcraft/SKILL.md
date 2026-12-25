@@ -9,16 +9,15 @@ You already know how to write code. This is about the decisions around it: what 
 
 **Fixing something that already exists?** Read `references/debugging.md` and stop there: `flaws.md`, `build.md` and `ui.md` are for new work, and following them here turns three small fixes into a rewrite.
 
-**Building an app, a feature or a screen? Read `references/flaws.md` now, before writing code**, and check your work against it again at the end. For a whole app, also read `references/build.md` (one app built start to finish), and copy the two files that do saving with undo, and money (who owes whom, since when, deposits, rent by the day, the month's profit). Copy them first, then read the notes at the top of each. Reading is not enough: an app that calls `createStore()` or `Money` without the file in its own folder doesn't open at all:
+**Building an app, a feature or a screen? Read `references/flaws.md` now, before writing code**, and check your work against it again at the end. For a whole app, also read `references/build.md` (one app built start to finish), and, for a plain web app that starts from nothing, run this first in the app's folder. It writes saving with undo (`store.js`), money (`money.js`: who owes whom, since when, deposits, rent by the day, the month's profit), a stylesheet rolled for this app (`look.css`) and a page that uses them, and prints how each is called:
 
 ```
-cp "<skill folder>/assets/store.js" store.js
-cp "<skill folder>/assets/money.js" money.js
+node "<skill folder>/scripts/start.mjs"
 ```
 
-Keep the quotes and write the path with `/`, on Windows too: without them the slashes are lost and the file "doesn't exist". If a copy fails, fix the path; don't write your own version.
+Keep the quotes and write the path with `/`, on Windows too: without them the slashes are lost and the file "doesn't exist". If it fails, fix the path; don't write your own version. It leaves files that are already there alone.
 
-Leave out `money.js` when the app has no money in it. When it has, every amount on screen comes from `Money`: your own sums are where test apps went wrong.
+It sets up a small khata that already works. Read its `app.js`, then change it part by part: writing a new `app.js` from memory is how test apps came to call functions that don't exist. Delete `money.js` when the app has no money in it. When it has, every amount on screen comes from `Money`: your own sums are where test apps went wrong.
 
 **The last thing you do before you report is run `node <skill folder>/scripts/ui-check.mjs index.html`**, once more after your last edit. It opens the page and presses the buttons. While it lists a crash or a missing file, the app isn't finished.
 

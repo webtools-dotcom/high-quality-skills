@@ -6,6 +6,8 @@ import { join } from "node:path";
 
 const SCRIPT = join(homedir(), ".config", "opencode", "skills", "deepcraft", "scripts", "ui-check.mjs");
 const reported = new Map(); // "session file" -> times reported
+const pages = new Map(); // session -> files it wrote, checked once more before it stops
+const stops = new Map(); // session -> times it was sent back
 
 function runCheck(file) {
   // Exit code 1 means findings; anything else (no problems, no npx, timeout) adds nothing.
@@ -16,10 +18,19 @@ function runCheck(file) {
   );
 }
 
+// Bash on Windows eats the backslashes of an unquoted path: "node C:\\Users\\me\\start.mjs" can't find its file, and the
+// model then writes its own version of what the skill has ready.
+export function beforeTool(call) {
+  const command = call.input?.command;
+  if (typeof command !== "string" || !/deepcraft[\\/]/.test(command)) return;
+  call.input = { ...call.input, command: command.replace(/(?:[A-Za-z]:|\.)\\[^\s"'`;|&<>]+/g, (path) => path.replace(/\\+/g, "/")) };
+}
+
 export async function afterTool(call) {
   if (call.status !== "completed" || !/^(write|edit|patch)$/.test(call.tool)) return;
   const file = call.input?.path ?? call.input?.filePath ?? call.input?.file_path;
   if (typeof file !== "string") return;
+  if (/\.(html?|m?js|css|jsx|tsx?|vue|svelte)$/i.test(file)) pages.set(call.sessionID, (pages.get(call.sessionID) ?? new Set()).add(file));
   const key = `${call.sessionID} ${file}`;
   if ((reported.get(key) ?? 0) >= 3) return;
   const report = await runCheck(file);
@@ -33,9 +44,22 @@ export async function afterTool(call) {
   call.result.content = [...parts, { type: "text", text: report }];
 }
 
+// The model wants to stop. Open the app once more: when it is still broken, say so in the session, and it goes on. At most twice.
+export async function beforeStop(context, { sessionID }) {
+  const files = [...(pages.get(sessionID) ?? [])];
+  if (!files.length || (stops.get(sessionID) ?? 0) >= 2) return;
+  const report = await runCheck(files.find((f) => /\.html?$/i.test(f)) ?? files.at(-1));
+  if (!report) return;
+  stops.set(sessionID, (stops.get(sessionID) ?? 0) + 1);
+  await context.session.synthetic({ sessionID, text: `Not done yet. The deepcraft check just opened the app again:\n${report}\nFix this, then run the check yourself to confirm. Don't report anything as working that this list still shows.` });
+}
+
 export default {
   id: "deepcraft-ui-check",
   setup: async (context) => {
+    await context.tool.hook("execute.before", beforeTool);
     await context.tool.hook("execute.after", afterTool);
+    // Experimental in OpenCode: a version without it keeps the check after every edit.
+    try { await context.session.hook("experimental.idle", (event) => beforeStop(context, event)); } catch {}
   },
 };

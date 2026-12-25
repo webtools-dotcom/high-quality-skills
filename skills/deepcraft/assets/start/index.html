@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Khata</title>
+<link rel="stylesheet" href="look.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- starter: this small khata works. Turn it into the app you were asked for: its name and mark, its answer, its own
+     main view, its records and forms. Then delete this comment. -->
+<div class="head">
+  <header class="top">
+    <a class="name" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2zM9 3v18"/></svg>Khata</a>
+  </header>
+  <section class="answer" id="answer"></section>
+</div>
+<main id="view"></main>
+<p class="sample" id="sample">Sample book, all invented <button data-do="clear">Clear</button></p>
+<nav class="tabs">
+  <button data-tab="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/></svg>Today</button>
+  <button data-tab="people"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 20c0-4 3-6 8-6s8 2 8 6M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>Customers</button>
+  <button data-tab="month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v15H4zM4 10h16M9 3v4M15 3v4"/></svg>Month</button>
+</nav>
+<div id="bar"></div>
+<dialog id="sheet"></dialog>
+<script src="store.js"></script>
+<script src="money.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

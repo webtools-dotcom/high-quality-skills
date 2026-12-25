@@ -129,3 +129,17 @@ test("flags a number box that refuses 5 and 10, and a dialog without a way out",
     assert.doesNotMatch([...good, ...fine].join("\n"), /refuses|no button to leave/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+test("flags a name cut into pieces and a headline past the edge on a phone, not a strip that scrolls or a row that wraps", { skip: !findBrowser() && "no Chrome or Edge" }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "dc-words-"));
+  try {
+    const page = (name, body) => writeFileSync(join(dir, name + ".html"), `<!doctype html><meta name="viewport" content="width=device-width"><h1>Parlour bookings today</h1>${body}`);
+    const row = (css) => `<div style="display:flex;${css}"><b style="flex:1 1 ${css ? "8em;min-width:8em" : "0;min-width:0"};overflow-wrap:anywhere">Sunidhi Sharma</b>${"<span style='flex:none;width:110px'>Came</span>".repeat(3)}</div>`;
+    page("cut", row("")); page("wraps", row("flex-wrap:wrap"));
+    page("edge", '<p style="font-size:72px">4 appointments</p>');
+    page("strip", `<div style="overflow-x:auto;white-space:nowrap">${"Wednesday booking ".repeat(20)}</div>`);
+    const [cut, wraps, edge, strip] = await smokeAll(dir, "cut", "wraps", "edge", "strip");
+    assert.match(cut.join("\n"), /"Sunidhi" is cut into/);
+    assert.match(edge.join("\n"), /"appointments" runs off the right edge/);
+    assert.doesNotMatch([...wraps, ...strip].join("\n"), /on a phone the text/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

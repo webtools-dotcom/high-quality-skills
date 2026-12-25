@@ -1,0 +1,142 @@
+/* ---- What it gives you. Write the page with these classes; add your own object (a board, a slip, a map) in style.css.
+
+<div class="head">
+  <header class="top"><a class="name" href="#"><svg>…</svg>Poo Kanakku</a><button class="quiet">Prices</button></header>
+  <section class="answer"><p>Customers owe you</p><p class="big">₹18,450</p><p class="why">6 of 18 are late. Oldest: Annai Lodge, 20 days.</p>
+    <div class="actions"><button class="main">Write a delivery</button><button>Take money</button></div></section>
+</div>
+<main>
+  <section><h2>Ask these first <span>₹12,300</span></h2>
+    <ul class="rows"><li style="--part: .8"><button class="open"><b>Annai Lodge</b><small>20 days, since 5 Dec</small></button><strong>₹5,200</strong><button>Remind</button></li></ul></section>
+  <section class="aside">…</section>             beside the first one on a laptop, under it on a phone
+</main>
+<p class="sample">Sample book, all invented <button>Clear</button></p>      last in the page: it is not news
+<nav class="tabs"><button aria-current="page"><svg>…</svg>Today</button>…</nav>
+<div id="bar"></div>                             Undo and messages: <span>Saved</span><button>Undo</button>, empty when there is nothing
+<dialog><form><header><h2>Take money</h2><button type="button" class="quiet">Close</button></header>
+  <label>Amount<input inputmode="decimal"></label><p class="error"></p><footer><button class="main">Save ₹500</button></footer></form></dialog>
+
+A .big is a figure; a word after it goes in <small>: <p class="big">4 <small>appointments</small></p>. A row has room for one button; with more,
+put them on the page it opens.
+--part (0 to 1) draws how large or how old a row is compared with the biggest one, as a line under it. Leave it out where it says nothing.
+Also: .agenda, a day in order of time, where names stay whole on a phone (columns side by side cut them to "Meena…"):
+<ul class="agenda"><li><time>10:00</time><div><b>Meena Joshi</b><small>Facial, with Priya</small></div><span class="tag">booked</span>
+<div class="actions"><button class="main">Came</button><button>Didn't come</button></div></li></ul>
+Also: .board with <button class="tile good|late|busy"> (rooms, cylinders, slots); .facts, a <dl> for two to four small figures in one line;
+.ledger, a <table> for one person's page (date, what, amount, balance); .tag good|late; .chips for a choice of 2 to 5 (radio inputs in labels);
+.empty for a list with nothing in it. One .main button on a screen. */
+
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { background: var(--page); color: var(--text); font: 16px/1.45 var(--body); min-height: 100dvh; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+h1, h2, h3, .name, .big { font-family: var(--display); font-weight: var(--display-weight); line-height: 1.15; text-wrap: balance; }
+h2 { font-size: 21px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+h2 span { font: 600 16px var(--body); color: var(--muted); font-variant-numeric: tabular-nums; }
+h3 { font-size: 18px; }
+small { display: block; font-size: 14px; color: var(--muted); }
+ul, ol { list-style: none; padding: 0; }
+svg { width: 1.4em; height: 1.4em; flex: none; }
+table, .big, .rows strong, .facts dd { font-variant-numeric: tabular-nums; }
+
+button, .button { font: 600 15px/1.2 var(--body); color: var(--link); background: var(--tint); border: 0; border-radius: var(--round); min-height: 44px; padding: 10px 16px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; transition: filter .15s, transform .1s; }
+button:hover, .button:hover { filter: brightness(.95); }
+button:active { transform: scale(.98); }
+button:disabled { opacity: .5; cursor: default; }
+button.main { background: var(--lead); color: var(--on-lead); }
+button.quiet { background: none; padding-inline: 8px; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+:focus-visible { outline: 3px solid var(--spark); outline-offset: 2px; }
+
+.head, main, .sample { padding-inline: 20px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; }
+.name { display: flex; align-items: center; gap: 10px; font-size: 21px; color: inherit; text-decoration: none; }
+.top button { color: inherit; }
+.answer { padding-block: 16px 28px; }
+.big { font-size: clamp(52px, 17vw, 76px); line-height: 1; letter-spacing: -.02em; margin-block: 6px 10px; overflow-wrap: anywhere; }
+.big small { display: inline; font: 600 .32em/1.2 var(--body); letter-spacing: 0; color: inherit; }
+.why { max-width: 42ch; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.actions .main { flex: 1 1 auto; min-height: 52px; font-size: 17px; }
+
+main { display: grid; gap: 36px; padding-block: 24px; }
+main > * { min-width: 0; }
+main section > * + * { margin-top: 12px; }
+.rows > li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 64px; padding-block: 8px; border-bottom: 1px solid var(--line); position: relative; }
+.rows > li:last-child { border-bottom: 0; }
+.rows > li[style*="--part"]::after { content: ""; position: absolute; left: 0; bottom: -1px; height: 3px; border-radius: 3px; width: calc(var(--part) * 100%); background: var(--lead); opacity: .8; }
+.rows .open { flex: 1 1 8em; min-width: 8em; display: block; text-align: left; background: none; color: inherit; padding: 6px 0; font-weight: 400; font-size: 16px; line-height: 1.35; }
+.rows b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.rows strong { font-size: 17px; white-space: nowrap; }
+.tag { display: inline-block; font-size: 14px; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: var(--tint); color: var(--text); }
+.good.tag { background: var(--good-tint); color: var(--good); }
+.late.tag { background: var(--late-tint); color: var(--late); }
+
+.facts { display: flex; flex-wrap: wrap; gap: 12px 28px; }
+.facts dt { font-size: 14px; color: var(--muted); }
+.facts dd { font-size: 19px; font-weight: 600; }
+.board { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.tile { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 6px; min-height: 84px; padding: 10px 12px; border-radius: min(var(--round), 14px); text-align: left; background: var(--sheet); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); overflow-wrap: anywhere; }
+.tile.busy { background: var(--lead); color: var(--on-lead); box-shadow: none; }
+.tile.good { background: var(--good-tint); }
+.tile.late { background: var(--late-tint); box-shadow: inset 0 0 0 2px var(--late); }
+.tile b { font-weight: 600; }
+.tile small { color: inherit; font-weight: 400; }
+.ledger { width: 100%; border-collapse: collapse; font-size: 15px; }
+.ledger th { text-align: left; font-weight: 600; font-size: 14px; color: var(--muted); }
+.ledger td, .ledger th { padding: 10px 8px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.ledger td:nth-last-child(-n+2), .ledger th:nth-last-child(-n+2) { text-align: right; padding-right: 0; padding-left: 8px; white-space: nowrap; }
+.ledger .quiet { padding: 0; min-height: 44px; margin-block: -12px; font-weight: 400; color: inherit; text-align: left; justify-content: flex-start; }
+.agenda > li { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 2px 12px; padding-block: 12px; border-bottom: 1px solid var(--line); }
+.agenda time { font-weight: 600; font-variant-numeric: tabular-nums; }
+.agenda .actions { grid-column: 2 / -1; margin-top: 6px; }
+.agenda .actions button { min-height: 44px; font-size: 15px; flex: none; }
+.empty { padding: 24px 0; max-width: 40ch; }
+.sample { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 14px; color: var(--muted); padding-block: 8px; }
+.sample button { font-size: 14px; background: none; padding-inline: 8px; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+
+.tabs { position: fixed; inset: auto 0 0; z-index: 5; display: flex; background: var(--sheet); border-top: 1px solid var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); }
+.tabs button { flex: 1; flex-direction: column; gap: 3px; padding: 6px 2px; background: none; color: var(--muted); font-size: 13px; min-height: 54px; }
+.tabs button[aria-current] { color: var(--link); }
+.tabs button[aria-current] svg { stroke-width: 2.4; }
+#bar { position: fixed; inset: auto 16px calc(88px + env(safe-area-inset-bottom)); z-index: 6; margin-inline: auto; max-width: 420px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--text); color: var(--sheet); border-radius: var(--round); padding: 4px 6px 4px 16px; }
+#bar:empty { display: none; }
+#bar button { background: none; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+
+dialog { border: 0; padding: 8px 20px 0; color: var(--text); background: var(--sheet); width: 100%; max-width: 100%; max-height: 92dvh; margin: auto 0 0; border-radius: 18px 18px 0 0; }
+dialog::backdrop { background: rgb(0 0 0 / .45); }
+dialog form, dialog > div:not(#bar) { display: grid; gap: 16px; }
+dialog header { display: flex; align-items: center; justify-content: space-between; min-height: 52px; }
+dialog footer { position: sticky; bottom: 0; display: flex; gap: 10px; background: var(--sheet); padding-block: 12px calc(16px + env(safe-area-inset-bottom)); }
+dialog footer .main { flex: 1; min-height: 52px; font-size: 17px; }
+label { display: grid; gap: 6px; font-size: 15px; font-weight: 600; }
+input, select, textarea { font: 17px/1.3 var(--body); color: var(--text); background: var(--field); border: 1px solid var(--edge); border-radius: min(var(--round), 12px); min-height: 50px; padding: 10px 14px; width: 100%; }
+input[type=checkbox], input[type=radio] { width: 22px; height: 22px; min-height: 0; accent-color: var(--lead); }
+.error { color: var(--late); font-weight: 600; }
+.error:empty { display: none; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; border: 0; padding: 0; }
+.chips label { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; border-radius: var(--round); box-shadow: inset 0 0 0 1px var(--edge); cursor: pointer; }
+.chips input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.chips label:has(:checked) { background: var(--lead); color: var(--on-lead); box-shadow: none; }
+.chips label:has(:focus-visible) { outline: 3px solid var(--spark); outline-offset: 2px; }
+
+@media (min-width: 960px) {
+  body { padding: 0 0 24px 208px; }
+  .head, main, .sample { padding-inline: 40px; }
+  .answer { padding-block: 8px 24px; }
+  .big { font-size: 68px; }
+  .actions .main { flex: none; }
+  main { grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); gap: 32px 48px; align-items: start; max-width: 1280px; }
+  main > :only-child, main > .wide { grid-column: 1 / -1; }
+  .rows > li { min-height: 52px; padding-block: 4px; }
+  .rows button:not(.open) { min-height: 36px; padding-block: 6px; }
+  .tabs { inset: 0 auto 0 0; width: 208px; flex-direction: column; border: 0; border-right: 1px solid var(--line); padding: 72px 12px 12px; gap: 4px; }
+  .tabs button { flex: none; flex-direction: row; justify-content: flex-start; padding: 10px 14px; font-size: 16px; min-height: 46px; }
+  .tabs button[aria-current] { background: var(--tint); }
+  .sample { justify-content: flex-start; }
+  dialog { width: 460px; margin: auto; border-radius: 18px; }
+  #bar { bottom: 24px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] { animation: rise .2s ease-out; }
+  @keyframes rise { from { transform: translateY(24px); opacity: 0; } }
+}

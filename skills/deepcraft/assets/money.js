@@ -24,17 +24,35 @@
 // price never changes an old one. A plain example, for a shop whose state is { people: [], entries: [] }:
 //
 //   Money.balance(s.entries, "p1")          400: they owe me 400.  -500: I owe them 500 (or they are 500 ahead).  0: settled.
+//   Money.say(s.entries, "p1")             { text: "owes you", amount: 400 }, or "you owe", "paid ahead", "has your advance", "settled".
+//                                           Show this: apps that read the sign themselves showed a debt as an advance
 //   Money.owedSince(s.entries, "p1")        "2026-12-01", the oldest part not covered yet, or null
 //   Money.whoOwes(s.entries)                [{ who, amount, since }], the longest first.  Money.iOwe(s.entries): the same, the other way
 //   Money.ahead(s.entries)                  customers who paid too much, and workers or suppliers holding an advance: neither owes
 //                                           nor is owed now. Show them apart ("Paid ahead"), never in the two lists above
 //   Money.depositHeld(s.entries, "p1")      3000
 //   Money.month(s.entries, "2026-12")       { billed, costs, profit, cashIn, cashOut }
+//                                           What you buy to sell is "earned" by the supplier and counts in the month you bought it,
+//                                           sold or not (say so on the screen). Don't work out a cost of the goods sold beside it
 //   Money.problem(s.entries, entry, today)  "" or the sentence to show in the form. Call it before you save, for an edit too.
 //
 // Also here: Money.dayKey() is today, Money.addDays(key, n), Money.daysBetween(from, to), Money.parseAmount("₹1,500") is 1500 or
 // null when it isn't a plain number, Money.rupees(125000) is "₹1,25,000",
 // Money.day("2026-12-01") is "1 Dec". Show dates and kinds that way, never as they are saved: "Delivered", not "charge".
+//
+// A package paid in advance (6 visits for ₹4,500) is a "charge" and a "paid"; a visit from it charges nothing, you only count it.
+// She stops after 2 visits: in one change a "less" and a "gaveBack" of the unused 3,000, and the package is closed. Neither
+// alone is right, and "she isn't ahead, so nothing to give back" is wrong here.
+//
+// Staff with a monthly salary, a share of their work, or both: store the terms with the day they start and the work, never
+// the pay. It is known on every day of the month, and a raise leaves the months before it alone:
+//
+//   worker.terms: [{ from: "2026-04-01", salary: 8000, percent: 20 }, { from: "2027-01-01", salary: 9000, percent: 20 }]
+//   const pay = Money.payCharges({ id: worker.id, who: worker.id, terms: worker.terms, work: [{ date, amount }] });
+//   const all = [...s.entries, ...pay];          pay is one "earned" for each month; an advance is a "paidOut"
+//   Money.say(all, worker.id)                    { text: "you owe", amount: 6600 }
+//
+// Pass `all` to month() too, or the profit forgets the staff. Someone who left: until: "2026-12-15".
 //
 // In a test file (*.test.mjs): import "./money.js"; and then use Money.
 //
@@ -99,6 +117,11 @@ function everyone(entries) {
 const list = (entries, due, way) => everyone(entries).filter((p) => p.due === due && p.way === way).map(({ who, amount, since }) => ({ who, amount, since }));
 function whoOwes(entries) { return list(entries, true, 1); }
 function iOwe(entries) { return list(entries, true, -1); }
+function say(entries, who) {
+  const amount = balance(entries, who), kinds = entries.filter((e) => e.who === who && FLOWS[e.kind]).map((e) => OWED_BY_ME.includes(e.kind));
+  const text = amount === 0 ? "settled" : amount > 0 ? (kinds.includes(false) ? "owes you" : "has your advance") : kinds.includes(true) ? "you owe" : "paid ahead";
+  return { text, amount: Math.abs(amount) };
+}
 function ahead(entries) { return [...list(entries, false, -1), ...list(entries, false, 1)]; }
 
 // ---- one month, "2026-12". Profit is what was earned, paid or not. A deposit or an advance is never in it. ----
@@ -132,10 +155,22 @@ function rentCharges({ id, who, moves, rates, today = dayKey() }) {
   return Object.entries(months).map(([key, m]) => ({ id: `${id}:${key}`, who, date: m.date, kind: "charge", amount: paise(m.amount), days: m.byDay.length, byDay: m.byDay, rent: id }));
 }
 
+// ---- staff: one "earned" for each month since they started, the running month too ----
+function payCharges({ id, who, terms, work = [], until, today = dayKey() }) {
+  const byDate = [...terms].sort((a, b) => (a.from < b.from ? 1 : -1)), on = (day) => byDate.find((t) => t.from <= day) ?? byDate.at(-1);
+  const end = until && until < today ? until : today, pay = [];
+  for (let first = `${byDate.at(-1).from.slice(0, 7)}-01`; first <= end; first = `${addDays(first, 31).slice(0, 7)}-01`) {
+    const month = first.slice(0, 7), last = addDays(`${addDays(first, 31).slice(0, 7)}-01`, -1), date = last < end ? last : end;
+    const share = total(work.filter((w) => w.date.startsWith(month) && w.date <= today), (w) => (w.amount * (on(w.date).percent ?? 0)) / 100), salary = on(date).salary ?? 0;
+    if (salary + share > 0) pay.push({ id: `${id}:${month}`, who, date, kind: "earned", amount: paise(salary + share), salary, share, pay: id });
+  }
+  return pay;
+}
+
 // ---- what people type, and what the page shows ----
-// "1,500", "₹1500" and "1500.00" are 1500. Anything else is null, and so is an empty box: never read it as 0.
+// "1,500", "₹1500", "1500/-" and "1500.00" are 1500. Anything else is null, and so is an empty box: never read it as 0.
 function parseAmount(text) {
-  const plain = String(text).replace(/[₹,\s]/g, "");
+  const plain = String(text).replace(/[₹,\s]|\/-\s*$/g, "");
   return /^\d+(\.\d{1,2})?$/.test(plain) ? Number(plain) : null;
 }
 function day(key) {
@@ -159,7 +194,7 @@ function problem(entries, entry, today = dayKey()) {
   return "";
 }
 
-return { dayKey, day, addDays, daysBetween, balance, depositHeld, owedSince, whoOwes, iOwe, ahead, month, piecesOut, outSince, rentCharges, parseAmount, rupees, problem };
+return { dayKey, day, addDays, daysBetween, balance, depositHeld, owedSince, whoOwes, iOwe, ahead, month, piecesOut, outSince, rentCharges, payCharges, say, parseAmount, rupees, problem };
 })();
 
 globalThis.Money = Money; // for a test, whichever kind of module the project uses

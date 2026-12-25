@@ -76,7 +76,9 @@ export function missingFiles(file) {
 const skillFile = (path) => join(dirname(fileURLToPath(import.meta.url)), "..", path).replaceAll("\\", "/");
 const READY = { "store.js": /function createStore\b/, "money.js": /rentCharges[\s\S]*owedSince|owedSince[\s\S]*rentCharges/ };
 const copyCommand = (f) => `cp "${skillFile(`assets/${basename(f)}`)}" "${f}"`;
-const missingFindings = (page) => missingFiles(page).map((f) => READY[basename(f)]
+const missingFindings = (page) => missingFiles(page).map((f) => basename(f) === "look.css" || (READY[basename(f)] && dirname(f) === ".")
+  ? `${basename(page)} links to ${f}, which doesn't exist. Don't write it, run this (it leaves your own files alone and prints how to use what it adds): node "${skillFile("scripts/start.mjs")}" "${dirname(page).replaceAll("\\", "/")}"`
+  : READY[basename(f)]
   ? `${basename(page)} links to ${f}, which doesn't exist. Don't write it, copy it: ${copyCommand(f)}`
   : `${basename(page)} links to ${f}, which doesn't exist. Write it next (a long file in parts); nothing that depends on it works until then`);
 
@@ -86,6 +88,20 @@ export function homemadeFindings(page) {
   return [...readFileSync(page, "utf8").matchAll(/<script\b[^>]*\bsrc\s*=\s*["']((?:\.\/)?(?:store|money)\.js)["']/gi)].map((m) => m[1])
     .filter((f) => existsSync(join(dirname(page), f)) && !READY[basename(f)]?.test(readFileSync(join(dirname(page), f), "utf8")))
     .map((f) => `${f} is home-made. The skill's tested one already does this job: read the notes at its top, copy it with ${copyCommand(f)} and call its functions from your own scripts. If this file was here before you started, leave it`);
+}
+
+// A page opened from disk can't load a module: the browser blocks it, nothing runs, and no error reaches the page.
+// ponytail: a package.json script that starts a server counts as "served"; a server started any other way is flagged too.
+export function moduleFindings(page) {
+  if (!/\.html?$/i.test(page)) return [];
+  const html = readFileSync(page, "utf8"), found = [];
+  let scripts = {};
+  try { scripts = JSON.parse(readFileSync(join(dirname(page), "package.json"), "utf8")).scripts ?? {}; } catch {}
+  const local = [...html.matchAll(/<script\b[^>]*>/gi)].map((m) => m[0]).filter((t) => /type\s*=\s*["']?module/i.test(t)).map((t) => t.match(/\bsrc\s*=\s*["']([^"']+)/i)?.[1]).filter((src) => src && !/^(https?:)?\/\//.test(src));
+  if (local.length && !scripts.dev && !scripts.start)
+    found.push(`the whole app is dead when ${basename(page)} is opened: the browser blocks type="module" for a page opened from a file (${local.join(", ")}). Take type="module" out, remove every import and export, and load the files in order with plain <script src>: what one file declares, the next can use`);
+  if (/<!-- starter:/.test(html)) found.push("this is still the starter khata. Turn it into the app that was asked for (its name and mark, its main view, its records and forms), then delete the starter comment");
+  return found;
 }
 
 // The colour pairs every model falls back on, judged by value: "granite-petrol" and "service-manual cobalt" were still navy.
@@ -183,7 +199,7 @@ async function appFindings(file) {
   }
   if (!/\.(html?|m?js)$/i.test(file)) return [];
   const page = pageFor(file);
-  return [...(page ? [...missingFindings(page), ...homemadeFindings(page)] : []), ...staticFindings(dirname(file)), ...(page ? [...(await smokeFindings(page)), ...testFindings(dirname(page))] : [])];
+  return [...(page ? [...moduleFindings(page), ...missingFindings(page), ...homemadeFindings(page)] : []), ...staticFindings(dirname(file)), ...(page ? [...(await smokeFindings(page)), ...testFindings(dirname(page))] : [])];
 }
 
 export async function checkFile(file, { openApp = true } = {}) {

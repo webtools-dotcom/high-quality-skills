@@ -104,6 +104,7 @@ export function undefinedCallFindings(files) {
   for (const m of all.matchAll(/\b(?:function\*?|class)\s+([\w$]+)/g)) defined.add(m[1]);
   for (const m of all.matchAll(/\b(?:const|let|var)\s+([\w$]+)/g)) defined.add(m[1]);
   for (const m of all.matchAll(/\b(?:const|let|var)\s*[{[]([^}\]]*)[}\]]/g)) add(m[1]);
+  for (const m of all.matchAll(/,\s*([\w$]+)\s*=\s*(?:async\s*)?(?:function\b|\([^()]*\)\s*=>|[\w$]+\s*=>)/g)) defined.add(m[1]); // const a = 1, on = (day) => ...
   for (const m of all.matchAll(/function\s*[\w$]*\s*\(([^)]*)\)/g)) add(m[1]);
   for (const m of all.matchAll(/\(([^()]*)\)\s*=>/g)) add(m[1]);
   for (const m of all.matchAll(/([\w$]+)\s*=>/g)) defined.add(m[1]);
@@ -279,6 +280,29 @@ function squeezedTable() {
   return null;
 }
 
+// Runs in the page at phone width: a word cut in two because its box is too narrow, or large text past the edge. Gives the text and why, or null.
+function brokenWords() {
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), range = document.createRange();
+  let looked = 0;
+  while (walker.nextNode() && looked < 400) {
+    const node = walker.currentNode, e = node.parentElement, text = node.textContent;
+    if (!/\p{L}{4}/u.test(text) || e.closest("script, style, svg, nav, option") || !e.getClientRects().length || getComputedStyle(e).visibility === "hidden") continue;
+    looked++;
+    for (const word of text.matchAll(/\p{L}{4,14}/gu)) {
+      range.setStart(node, word.index); range.setEnd(node, word.index + word[0].length);
+      const parts = [...range.getClientRects()].filter((r) => r.width > 0);
+      if (!parts.length) continue;
+      if (new Set(parts.map((r) => Math.round(r.top / 6))).size > 1) return `"${word[0]}" is cut into ${parts.length} pieces, one under the other`;
+      let box = e; // text in a strip that scrolls sideways may lie outside the screen
+      while (box && box !== document.body && !/auto|scroll/.test(getComputedStyle(box).overflowX)) box = box.parentElement;
+      if ((!box || box === document.body) && parts[0].left < document.documentElement.clientWidth && parts[0].right > document.documentElement.clientWidth + 3) return `"${word[0]}" runs off the right edge`;
+    }
+  }
+  const cut = [...document.querySelectorAll("body *")].filter((e) => !e.closest("nav, select") && getComputedStyle(e).textOverflow === "ellipsis" && e.clientWidth > 0 && e.clientWidth < 130 && e.scrollWidth > e.clientWidth + 2);
+  if (cut.length >= 3) return `"${cut[0].innerText.trim().slice(0, 40)}" and ${cut.length - 1} more end in "…", so nobody can read who it is (columns side by side are too narrow for names: one list in order of time does it, .agenda in look.css)`;
+  return null;
+}
+
 const FROZEN = "the page stopped answering";
 
 // Opens a page in a headless browser with an empty profile. Throws when there is no browser to use.
@@ -399,7 +423,7 @@ export async function smokeFindings(htmlFile, { maxClicks = 40, patience, built 
       look.push(`the first screen has a part called "${generic.title}", which would suit any business. Put each button beside the thing it acts on (Collect next to the person who owes), and name a part by what it holds ("Owes you money", "Going out today")`);
     const rawDate = await evaluate(`(${savedDate})()`);
     if (rawDate) look.push(`the first screen shows a date the way it is saved ("${rawDate}"). Write it the way people say it: "1 Dec" (Money.day(key) in money.js does it), and "today" or "5 days" where that is what matters`);
-    let squeezed = await evaluate(`(${squeezedTable})()`);
+    let squeezed = await evaluate(`(${squeezedTable})()`), broken = await evaluate(`(${brokenWords})()`);
     let wrong = null;
     const told = {};
     const seeWrong = async () => {
@@ -421,10 +445,13 @@ export async function smokeFindings(htmlFile, { maxClicks = 40, patience, built 
       await sleep(150);
       if (!(await evaluate("location.protocol === 'file:'"))) await open();
       squeezed ??= await evaluate(`(${squeezedTable})()`);
+      broken ??= await evaluate(`(${brokenWords})()`);
       await seeWrong();
     }
     if (squeezed)
       look.push(`a table (${squeezed}) doesn't fit a phone: its words break over three lines or it runs off the side. Under 600px make each row a block: the name and the amount on the first line, the rest in small text under it, then the button`);
+    if (broken)
+      look.push(`on a phone the text ${broken}. Give it the room: buttons on a line of their own under the name (flex-wrap), and in a large headline only the figure large, the word after it small`);
     await page.send("Emulation.clearDeviceMetricsOverride");
 
     // A save that fails (storage full or blocked) must be told to the person, not lost quietly.

@@ -110,3 +110,20 @@ test("an edit is checked without its own old amount", () => {
   assert.equal($.problem([taken, back], { ...back, amount: 1000 }, "2026-12-25"), "");
   assert.match($.problem([taken, back], { ...taken, amount: 500 }, "2026-12-25"), /deposit is left/);
 });
+
+test("staff: salary and share are known during the month, a raise leaves the old month alone, and the profit counts them", () => {
+  const worker = { id: "w", who: "w", terms: [{ from: "2026-12-01", salary: 8000, percent: 20 }], work: [{ date: "2026-12-05", amount: 3000 }] };
+  const pay = $.payCharges({ ...worker, today: "2026-12-20" }), all = [...pay, e("paidOut", 2000, "2026-12-10", "w"), e("charge", 3000)];
+  assert.deepEqual($.say(all, "w"), { text: "you owe", amount: 6600 });
+  assert.equal($.month(all, "2026-12").profit, 3000 - 8600);
+  const raised = $.payCharges({ ...worker, today: "2027-02-10", terms: [...worker.terms, { from: "2027-01-01", salary: 9000, percent: 25 }], work: [...worker.work, { date: "2027-01-31", amount: 1000 }] });
+  assert.deepEqual(raised.map((p) => [p.date, p.amount]), [["2026-12-31", 8600], ["2027-01-31", 9250], ["2027-02-10", 9000]]);
+  assert.deepEqual($.payCharges({ ...worker, until: "2026-12-15", today: "2027-02-10" }).map((p) => p.date), ["2026-12-15"]);
+});
+
+test("a package given up half way, and a balance in words", () => {
+  const list = [e("charge", 4500), e("paid", 4500), e("less", 3000, "2026-12-20"), e("gaveBack", 3000, "2026-12-20")];
+  assert.deepEqual([$.say(list, "a"), $.month(list, "2026-12").billed], [{ text: "settled", amount: 0 }, 1500]);
+  assert.deepEqual([[e("charge", 5)], [e("paid", 5)], [e("earned", 5)], [e("paidOut", 5)]].map((l) => $.say(l, "a").text), ["owes you", "paid ahead", "you owe", "has your advance"]);
+  assert.deepEqual(["1,500/-", "₹1500", "15-", "1500/-x"].map($.parseAmount), [1500, 1500, null, null]);
+});

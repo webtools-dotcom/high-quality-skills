@@ -239,3 +239,52 @@ test("edits saved together open the app once: only the newest check does, and a 
   rmSync(dir, { recursive: true, force: true });
   assert.deepEqual([...together, alone], [true, true, false, false, false]);
 });
+
+import { stylesheet } from "./pick.mjs";
+test("the rolled stylesheet: every value filled in, words readable on every ground, the shared part included", () => {
+  const base = readFileSync(new URL("../assets/look.css", import.meta.url), "utf8");
+  for (let i = 0; i < 300; i++) {
+    const css = stylesheet(pick(), base), v = (n) => css.match(new RegExp(`--${n}: (#[0-9a-f]{6})`))?.[1];
+    assert.doesNotMatch(css, /undefined|NaN/);
+    for (const [ink, ground] of [["text", "page"], ["muted", "page"], ["link", "page"], ["link", "tint"], ["on-lead", "lead"], ["late", "late-tint"], ["good", "good-tint"]])
+      assert.ok(contrast(v(ink), v(ground)) >= 4.5, `${ink} ${v(ink)} on ${ground} ${v(ground)}`);
+    assert.deepEqual(colourFindings(css), []);
+    assert.match(css, /\.rows > li/);
+  }
+});
+
+import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { smokeFindings } from "./page-check.mjs";
+import { moduleFindings } from "./ui-check.mjs";
+test("the starter app works as it is, and only its own comment is reported", { timeout: 90_000 }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "dc-start-"));
+  const run = () => execFileSync(process.execPath, [fileURLToPath(new URL("./start.mjs", import.meta.url)), dir], { encoding: "utf8" });
+  assert.match(run(), /createStore\(\{[\s\S]*Money\.balance/);
+  const page = join(dir, "index.html");
+  assert.match(moduleFindings(page).join(), /still the starter/);
+  assert.deepEqual(await smokeFindings(page), []);
+  writeFileSync(join(dir, "app.js"), "// mine");
+  assert.match(run(), /left alone: .*app\.js/);
+  assert.equal(readFileSync(join(dir, "app.js"), "utf8"), "// mine");
+  rmSync(dir, { recursive: true, force: true });
+});
+test("a module in a page opened from disk is a dead app, one behind a server isn't", () => {
+  const dir = mkdtempSync(join(tmpdir(), "dc-mod-")), page = join(dir, "index.html");
+  writeFileSync(page, '<script type="module" src="app.js"></script><script type="module" src="https://x.test/a.js"></script>');
+  assert.match(moduleFindings(page).join(), /the whole app is dead .*\(app\.js\)/);
+  writeFileSync(join(dir, "package.json"), '{"scripts":{"start":"node server.js"}}');
+  assert.deepEqual(moduleFindings(page), []);
+  rmSync(dir, { recursive: true, force: true });
+});
+
+const plugin = new URL("../../../plugins/opencode/deepcraft-ui-check.js", import.meta.url);
+test("the OpenCode plugin repairs a Windows path to the skill and leaves other commands alone", { skip: !existsSync(plugin) }, async () => {
+  const { beforeTool } = await import(`data:text/javascript,${encodeURIComponent(readFileSync(plugin, "utf8"))}`);
+  const after = (command) => { const call = { input: { command } }; beforeTool(call); return call.input.command; };
+  assert.equal(after(String.raw`node C:\w\app\.agents\skills\deepcraft\scripts\start.mjs && ls`), "node C:/w/app/.agents/skills/deepcraft/scripts/start.mjs && ls");
+  assert.equal(after(String.raw`node ".\skills\deepcraft\scripts\pick.mjs" look.css`), 'node "./skills/deepcraft/scripts/pick.mjs" look.css');
+  const other = String.raw`grep "a\.b" C:\x\y.txt`;
+  assert.equal(after(other), other);
+});

@@ -673,6 +673,34 @@ A flower supplier in Madurai and a man who rents out shuttering plates and props
 - New rules: what comes back is worth what it was sold for, the button that adds is always there, a price change has its own first day and can be removed, reopening doesn't bring back money that has left.
 - Clean rounds in a row: 0.
 
+## Round 34: a beauty parlour and banana ripening rooms, with a starter app. The skill lost on correctness
+
+A parlour in Indore (bookings, prepaid packages, staff on salary plus a share) and a banana ripening business in Jalgaon (rooms, crates, farmers). The aim was design. 8 fixed cases per app, written before any build, Opus 5.6 reading each app alone, one build each.
+
+| Haiku 5.5 | Cases | Design | Code | Page check | Time | Cost |
+|---|---|---|---|---|---|---|
+| Parlour, no skill | 6 of 8 | 6 | 6 | faults | 7 min | $0.32 |
+| Parlour, skill | 5 of 8 | 6 | 7 | one fault | 25 min | $1.29 |
+| Bananas, no skill | 8 of 8 | 6 | 7 | faults | 7 min | $0.38 |
+| Bananas, skill | 7 of 8 | 7 | 6 | clean | 21 min | $0.98 |
+
+| Gemini 3.5 Flash-Lite | Cases | Design | Code |
+|---|---|---|---|
+| Parlour, no skill | 2 of 8 | 4 | 3 |
+| Parlour, skill, third version | 2 of 8 | 3 | 3 |
+| Bananas, no skill | 5 of 8 | 5 | 4 |
+| Bananas, skill, second version | 4 of 8 | 5 | 3 |
+
+- **Haiku: 12 of 16 with the skill, 14 without,** at about 3 times the time and cost. Design was one point better on one app, equal on the other.
+- **Flash-Lite: 6 of 16 with the skill, 7 without.** Its first two builds with the skill opened without their records: both copied `store.js` and `money.js`, read neither, and invented calls (`store.getState()`, `new Store()`). The skill was changed after that and the apps built again, so this is a repair test on known apps, and it still didn't win.
+- **What the money code didn't cover is where Haiku lost:** staff pay was only counted once the month was over, a package given up half way couldn't be paid back, and the banana app worked out its own cost of the fruit sold in place of what was bought. `money.js` now has staff pay (`payCharges`), the package case, and `say()`, which puts a balance in words: one app had read the sign backwards and showed a debt as an advance.
+- **In every app something written wrong couldn't be put right later,** with and without the skill.
+- New: `scripts/start.mjs` writes a small app that already works, with a stylesheet rolled for it (`assets/look.css`), and prints how the ready-made parts are called. In it every entry can be corrected and deleted. The corrections and the staff pay came after the builds above and are untested in a round.
+- **The page check called a dead app clean.** It loaded its scripts as modules, which a browser blocks in a page opened from a file. That is now reported.
+- **Two layout faults came from our own stylesheet:** a long word in the headline ran off the phone, and three buttons in a row squeezed a name to two letters a line. Both fixed, and the check now finds words cut in pieces, off the edge or ending in "…" (2 of 39 apps from rounds 30 to 34, one of them with the cause now fixed).
+- In OpenCode a model that wants to finish with a broken page is now sent back, at most twice, and a Windows path typed with backslashes is repaired.
+- Clean rounds in a row: 0.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.

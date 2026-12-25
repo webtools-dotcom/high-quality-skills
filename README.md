@@ -28,7 +28,7 @@ It ships as one short `SKILL.md` plus seven reference files. The agent reads `fl
 
 [`AGENTS.md`](AGENTS.md) holds a short version of the same method. It goes into your tool's always-on rules and tells the agent to load the full skill and `flaws.md` as its first step for any build. [`commands/deepcraft.md`](commands/deepcraft.md) adds a `/deepcraft` command to OpenCode.
 
-**Does it help?** In small tests on a free model it made code noticeably cleaner and shorter, and made screens more focused. It did not change whether tasks passed, because free models already pass easy tasks. The numbers and their limits are in [RESULTS.md](RESULTS.md).
+**Does it help?** In small tests on a free model it made code noticeably cleaner and shorter, and made screens more focused. It did not change whether tasks passed, because free models already pass easy tasks. On whole apps the results go both ways: far ahead in round 33, slightly behind in round 34, and always slower. The numbers and their limits are in [RESULTS.md](RESULTS.md).
 
 ## Install
 
@@ -80,7 +80,7 @@ Models don't reliably run checks they are told to run, so the installer also add
 
 The check clicks everything, but it can't know what a button is for. For that the skill has `walk.mjs`, which uses the app the way its owner would: `node skills/deepcraft/scripts/walk.mjs index.html "tap New order" "fill Price = 500" "tap Save" "reopen" "see 500"`. It stops at the first step that fails and shows what was on the screen.
 
-Left to choose, a model gives every app the same layout. So `scripts/pick.mjs` rolls the two main colours, where the first one goes, two lettering styles to choose from and the page background, once per app.
+Left to choose, a model gives every app the same layout. So `scripts/start.mjs` starts a new app from a small one that already works, and `scripts/pick.mjs` rolls the two main colours, where the first one goes, two lettering styles to choose from and the page background, once per app.
 
 Saving is where generated apps lose data, so the skill hands over that part ready-made: `assets/store.js` handles saving, Undo, a full phone, damaged data, a second tab and midnight. Its tests are beside the checker's. `assets/use-store.ts` does the same for React. Money is the other place, so `assets/money.js` does balances, since when somebody owes, deposits, rent by the day and the month's profit.
 

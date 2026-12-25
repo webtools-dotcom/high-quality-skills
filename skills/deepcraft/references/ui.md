@@ -65,8 +65,12 @@ The first pair you think of is the one every model picks, and with that one forb
 **Where the lead goes** decides the look even more than the colour does, and every model answers it the same way each time. So it is rolled, together with the colours, the lettering and the page. Run this once, before you write the stylesheet:
 
 ```
-node <skill folder>/scripts/pick.mjs
+node "<skill folder>/scripts/pick.mjs" look.css
 ```
+
+(`start.mjs` has done this already if you ran it.) It writes `look.css`: these values, and finished parts for what every app needs (the head with the answer, rows, tiles, forms in a dialog, chips, a ledger table, navigation, the laptop layout). The comment in it shows the HTML. Use those classes and load it before your own `style.css`: spacing, focus, touch sizes and contrast are already right in it, and hand-written ones are where test apps looked unfinished.
+
+**What is left for you is what makes it this owner's app,** and look.css alone doesn't: the object from step 2 as the main thing under the answer (the yard with its stacks, the day as a row of hours, the slip he hands over), drawn in `style.css` with the same variables; the name and its mark; the words. A page that is only an answer and a list is the template again.
 
 Keep what it gives you. If you can't run scripts, take the colours from the two things on your list that nobody would think of first, and divide today's day of the month by 5 and take the remainder: 0, the whole page is the lead with the list as a light sheet on it; 1, the main object itself is filled with it; 2, one solid block at the bottom holds the main action and the navigation; 3, only the answer, in very large figures without a box; 4, a band across the top, cut to a shape from the subject.
 
@@ -77,7 +81,7 @@ Keep what it gives you. If you can't run scripts, take the colours from the two 
 
 ### Write it down as values
 
-Use CSS variables at the top of the stylesheet (or the project's theme file), and only these in the rest. Fill in every blank yourself; there are no default values on purpose.
+`look.css` has them already: fill in the comment at its top, and use only its variables in your own `style.css`. Where you can't use it (a project with its own theme), write them yourself:
 
 ```css
 /* Subject: …   Five things: …, …, …, …, …
@@ -98,7 +102,7 @@ Use CSS variables at the top of the stylesheet (or the project's theme file), an
 ### The first screen of a phone
 
 - The first screen names people and things, not only counts: "Ramesh, 12 days late, ₹2,832 · Remind" instead of "1 late, ₹2,832".
-- The name, the answer and the start of the main list all show without scrolling. Filters, dates and the sample-data strip together take at most a third of the height: put them on one line.
+- The name, the answer and the start of the main list all show without scrolling. Filters and dates take one line.
 - Rows people scan and tap are 52 to 64 px high, so eight or more fit. Leave out text that repeats on every row, such as "Not marked".
 - If something else needs attention today (money to chase, stock running out), show it under the answer in one line each, with its action.
 - **One button on a row: the next step** ("Mark baked"). Edit, cancel, go back and message open when the row itself is tapped. One test app put five buttons on every order, so two orders filled the screen.
@@ -151,7 +155,7 @@ These are the marks of a generated screen. If one appears, replace it with somet
 
 ## 5. Open on believable sample data
 
-A first-time user should see the idea working in one second. On first open, load a believable month of this person's life: local names, local currency, a mix of states (paid, late, ahead, a very long name), and as many rows as they said (40 farmers means 40: with 15 you won't notice that the list needs a search), with a "Sample book, all invented · Clear" strip. Clearing leaves an empty state that says what to do first. Sample data lives in one place, apart from the logic (how: `flaws.md`, section 4). Never open on an empty form or a grid of zeros.
+A first-time user should see the idea working in one second. On first open, load a believable month of this person's life: local names, local currency, a mix of states (paid, late, ahead, a very long name), and as many rows as they said (40 farmers means 40: with 15 you won't notice that the list needs a search), with one quiet line, "Sample book, all invented · Clear", at the end of the page (`.sample`): at the top it was the first thing people saw in every test app. Clearing leaves an empty state that says what to do first. Sample data lives in one place, apart from the logic (how: `flaws.md`, section 4). Never open on an empty form or a grid of zeros.
 
 ## 6. Details a careful person adds
 
