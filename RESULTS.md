@@ -779,6 +779,20 @@ New before the round: `screen.js` holds the starter's buttons, forms, saving, co
 - New in the check: a form whose required list is empty, and `parseFloat` on typed numbers ("10,000" became 10 in both rounds). It now names both broken apps and none of the four Haiku skill apps of rounds 36 and 37.
 - Clean rounds in a row: 0.
 
+## After round 37: what the rounds did wrong
+
+No round had ever been clean, so all of them were read again instead of starting the next one.
+
+- **The bar was never checked against Opus.** "Clean" asked for a worst flaw that is minor, from a judge who is asked for up to four real flaws. No app judged since round 30 met it. Opus 5.6 built the kennel and looms apps without the skill, same judge: 14 of 16 cases, design 7 and 7, code 8 and 8, four real flaws in each app. It fails the bar too. The round 37 Haiku skill apps, judged a second time: 15 of 16, design 6 and 6, code 6 and 6 (first time 7 and 6, 7 and 6, so one point is noise).
+- **Haiku, rounds 31 to 37, 14 apps:** 101 of 112 cases with the skill, 88 without.
+- **Flash-Lite got worse from the starter app on.** Rounds 32 and 33, before it: 14 of 32 with the skill as installed, 15 without. Rounds 34 to 37: 10 of 64 with, 27 without. A direct comparison with the version before the starter is still to come.
+- **Rules in words didn't fix the commonest fault.** Each of the 14 Haiku skill apps had trouble with correcting, cancelling or deleting something old, though `flaws.md` has rules for it. The page check now does it: in an app on `store.js` it saves every kind of record unchanged, deletes it, and reports what else changed, what was left behind and what can't be corrected at all. On the round 37 looms app it finds the judge's worst flaw (a shop's bill moving to the weaver).
+- **Changes went into a round untried.** A trial build now comes before every push.
+
+New in the ready files: `data-do="callOff"` for a booking that doesn't happen, `Money.dueFor()` for what is still due on one booking, "since when" that skips a sale that came back, and a corrected booking that keeps the id and day of its bill.
+
+**Trial build, the same two apps, Haiku with these fixes:** 16 of 16 cases, design 6 and 6, code 6 and 7, both pass the page check. Known apps, so this shows the repair works and nothing more. The judge still found four real flaws in each, most about a correction that doesn't reach the bill. On Flash-Lite the looms app went from 0 to 6 of 8 with the repaired `screen.js`; the kennel build was cut off by the daily limit and doesn't count.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.

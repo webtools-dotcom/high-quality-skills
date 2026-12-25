@@ -59,6 +59,19 @@ FORMS.stay = { title: "Stay", list: "stays", fields: (s, id, e) => who(s, id) + 
     assert.equal((await state()).stays[0].out, true);
     await press({ do: "deliver", id: "no" });
     assert.match(await js(`document.querySelector("#bar").textContent`), /Not yet/);
+    await js(`FORMS.bath = { title: "Bath", fields: () => "", run: (s, f) => { s.stays.find((x) => x.id === f.id).bath = true; } };
+      FORMS.toy = { title: "Toy", list: "stays", fields: () => "", make: (s, f) => { s.stays.find((x) => x.id === f.forId).toy = true; return s; } };`);
+    await press({ form: "bath", id }); assert.equal(await fill({}), "");
+    await press({ form: "toy", id }); assert.equal(await fill({}), "");
+    s = await state();
+    assert.deepEqual([s.stays.length, s.stays[0].bath, s.stays[0].toy], [1, true, true]);
+    await press({ do: "callOff", id });
+    s = await state();
+    assert.ok(s.stays[0].off);
+    assert.deepEqual(mine(s), [["paid", "s-p1", 400]]); // the bill is gone, what was paid is still theirs
+    await press({ do: "edit", id });
+    await fill({ nights: "9" });
+    assert.equal(mine(await state()).length, 1); // and a correction doesn't bring the bill back
     await press({ do: "remove", id });
     s = await state();
     assert.deepEqual([s.stays.length, mine(s).length], [0, 0]);
@@ -91,4 +104,23 @@ test("a form whose list has nothing to choose is named, and so are parseFloat an
   const parse = (text) => readyMadeFindings([{ name: "app.js", text: `"use strict"; ${text}` }, { name: "money.js", text: "" }]).join();
   assert.match(parse("const g = parseFloat(f.grams);"), /Money\.parseAmount/);
   assert.equal(parse("// never parseFloat(x)\nconst g = Money.parseAmount(f.grams);"), "");
+});
+
+test("putting something old right: a save without a change that changes something, a deletion that leaves money behind, a record nobody can correct", { skip: !findBrowser() && "no Chrome or Edge" }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "dc-past-")), file = join(dir, "app.js");
+  execFileSync(process.execPath, [start, dir], { stdio: "ignore" });
+  const app = readFileSync(file, "utf8").replaceAll("\r", ""), screen = readFileSync(join(dir, "screen.js"), "utf8");
+  const swap = (text, a, b) => { assert.ok(text.includes(a), a); return text.replace(a, b); };
+  const look = async () => (await smokeFindings(join(dir, "index.html"))).join("\n");
+  try {
+    assert.doesNotMatch(await look(), /without changing anything|still belongs to it|can't be corrected/);
+    writeFileSync(file, swap(app, 'value="${e.amount ?? ""}"', 'value="${e.amount ? e.amount + 1 : ""}"'));
+    assert.match(await look(), /without changing anything turns amount of it from 2400 into 2401/);
+    writeFileSync(file, swap(swap(app, 'note: "Delivery" },\n', 'note: "Delivery" },\n      { id: "s-e9", who: "s-p1", date: ago(15), kind: "less", amount: 50, sale: "s-e1" },\n'), "const DO = {};", "const DO = {};"));
+    writeFileSync(join(dir, "screen.js"), swap(screen, "if (users)", "if (false)"));
+    assert.match(await look(), /leaves a record that still belongs to it \(entries, kind "less"/);
+    writeFileSync(join(dir, "screen.js"), screen);
+    writeFileSync(file, swap(app, '<button class="open" data-do="edit" data-id="${esc(e.id)}"><b>${esc(e.note)}', '<button class="open" data-tab="month"><b>${esc(e.note)}'));
+    assert.match(await look(), /"entries, kind "cost"" can't be corrected or deleted/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

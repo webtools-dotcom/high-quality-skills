@@ -170,7 +170,7 @@ export function deadNameFindings(files) {
   // The skill's screen.js: data-form is FORMS, data-page is PAGES, data-tab is TABS, data-do is DO or one of its own jobs.
   if (/\bstartScreen\(\{/.test(code)) {
     const own = files.filter((f) => f.name !== "screen.js").map((f) => f.text.replace(/^\s*\/\/.*$/gm, "")).join("\n");
-    for (const [attr, table, ready] of [["data-form", "FORMS", []], ["data-page", "PAGES", []], ["data-tab", "TABS", []], ["data-do", "DO", ["edit", "remove", "back", "close", "hide", "undo", "clear"]]]) {
+    for (const [attr, table, ready] of [["data-form", "FORMS", []], ["data-page", "PAGES", []], ["data-tab", "TABS", []], ["data-do", "DO", ["edit", "remove", "callOff", "back", "close", "hide", "undo", "clear"]]]) {
       const keys = new RegExp(`\\b(?:const|let|var)\\s+${table}\\s*=\\s*\\{\\s*\\}`).test(code) ? new Set() : keysOf(table);
       if (keys) for (const [, used] of own.matchAll(new RegExp(`\\s${attr}=\\\\?["']([\\w-]+)\\\\?["']`, "g")))
         if (!keys.has(used) && !ready.includes(used)) found.add(`${attr}="${used}" is on the page, but ${table} has no "${used}", so pressing it does nothing. Write ${table}.${used}, or take it off the page`);
@@ -274,6 +274,84 @@ const CLICK_NEXT = `(() => { const tried = (window.__dcTried ??= {});
     .sort((a, b) => (tried[a.l] ?? 0) - (tried[b.l] ?? 0) || a.r - b.r);
   if (!list.length) return false;
   tried[list[0].l] = (tried[list[0].l] ?? 0) + 1; list[0].e.click(); return list[0].l; })()`;
+
+// Runs in the page. All 14 apps built with the skill in rounds 31 to 37 had the same fault: something in the past couldn't be put right, or
+// putting it right broke the money tied to it. A rule in flaws.md didn't change that, so the page is tried out: every kind of saved record is
+// opened and saved as it is (then nothing at all may change), and deleted (then nothing may still point to it). Each step is undone again.
+// ponytail: only for apps on the skill's store.js, where the state can be read and undone.
+function tryThePast() {
+  let book; try { book = store; } catch { return []; }
+  if (!book?.get || !book.undo) return [];
+  const found = new Map(), say = (key, text) => found.has(key) || found.set(key, text);
+  const snap = () => JSON.parse(JSON.stringify(book.get()));
+  const all = (s) => Object.entries(s).filter(([, v]) => Array.isArray(v)).flatMap(([list, v]) => v.filter((r) => r?.id).map((r) => ({ list, r, type: r.kind ? `${list}, kind "${r.kind}"` : list })));
+  const byId = (s) => new Map(all(s).map((x) => [x.r.id, x])), visible = (e) => e.getClientRects().length > 0;
+  const plain = (v) => (v === null || v === undefined || Number.isNaN(v) || (Array.isArray(v) && !v.length) || v === false ? "" : typeof v === "object" ? JSON.stringify(v) : String(v).trim());
+  const closeAll = () => document.querySelectorAll("dialog[open]").forEach((d) => d.close());
+  const reset = (before) => { closeAll(); if (JSON.stringify(book.get()) !== before) book.undo(); return JSON.stringify(book.get()) === before; };
+  const TABS = [...document.querySelectorAll("nav button, nav [role=tab]")].filter(visible).length, go = (path) => {
+    closeAll();
+    [...document.querySelectorAll("nav button, nav [role=tab]")].filter(visible)[path[0]]?.click();
+    if (path[1]) twin(path[1])?.click();
+  };
+  const twin = (data) => [...document.querySelectorAll("[data-id]")].find((e) => visible(e) && !e.closest("dialog") && JSON.stringify({ ...e.dataset }) === data);
+  const canFix = new Set(), tried = {}, queue = Array.from({ length: Math.max(TABS, 1) }, (_, i) => [i]), opened = {};
+  const start = performance.now();
+  for (let q = 0; q < queue.length && performance.now() - start < 6000; q++) {
+    const path = queue[q]; go(path);
+    const here = [...new Set([...document.querySelectorAll("[data-id]")].filter((e) => visible(e) && !e.closest("dialog, nav")).map((e) => JSON.stringify({ ...e.dataset })))];
+    for (const data of here) {
+      const d = JSON.parse(data), was = byId(book.get()).get(d.id); if (!was) continue;
+      const job = Object.entries(d).filter(([k]) => k !== "id").map(([k, v]) => `${k}=${v}`).join(), key = `${job}|${was.type}`;
+      if (/remove|delete/i.test(job)) canFix.add(was.type);
+      if ((tried[key] ??= 0) >= 6) continue;
+      tried[key]++;
+      const before = JSON.stringify(book.get()), screen = document.querySelector("main")?.innerHTML;
+      twin(data)?.click();
+      let form = [...document.querySelectorAll("dialog[open] form")].find(visible);
+      if (!form) {
+        if (JSON.stringify(book.get()) === before && !path[1] && document.querySelector("main")?.innerHTML !== screen) { opened[key] = true; queue.push([path[0], data]); }
+        if (!reset(before)) return [...found.values()];
+        go(path); continue;
+      }
+      if (![...form.elements].some((e) => e.type === "hidden" && e.value === d.id)) { closeAll(); continue; } // a new record for this person
+      const empty = [...form.elements].find((e) => visible(e) && e.willValidate && !e.validity.valid);
+      if (empty) {
+        const fills = [...form.elements].some((e) => visible(e) && /^(INPUT|TEXTAREA)$/.test(e.tagName) && !/radio|checkbox|date/.test(e.type) && e.value);
+        if (fills) say("empty" + was.type, `correcting one of "${was.type}" opens with "${(empty.closest("label")?.firstChild?.textContent || empty.name).trim().slice(0, 30)}" empty or refused, although it was saved. Fill every field from the record: value="\${esc(e.name)}", options(s.people, e.who)`);
+        closeAll(); continue;
+      }
+      form.requestSubmit();
+      const old = byId(JSON.parse(before)), now = byId(snap());
+      const gone = [...old.values()].filter((x) => !now.has(x.r.id)), added = [...now.values()].filter((x) => !old.has(x.r.id)), bare = (x) => JSON.stringify({ ...x.r, id: 0 });
+      // A form that fills in what was still open (sent home, closed) is the next step, not a correction.
+      const own = now.get(d.id)?.r ?? {}, step = Object.keys(own).some((k) => plain(own[k]) !== plain(was.r[k]) && (!plain(was.r[k]) || typeof own[k] === "object"));
+      if (step || added.length > gone.length) { if (!reset(before)) return [...found.values()]; go(path); continue; }
+      canFix.add(was.type);
+      const lost = gone.filter((x) => !added.some((y) => bare(y) === bare(x)));
+      for (const x of lost) say("lost" + was.type, `opening one of "${was.type}" and saving it without changing anything removes or rewrites another record (${x.type}: ${bare(x).slice(0, 110)}). Whatever is written again must come out the same`);
+      for (const [id, x] of now) for (const k of new Set([...Object.keys(x.r), ...Object.keys(old.get(id)?.r ?? x.r)])) {
+        const a = old.get(id)?.r[k], b = x.r[k];
+        if (!old.has(id) || /^(updated|edited|changed|saved|touched|note|text|label)/i.test(k) || !plain(a) || plain(a) === plain(b)) continue;
+        say(`${was.type}.${x.type}.${k}`, `opening one of "${was.type}" and saving it without changing anything turns ${k} of ${id === d.id ? "it" : `another record (${x.type})`} from ${JSON.stringify(a) ?? "nothing"} into ${JSON.stringify(b) ?? "nothing"}. ${id === d.id ? "Put what was saved into the field, and keep what the form doesn't ask" : "Change only what belongs to it"}`);
+      }
+      if (!reset(before)) return [...found.values()];
+      go(path); twin(data)?.click(); form = [...document.querySelectorAll("dialog[open] form")].find(visible);
+      const del = form && [...form.closest("dialog").querySelectorAll("button")].find((b) => /delete|remove/i.test(b.textContent));
+      if (del) {
+        del.click();
+        const left = snap(), ids = new Set(byId(left).keys()), dropped = [...old.keys()].filter((id) => !ids.has(id));
+        const stray = all(left).find((x) => Object.entries(x.r).some(([k, v]) => k !== "id" && dropped.includes(v)));
+        if (stray) say("stray" + was.type, `deleting one of "${was.type}" leaves a record that still belongs to it (${stray.type}: ${JSON.stringify(stray.r).slice(0, 110)}), so the money goes on counting for something that is gone. Refuse it and say what to delete first, or take it along`);
+        if (!reset(before)) return [...found.values()];
+      }
+      go(path);
+    }
+  }
+  const s = book.get(), never = [...new Set(all(s).filter((x) => !x.r.of && !canFix.has(x.type) && ("kind" in x.r || "date" in x.r || "phone" in x.r)).map((x) => x.type))];
+  if (canFix.size && never.length) say("never", `a saved record of ${never.slice(0, 5).map((t) => `"${t}"`).join(", ")} can't be corrected or deleted anywhere, so one typing mistake counts for ever. Show each one with its day where the person looks for it, with data-do="edit" data-id="…" (screen.js finds the form that made it) or data-do="remove"`);
+  return [...found.values()].slice(0, 5);
+}
 
 // Runs in the page: a list that must be chosen from and has nothing to choose, so the form can never be saved.
 function emptyList() {
@@ -596,6 +674,13 @@ export async function smokeFindings(htmlFile, { maxClicks = 40, patience, built 
     if (broken)
       look.push(`on a phone the text ${broken}. Give it the room: buttons on a line of their own under the name (flex-wrap), and in a large headline only the figure large, the word after it small`);
     await page.send("Emulation.clearDeviceMetricsOverride");
+
+    step = "putting something old right";
+    if (await evaluate("typeof store !== 'undefined' && !!store?.undo")) {
+      await evaluate("localStorage.clear()"); await open();
+      await evaluate("window.confirm = () => true");
+      for (const text of (await evaluate(`(${tryThePast})()`)) ?? []) errors.push(text);
+    }
 
     // A save that fails (storage full or blocked) must be told to the person, not lost quietly.
     step = "saving while storage is full";

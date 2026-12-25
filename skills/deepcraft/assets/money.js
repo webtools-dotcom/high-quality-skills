@@ -32,6 +32,8 @@
 //   Money.balance(s.entries, "p1")          400: they owe me 400.  -500: I owe them 500 (or they are 500 ahead).  0: settled.
 //   Money.say(s.entries, "p1")             { text: "owes you", amount: 400 }, or "you owe", "paid ahead", "has your advance", "settled".
 //                                           Show this, in a message you share too: apps that read the sign themselves showed a debt as an advance
+//   Money.dueFor(s.entries, booking.id)     700, still to pay for this one booking or order. Money taken
+//                                           without saying what for is counted too, for the oldest bill first
 //   Money.owedSince(s.entries, "p1")        "2026-12-01", the oldest part not covered yet, or null
 //   Money.whoOwes(s.entries)                [{ who, amount, since }], the longest first.  Money.iOwe(s.entries): the same, the other way
 //   Money.ahead(s.entries)                  customers who paid too much, and workers or suppliers holding an advance: neither owes
@@ -119,9 +121,35 @@ function depositHeld(entries, who) {
 function owedSince(entries, who) {
   const now = balance(entries, who), way = Math.sign(now);
   let left = Math.abs(now), since = null;
-  const adds = entries.filter((e) => e.who === who && Math.sign(FLOWS[e.kind] ?? 0) === way).flatMap((e) => e.byDay ?? [e]).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  // What was taken back or paid with one sale (of or job) lowers that sale, not the oldest one: a returned saree is no debt.
+  const own = entries.filter((e) => e.who === who && FLOWS[e.kind]), tied = new Map();
+  for (const e of own) if (Math.sign(FLOWS[e.kind]) === -way && (e.of ?? e.job)) tied.set(e.of ?? e.job, (tied.get(e.of ?? e.job) ?? 0) + e.amount);
+  const rest = (e) => {
+    const key = [e.id, e.of, e.job].find((k) => k && tied.get(k) > 0);
+    if (!key || e.byDay) return e;
+    const cut = Math.min(tied.get(key), e.amount);
+    tied.set(key, tied.get(key) - cut);
+    return { ...e, amount: paise(e.amount - cut) };
+  };
+  const adds = own.filter((e) => Math.sign(FLOWS[e.kind]) === way).map(rest).filter((e) => e.amount > 0).flatMap((e) => e.byDay ?? [e]).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   for (const e of adds) { if (left <= 0) break; since = e.date; left = paise(left - e.amount); }
   return since;
+}
+
+// What is still to pay for one booking or order (its bill has of: id or job: id). Money taken without saying what for pays the oldest bill first,
+// so a booking never asks for money its customer has paid.
+function dueFor(entries, id) {
+  const bill = entries.find((e) => (e.of === id || e.job === id) && e.kind === "charge"), own = entries.filter((e) => e.who === bill?.who && FLOWS[e.kind]);
+  if (!bill) return 0;
+  const jobs = new Map(); // in the order of their first bill
+  let loose = 0;
+  for (const e of [...own].sort((a, b) => a.date.localeCompare(b.date))) {
+    const job = e.of && e.kind !== "charge" ? own.find((x) => x.id === e.of && x.kind === "charge")?.id ?? e.of : e.job ?? e.of ?? (e.kind === "charge" ? e.id : null);
+    if (job) jobs.set(job, (jobs.get(job) ?? 0) + FLOWS[e.kind] * e.amount); else loose -= FLOWS[e.kind] * e.amount;
+  }
+  for (const [job, left] of jobs) if (left < 0) { loose -= left; jobs.set(job, 0); } // too much on one pays for the others
+  for (const [job, left] of jobs) { const pays = Math.min(Math.max(loose, 0), left); loose -= pays; if (job === id) return paise(left - pays); }
+  return 0;
 }
 
 // ---- everyone. One person's advance never lowers what another one owes: these are lists, not one sum. ----
@@ -235,7 +263,7 @@ function problem(entries, entry, today = dayKey()) {
   return "";
 }
 
-return { dayKey, day, addDays, daysBetween, balance, depositHeld, owedSince, whoOwes, iOwe, ahead, month, piecesOut, outSince, rentCharges, payCharges, countAt, countSince, tooMany, say, parseAmount, rupees, problem };
+return { dayKey, day, addDays, daysBetween, balance, dueFor, depositHeld, owedSince, whoOwes, iOwe, ahead, month, piecesOut, outSince, rentCharges, payCharges, countAt, countSince, tooMany, say, parseAmount, rupees, problem };
 })();
 
 globalThis.Money = Money; // for a test, whichever kind of module the project uses

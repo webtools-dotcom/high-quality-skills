@@ -10,6 +10,9 @@
 //   data-form="take" data-id="…"        opens FORMS.take, the id goes to its fields(id)
 //   data-do="edit" data-id="…"          opens the form that made that record, filled in. Works for every record in every list
 //   data-do="remove" data-id="…"        deletes a record and the money written with it. A record that others still use stays, and it says so
+//   data-do="callOff" data-id="…"       a booking or order that doesn't happen: gives it off: "2026-12-25" (today) and takes its bill away. What was
+//                                       paid stays, shown as paid ahead, until you give it back (a form of kind "gaveBack"). Leave records with
+//                                       .off out of what is free, due and to do, and show them as called off
 //   data-do="deliver" data-id="…"       does your own DO.deliver, only for what isn't a form: one tap that changes something
 //
 // `s` is everything that is stored, and it always comes first. In make, run and DO it is a copy: change it right there (s.stays.push(…)).
@@ -18,21 +21,18 @@
 // TABS.month = (s) => ({ answer, view })             two pieces of HTML: the head, and the page under it
 // PAGES.person = (s, id) => ({ answer, view })       the same for one record; return null when it is gone
 // DO.deliver = (s, id) => { s.orders.find((o) => o.id === id).delivered = Money.dayKey(); }
-// DO.callOff = (s, id) => {                          a booking that is called off: its bill goes, the advance stays until you give it back
-//   s.stays.find((b) => b.id === id).off = true;     (with a form of kind "gaveBack")
-//   s.entries = s.entries.filter((e) => !(e.of === id && e.kind === "charge"));
-// };
 // FORMS.take = {
 //   title, save, done,                               the words on top, on the button, and beside Undo
 //   list: "people",                                  where its records go: a list in empty(). Left out: "entries"
 //   kind: "paid",                                    for money: the kind of the entry. Amount, day, note, cash or UPI are then read and checked by themselves
 //   fields: (s, id, e) => "<label>…</label>",        e is the record being corrected, {} for a new one: put value="${esc(e.name)}" in every field
 //   make: (s, f, old) => ({ name: f.name.trim() }),  f is what was typed in; give back the record without id, or a sentence that says what is wrong.
-//                                                    old is the record being corrected, if there is one. Needed for every form without a kind
+//                                                    old is the record being corrected, if there is one. Needed for every form without a kind.
+//                                                    f.forId is the data-id of the button that opened the form: the stay an extra belongs to
 //   also: (s, f, record) => [{ kind: "charge", who: record.who, date: record.date, amount: 1700 }],
 //                                                    money that belongs to this record, such as the bill of a booking. A correction writes it again
 //   live: (s, f) => "4 left on these days, 1,200 in all",   shown in the form while the person types
-//   run: (s, f) => { … },                            instead of all that, when one form changes several records
+//   run: (s, f) => { … },                            instead of all that, when one form changes several records. f.id is the data-id of its button
 // };
 // Also ready to use: esc(text) around every word a person typed, options(s.people, id) for the inside of a <select>, newId(), openForm(name, id).
 // A number a person typed is Money.parseAmount(f.grams), never parseFloat: that turns "10,000" into 10.
@@ -77,7 +77,7 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
   function openForm(name, id, record = {}) {
     const form = need(FORMS, "FORMS", name);
     sheet.innerHTML = `<form data-saves="${esc(name)}"><header><h2>${record.id ? "Correct it" : form.title}</h2><button type="button" class="quiet" data-do="close">Close</button></header>
-      <input type="hidden" name="id" value="${esc(record.id)}">${form.fields(store.get(), id, record)}<p class="live" role="status"></p><p class="error" role="alert"></p>
+      <input type="hidden" name="id" value="${esc(record.id ?? (form.run ? id : ""))}"><input type="hidden" name="forId" value="${esc(id)}">${form.fields(store.get(), id, record)}<p class="live" role="status"></p><p class="error" role="alert"></p>
       <footer>${record.id ? `<button type="button" data-do="remove" data-id="${esc(record.id)}">Delete</button>` : ""}<button class="main">${form.save ?? "Save"}</button></footer></form>`;
     if (!sheet.open) sheet.showModal();
     showLive();
@@ -114,7 +114,8 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
       if (form.make) {
         const more = form.make(s, f, old);
         if (typeof more === "string") return { refuse: more };
-        if (!more) throw new Error(`FORMS.${name}.make has to return the record, or a sentence that says what is wrong`);
+        if ((!more || more === s) && JSON.stringify(s) !== JSON.stringify(store.get())) return undefined; // it wrote the record into s itself, as run does
+        if (!more || more === s) throw new Error(`FORMS.${name}.make has to return the record, or a sentence that says what is wrong`);
         made = { ...made, ...more };
       } else if (!form.kind) throw new Error(`FORMS.${name} needs kind (for money) or make (for any other record)`);
       const before = old?.who, record = { ...old, ...made, id: old?.id ?? newId() };
@@ -124,7 +125,13 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
       }
       put(s[list], record);
 
-      const extra = (form.also?.(s, f, record) ?? []).map((e) => ({ date: record.date < today ? record.date : today, ...e, id: newId(), of: record.id }));
+      // Written again on a correction: same id, and the same day when the form doesn't say another, or "since when" would jump to today.
+      const written = s.entries?.filter((e) => e.of === record.id) ?? [];
+      const extra = (record.off ? [] : form.also?.(s, f, record) ?? []).map((e) => {
+        const at = written.findIndex((w) => w.kind === e.kind), was = at < 0 ? {} : written.splice(at, 1)[0];
+        const day = record.date ?? was.date ?? today;
+        return { date: day < today ? day : today, ...e, id: was.id ?? newId(), of: record.id };
+      });
       if (form.kind && f.paidNow?.trim()) extra.push({ id: newId(), of: record.id, date: record.date, kind: "paid", amount: Money.parseAmount(f.paidNow), who: record.who, mode: f.mode });
       if (extra.length) s.entries = s.entries.filter((e) => e.of !== record.id || !extra.some((x) => x.kind === e.kind)); // the corrected bill takes the place of the old one
       for (const e of extra) {
@@ -161,6 +168,15 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
       openForm(name, at.record.who ?? id, at.record);
     },
     remove,
+    callOff: (id) => {
+      const refused = store.change((s) => {
+        const at = find(s, id);
+        if (!at) throw new Error(`data-do="callOff" got the id "${id}", and no record has it`);
+        at.record.off = Money.dayKey();
+        s.entries = s.entries.filter((e) => e.of !== id || e.kind !== "charge");
+      }, "Called off");
+      if (refused) tell(refused);
+    },
     back: () => { page = null; draw(); scrollTo(0, 0); },
     close: () => sheet.close(),
     hide: () => { note = ""; draw(); },

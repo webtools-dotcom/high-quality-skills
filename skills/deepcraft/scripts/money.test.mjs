@@ -146,3 +146,25 @@ test("things counted from their moves: places, too many, a move written late, a 
   assert.match($.tooMany(moves, m(1, "2026-12-01", 20, undefined, "A")), /can't change now/);
   assert.match($.tooMany(moves, m(5, "2026-12-20", 5, "A", "A")), /two different/);
 });
+
+test("what is still to pay for one booking, when money was taken without saying what for", () => {
+  const e = (kind, amount, day, more) => ({ id: kind + day, who: "a", kind, amount, date: `2026-12-${day}`, ...more });
+  const two = [e("charge", 1600, "01", { of: "A" }), e("charge", 500, "03", { of: "B" })];
+  assert.equal(Money.dueFor(two, "A"), 1600);
+  assert.equal(Money.dueFor([...two, e("paid", 1600, "04")], "A"), 0); // the oldest first
+  assert.equal(Money.dueFor([...two, e("paid", 1600, "04")], "B"), 500);
+  assert.equal(Money.dueFor([...two, e("paid", 500, "04", { job: "B" })], "A"), 1600); // said what for
+  assert.equal(Money.dueFor([...two, e("paid", 700, "04", { job: "B" })], "A"), 1400); // 200 too much on B
+  assert.equal(Money.dueFor([...two, e("less", 100, "04", { of: "A" })], "A"), 1500);
+  assert.equal(Money.dueFor([e("charge", 500, "01"), e("paid", 200, "01", { of: "charge01" }), ...two], "A"), 1600); // a paid-now sale keeps its own rest
+  assert.equal(Money.dueFor(two, "nobody"), 0);
+});
+
+test("a sale that came back is not the one that is still owed", () => {
+  const e = (id, kind, amount, date, more) => ({ id, who: "shop", kind, amount, date, ...more });
+  const old = e("a", "charge", 9000, "2026-10-01"), late = e("b", "charge", 9000, "2026-12-20");
+  assert.equal(Money.owedSince([old, late, e("c", "less", 9000, "2026-12-22", { of: "b" })], "shop"), "2026-10-01");
+  assert.equal(Money.owedSince([{ ...old, job: "n1" }, { ...late, job: "n2" }, e("c", "less", 9000, "2026-12-22", { job: "n2" })], "shop"), "2026-10-01");
+  assert.equal(Money.owedSince([old, late, e("c", "paid", 9000, "2026-12-22")], "shop"), "2026-12-20"); // plain money pays the oldest
+  assert.equal(Money.owedSince([old, late, e("c", "less", 9000, "2026-12-22", { of: "b" }), e("d", "paid", 9000, "2026-12-23")], "shop"), null);
+});
