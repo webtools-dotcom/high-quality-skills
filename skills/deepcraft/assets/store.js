@@ -72,7 +72,9 @@ function createStore({ key, clean, draw, tell }) {
     added: () => [...idsIn(state)].filter((id) => !id.startsWith("s-")).length, // records the person added to the sample book (its ids start with s-)
     undoLabel: () => undo?.label ?? "",
     change(edit, label = "") {
-      const next = structuredClone(state), refuse = edit(next)?.refuse;
+      const next = structuredClone(state), said = edit(next);
+      // return "That room is taken." is a refusal too, as long as nothing was changed: an app that wrote it so showed "Payment recorded".
+      const refuse = typeof said === "string" && JSON.stringify(next) === JSON.stringify(state) ? said : said?.refuse;
       if (refuse) return refuse;
       if (locked || !write(next)) return cantSave();
       undo = label ? { before: state, label } : null;

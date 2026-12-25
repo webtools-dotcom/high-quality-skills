@@ -18,6 +18,12 @@
 //                   "depositBack"  given back
 //   Nobody:         "cost"         diesel, a refill at the plant (no `who`)
 //
+// A bill is always a "charge" of the whole bill, also when it is paid at once: 500 with 300 paid now is a charge of 500 and a
+// paid of 300. A charge of only the unpaid 200 makes the debt and the month's sales wrong. Every entry has a date, a cost too.
+//
+// Money for one booking or order carries its id (job: b.id) from every button that takes it, also the one on the person's page:
+// one app's booking said "700 to pay" for ever while its customer was settled. Moving the booking to someone else moves it all.
+//
 // Goods thrown away or counted are no money entry: they were paid for already. Keep them in their own list.
 //
 // Copy the price onto the entry when it is written ({ kind: "charge", amount: 25 * 300, qty: 25, price: 300 }), so a new

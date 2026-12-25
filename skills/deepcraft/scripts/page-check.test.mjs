@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { smokeFindings, findBrowser, deadNameFindings, refusalFindings } from "./page-check.mjs";
+import { smokeFindings, findBrowser, deadNameFindings, refusalFindings, readyMadeFindings } from "./page-check.mjs";
 const smokeAll = (dir, ...names) => Promise.all(names.map((n) => smokeFindings(join(dir, n + ".html"))));
 const storePage = (load) => `<!doctype html><p id="o"></p><script>
 let list; ${load}
@@ -106,4 +106,40 @@ test("a button that does nothing is named, one that works or is already chosen i
     assert.equal(found.length, 1);
     assert.match(found[0], /pressing "Change bay" does nothing/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("opens every tab of a new app and presses what is there; a tab that crashes or a dead button in it is named", { skip: !findBrowser() && "no Chrome or Edge" }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "dc-tabs-"));
+  try {
+    writeFileSync(join(dir, "index.html"), `<!doctype html><main id="m"></main><nav><button data-tab="a">Today</button><button data-tab="b">Honey</button><button data-tab="c">Month</button></nav><script>
+const views = { a: () => "<button>One</button>".repeat(3), b: () => "<p>40 kg</p><button>Weigh</button>", c: () => ({}).date.slice(0, 7) };
+const draw = (t) => { document.getElementById("m").innerHTML = views[t](); }; draw("a");
+document.addEventListener("click", (e) => { if (e.target.dataset.tab) draw(e.target.dataset.tab); else if (e.target.textContent === "One") e.target.after("done"); });</script>`);
+    const found = (await smokeFindings(join(dir, "index.html"))).join("\n");
+    assert.match(found, /"Month": .*slice/);
+    assert.match(found, /pressing "Weigh" does nothing/);
+    assert.doesNotMatch(found, /pressing "One"/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("a ready-made part used half: no strict mode, counting without a limit", () => {
+  const app = (text) => [{ name: "app.js", text }, { name: "money.js", text: "function countAt() {}" }];
+  assert.match(readyMadeFindings(app("const s = store.get();")).join(), /put "use strict"/);
+  assert.deepEqual(readyMadeFindings(app('// what it is\n"use strict";\nconst s = store.get(); Money.countAt(m, "A", "box"); Money.tooMany(m, x);')), []);
+  assert.match(readyMadeFindings(app('"use strict"; Money.countAt(m, "A", "box");')).join(), /Money\.tooMany/);
+});
+
+test("a tap that only redraws the same list is dead, an Edit that opens an empty form is named, a list nobody can add to too", { skip: !findBrowser() && "no Chrome or Edge" }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "dc-same-"));
+  try {
+    writeFileSync(join(dir, "index.html"), `<!doctype html><div id="m"></div><dialog><form method="dialog"><input id="n" name="kilos"><button>Save</button></form></dialog><script>
+const draw = () => { document.getElementById("m").innerHTML = "<button id=o>Open order</button><button id=e>Edit</button>"; }; draw();
+document.addEventListener("click", (ev) => { if (ev.target.id === "o") draw(); if (ev.target.id === "e") document.querySelector("dialog").showModal(); });</script>`);
+    const found = (await smokeFindings(join(dir, "index.html"))).join("\n");
+    assert.match(found, /pressing "Open order" does nothing/);
+    assert.match(found, /"Edit": the form opens empty/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+  const app = (more) => readyMadeFindings([{ name: "app.js", text: `"use strict";\nconst empty = () => ({ sample: false, workers: [], jobs: [] });\nstore.change((s) => { s.jobs.push(j); ${more} Object.keys(s).forEach((k) => delete s[k]); });` }]).join();
+  assert.match(app(""), /ever adds to workers, so/);
+  assert.equal(app("s.workers.push(w);"), "");
 });

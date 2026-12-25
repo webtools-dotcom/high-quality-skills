@@ -1,3 +1,4 @@
+"use strict"; // keep it first: without it a change to store.get() is lost without an error
 // Plain scripts, no import or export: the browser blocks those in a page opened from a file.
 
 // ---- what is stored. Everything else is worked out when it is shown ----
@@ -139,6 +140,7 @@ const FORMS = {
 
 // Saves a new entry, or the corrected one under its old id. Returns "" when it is saved, or the sentence to show in the form.
 function saveEntry(kind, f, label) {
+  kind = store.get().entries.find((e) => e.id === f.id)?.kind ?? kind; // a correction never turns a wage into a sale
   const entry = { id: f.id || newId(), date: f.date, kind, amount: Money.parseAmount(f.amount) }, entries = [entry];
   if (f.who) entry.who = f.who;
   if (f.note) entry.note = f.note.trim();

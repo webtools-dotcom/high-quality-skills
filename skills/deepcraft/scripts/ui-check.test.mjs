@@ -194,6 +194,12 @@ test("the store: added() counts what the person put into the sample book, people
   o.store.change((s) => { s.people.push({ id: "p1" }); s.sales.push({ id: "1", who: "p1" }); });
   assert.equal(o.store.added(), 2);
 });
+test("the store: a sentence returned without a change is a refusal, a change whose arrow returns text is saved", () => {
+  const o = openStore();
+  assert.equal(o.store.change(() => "Type the amount.", "Paid"), "Type the amount.");
+  assert.equal(o.store.change((s) => (s.list[0] = "renamed")), "");
+  assert.equal(list(o)[0], "renamed");
+});
 test("the store: Undo takes back the last change only, and a refused change leaves nothing", () => {
   const o = openStore();
   o.store.change((s) => { s.list.pop(); }, "Deleted");

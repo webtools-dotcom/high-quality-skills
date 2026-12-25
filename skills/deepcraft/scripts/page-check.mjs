@@ -130,7 +130,7 @@ export function undefinedCallFindings(files) {
 
 export function staticFindings(dir) {
   const files = sources(dir);
-  return [...missingIdFindings(files), ...undefinedCallFindings(files), ...deadNameFindings(files), ...refusalFindings(files)];
+  return [...missingIdFindings(files), ...undefinedCallFindings(files), ...deadNameFindings(files), ...refusalFindings(files), ...readyMadeFindings(files)];
 }
 
 // --- 2b. buttons and forms whose name has nothing behind it ---------------------------------
@@ -168,6 +168,22 @@ export function deadNameFindings(files) {
       if (!keys.has(used)) found.add(`${fn}("${used}") is called, but ${table} has no "${used}", so nothing opens. Write ${table}.${used}`);
   }
   return [...found].slice(0, 6);
+}
+
+// Ready-made parts used half: both mistakes look right on screen and give no error.
+export function readyMadeFindings(files) {
+  const own = files.filter((f) => !/^(store|money)\.js$|\.html?$/.test(f.name)), all = own.map((f) => clean(f.text)).join("\n"), found = [];
+  const loose = own.filter((f) => /\bstore\.get\(/.test(f.text) && !/^\s*(?:(?:\/\/.*|\/\*[\s\S]*?\*\/)\s*)*["']use strict["']/.test(f.text) && !/^\s*(import|export)\b/m.test(f.text)).map((f) => f.name);
+  if (loose.length)
+    found.push(`${loose.join(", ")}: put "use strict"; on the first line${loose.length > 1 ? " of each" : ""}. Without it a change to what store.get() gives is lost without an error (a pass kept showing 8 washes left); with it the browser says where. Then make that change inside store.change()`);
+  const start = all.match(/\bempty\s*=\s*\(\)\s*=>\s*\(\{([\s\S]*?)\n?\}\)/)?.[1];
+  if (start && !/(?<!delete )\b(?:s|st|state|next|draft|data)\[/.test(all)) { // no s[list].push(…): then the names can be followed
+    const never = [...start.matchAll(/([\w$]+)\s*:\s*\[\s*\]/g)].map((m) => m[1]).filter((k) => !new RegExp(`\\.${k}\\s*(?:\\.\\s*(?:push|unshift|splice|concat)\\(|=[^=>])`).test(all));
+    if (never.length) found.push(`nothing in the app ever adds to ${never.join(", ")}, so once the sample book is cleared ${never.length > 1 ? "they stay" : "it stays"} empty for ever, and a form that asks to choose from it can't be saved. Write the form that adds one and its button (or remove the list if nobody needs it)`);
+  }
+  if (/\bMoney\.countAt\(/.test(all) && !/\bMoney\.tooMany\(/.test(all))
+    found.push("things are counted with Money.countAt, but nothing stops somebody from moving or selling more than there are. In store.change(), before the move is saved: const no = Money.tooMany(s.moves, move); if (no) return { refuse: no };");
+  return found;
 }
 
 // store.change() gives the sentence itself. An app that asked for problem.refuse closed the form and lost every refusal.
@@ -248,13 +264,20 @@ const CLICK_NEXT = `(() => { const tried = (window.__dcTried ??= {});
   if (!list.length) return false;
   tried[list[0].l] = (tried[list[0].l] ?? 0) + 1; list[0].e.click(); return list[0].l; })()`;
 
+// Runs in the page: is the open form without a single value a person typed before?
+function blankForm() {
+  const f = [...document.querySelectorAll("dialog[open] form, form")].find((e) => e.getClientRects().length);
+  const typed = f ? [...f.querySelectorAll("input:not([type]), input[type=text], input[type=number], input[type=tel], textarea")].filter((e) => e.getClientRects().length) : [];
+  return typed.length > 0 && typed.every((e) => !e.value);
+}
+
 // Runs in the page: did the last click change anything a person or the browser would notice?
 const WATCH = `(() => { if (window.__dcSame) return; let n = 0;
-  new MutationObserver(() => n++).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
-  for (const [o, k] of [[window, 'open'], [window, 'print'], [navigator, 'share'], [navigator.clipboard ?? {}, 'writeText'], [URL, 'createObjectURL'], [document, 'execCommand'], [HTMLInputElement.prototype, 'click'], [HTMLInputElement.prototype, 'showPicker']])
+  for (const [o, k] of [[window, 'open'], [window, 'print'], [navigator, 'share'], [navigator.clipboard ?? {}, 'writeText'], [URL, 'createObjectURL'], [document, 'execCommand'], [HTMLInputElement.prototype, 'click'], [HTMLAnchorElement.prototype, 'click'], [HTMLInputElement.prototype, 'showPicker']])
     try { const f = o[k]; if (f) o[k] = function (...a) { n++; return f.apply(this, a); }; } catch {}
   document.addEventListener('scroll', () => n++, true); document.addEventListener('focusin', () => n++, true);
-  const state = () => n + '|' + location.href + '|' + JSON.stringify(localStorage) + JSON.stringify(sessionStorage) + scrollY;
+  // What is on the page, not whether it was drawn again: a tap that only redraws the same list does nothing for anybody.
+  const state = () => n + '|' + document.documentElement.outerHTML + [...document.querySelectorAll('input, select, textarea')].map((e) => e.value + e.checked).join() + '|' + location.href + '|' + JSON.stringify(localStorage) + JSON.stringify(sessionStorage) + scrollY;
   let last = ''; window.__dcMark = () => { last = state(); }; window.__dcSame = () => last === state(); })()`;
 
 // Runs in the page: a button that should do something now. The tab or choice that is on already may stay silent, and so may a
@@ -497,23 +520,55 @@ export async function smokeFindings(htmlFile, { maxClicks = 40, patience, built 
     await seeWrong();
 
     await evaluate(WATCH);
-    const dead = new Set(), total = (await evaluate(`${CLICKABLES}.length`)) ?? 0;
+    const dead = new Set(), pressed = new Set(), total = (await evaluate(`${CLICKABLES}.length`)) ?? 0;
     for (let i = 0; i < Math.min(total, maxClicks); i++) {
       // The name first, then the click, so an error or a freeze is reported on this button and not on the one before.
       const label = await evaluate(`(() => { const e = ${CLICKABLES}[${i}];
         return e ? (e.getAttribute('aria-label') || e.textContent || e.value || e.tagName).trim().replace(/\\s+/g, ' ').slice(0, 40) : null; })()`);
       if (label === null || label === undefined) break;
-      step = `clicking "${label}"`;
+      step = `clicking "${label}"`; pressed.add(label);
       const mayBeDead = await evaluate(`(${pressable})(${CLICKABLES}[${i}])`), said = dialogs.length, before = errors.length;
       await evaluate(`(() => { const e = ${CLICKABLES}[${i}]; if (!e) return;
         if (e.tagName === 'SELECT') { e.selectedIndex = (e.selectedIndex + 1) % Math.max(1, e.options.length); e.dispatchEvent(new Event('change', { bubbles: true })); }
         else e.click(); })()`);
       await sleep(150);
       if (mayBeDead && dialogs.length === said && errors.length === before && (await evaluate("window.__dcSame?.()"))) dead.add(label);
+      if (!told.blank && /^(edit|correct)\b/i.test(label) && (await evaluate(`(${blankForm})()`))) errors.push(told.blank = `${step}: the form opens empty, so saving adds a second record and the wrong one stays. Put what was saved into its fields (value="…") with the old id, and save it over the old record`);
       if (!(await evaluate("location.protocol === 'file:'"))) { await open(); await evaluate(WATCH); }
       squeezed ??= await evaluate(`(${squeezedTable})()`);
       broken ??= await evaluate(`(${brokenWords})()`);
       await seeWrong();
+    }
+    // The loop above goes by position and often ends before the tabs: one app crashed on "Month" and was called clean.
+    const TABS = `[...document.querySelectorAll('nav button, nav [role=tab], nav a[href^="#"], [role=tablist] [role=tab]')].filter((e) => e.getClientRects().length)`;
+    const tabs = Math.min((await evaluate(`${TABS}.length`)) ?? 0, 8);
+    for (let t = 0; t < tabs; t++) {
+      step = "opening a tab";
+      await evaluate("localStorage.clear()"); // as on the very first open: once saved, broken sample records are dropped and the crash is gone
+      await open(); await evaluate(WATCH);
+      const tab = await evaluate(`(() => { const e = ${TABS}[${t}]; return e ? (e.getAttribute('aria-label') || e.textContent).trim().replace(/\\s+/g, ' ').slice(0, 40) : ''; })()`);
+      step = `opening the tab "${tab}"`;
+      await evaluate(`${TABS}[${t}]?.click()`);
+      await sleep(120);
+      squeezed ??= await evaluate(`(${squeezedTable})()`); broken ??= await evaluate(`(${brokenWords})()`);
+      await seeWrong();
+      // The buttons only this tab has, each name once.
+      for (let i = 0; i < 12; i++) {
+        const label = await evaluate(`(() => { const known = (window.__dcSeen ??= new Set(${JSON.stringify([...pressed])})), name = (e) => (e.getAttribute('aria-label') || e.textContent || e.value || e.tagName).trim().replace(/\\s+/g, ' ').slice(0, 40);
+          const e = ${CLICKABLES}.find((e) => e.tagName === 'BUTTON' && !e.closest('nav, dialog') && !known.has(name(e))); if (!e) return null; known.add(name(e)); window.__dcNext = e; return name(e); })()`);
+        if (label === null || label === undefined) break;
+        pressed.add(label);
+        step = `opening the tab "${tab}" and clicking "${label}"`;
+        const mayBeDead = await evaluate(`(${pressable})(window.__dcNext)`), said = dialogs.length, before = errors.length;
+        await evaluate("window.__dcNext.click()");
+        await sleep(120);
+        if (mayBeDead && dialogs.length === said && errors.length === before && (await evaluate("window.__dcSame?.()"))) dead.add(label);
+        if (!told.blank && /^(edit|correct)\b/i.test(label) && (await evaluate(`(${blankForm})()`))) errors.push(told.blank = `${step}: the form opens empty, so saving adds a second record and the wrong one stays. Put what was saved into its fields (value="…") with the old id, and save it over the old record`);
+        if (!(await evaluate("location.protocol === 'file:'"))) break;
+        await seeWrong();
+        await evaluate(`document.querySelectorAll('dialog[open]').forEach((d) => d.close())`);
+        await evaluate(`(() => { const e = ${TABS}[${t}]; if (e && !e.hasAttribute('aria-current')) e.click(); })()`); // the button may have led elsewhere
+      }
     }
     if (dead.size)
       errors.push(`pressing ${[...dead].slice(0, 5).map((l) => `"${l}"`).join(", ")} does nothing at all: no dialog, no change on the page, nothing saved. Give it its job, or take it off the page`);

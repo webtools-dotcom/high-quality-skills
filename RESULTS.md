@@ -727,6 +727,33 @@ A car wash in Nagpur (3 bays, passes, a taxi company on credit, washers paid by 
 - New in the starter: money given back and something taken off, a payment that follows its sale when that is corrected or deleted, and this month under the main list.
 - All of that came after the builds and is untested in a round. Clean rounds in a row: 0.
 
+## Round 36: costume rental and Ganesh idols, and a repair run of round 35 on Flash-Lite
+
+**Repair run first.** The round 35 fixes on the same two apps, built again by Gemini 3.5 Flash-Lite: 7 of 16 cases (car wash 2, bees 5), after 1 of 16. Known apps, so this only shows that the repair works. It led to: every tab is opened and its buttons pressed (one app crashed on "Month" and had been called clean), strict mode asked for, a correction keeps the kind of the entry, and part payments spelled out.
+
+**Then two new apps,** a fancy dress rental in Kochi and an idol maker in Pen, skill frozen before the first build with it, 8 fixed cases per app, Opus 5.6 reading each app alone, one build each.
+
+| Haiku 5.5 | Cases | Design | Code | Page check | Time | Cost |
+|---|---|---|---|---|---|---|
+| Costumes, no skill | 6 of 8 | 5 | 6 | one fault | 10 min | $0.52 |
+| Costumes, skill | 7 of 8 | 6 | 6 | clean | 19 min | $0.81 |
+| Idols, no skill | 7 of 8 | 5 | 7 | faults | 8 min | $0.43 |
+| Idols, skill | 8 of 8 | 6 | 7 | clean | 20 min | $1.20 |
+
+| Gemini 3.5 Flash-Lite | Cases | Design | Code | Page check |
+|---|---|---|---|---|
+| Costumes, no skill | 2 of 8 | 5 | 3 | faults |
+| Costumes, skill | 3 of 8 | 5 | 3 | clean, wrongly |
+| Idols, no skill | 5 of 8 | 5 | 3 | faults |
+| Idols, skill | 0 of 8 | 4 | 2 | clean, wrongly |
+
+- **Haiku: 15 of 16 with the skill, 13 without,** at about 2 to 3 times the time and cost. The one case the skill app missed was missed by all four costume apps: the brief didn't say whether the rent is for a day or for the booking, so that case says little.
+- **Flash-Lite: 3 of 16 with the skill, 7 without.** In the idol app every tap on a row passed the button in place of its id, so nothing opened; the list was only drawn again, and the page check took that for a change. Orders couldn't be delivered, and no customer or worker could ever be added.
+- Still wrong in the Haiku skill apps, outside the cases: a payment taken from the booking didn't count on the booking, a booking couldn't be cancelled or changed, an order moved to another customer left its advance behind.
+- New in the check, run again on these apps: a tap that only redraws the same page is dead, an Edit that opens an empty form is named, and so is a list that nothing ever adds to. It now names the dead rows and the missing people form in the idol app, and nothing in the four Haiku skill apps of rounds 35 and 36 except the missing strict mode in the two older ones.
+- `store.js` now also takes a plain sentence as a refusal: one app showed "Payment recorded" for a payment it had refused.
+- These fixes came after the builds and are untested in a round. Clean rounds in a row: 0.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.
