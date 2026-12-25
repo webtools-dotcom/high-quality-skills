@@ -62,7 +62,7 @@ test("Undo can be tapped while a dialog is open, also after the dialog is drawn 
     writeFileSync(join(dir, "left.html"), html(""));
     writeFileSync(join(dir, "kept.html"), html("keepAbove(document.getElementById('bar'))"));
     const [left, kept] = await Promise.all(["left", "kept"].map((n) => smokeFindings(join(dir, n + ".html"))));
-    assert.match(left.join("\n"), /keepAbove\(bar\)/);
+    assert.match(left.join("\n"), /call keepAbove\(document/);
     assert.deepEqual(kept, []);
     const page = await openBrowser(join(dir, "kept.html"));
     try {

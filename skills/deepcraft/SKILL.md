@@ -9,10 +9,10 @@ You already know how to write code. This is about the decisions around it: what 
 
 **Fixing something that already exists?** Read `references/debugging.md` and stop there: `flaws.md`, `build.md` and `ui.md` are for new work, and following them here turns three small fixes into a rewrite.
 
-**Building an app, a feature or a screen? Read `references/flaws.md` now, before writing code**, and check your work against it again at the end. For a whole app, also read `references/build.md` (one app built start to finish), and copy the file that does saving and undo with this command (reading it is not enough: an app that calls `createStore()` without the file in its own folder doesn't open at all):
+**Building an app, a feature or a screen? Read `references/flaws.md` now, before writing code**, and check your work against it again at the end. For a whole app, also read `references/build.md` (one app built start to finish), and copy the file that does saving and undo with this command (reading the file is not enough: an app that calls `createStore()` without the file in its own folder doesn't open at all):
 
 ```
-node -e "fs.copyFileSync('<skill folder>/assets/store.js', 'store.js')"
+cp "<skill folder>/assets/store.js" store.js
 ```
 
 **The last thing you do before you report is run `node <skill folder>/scripts/ui-check.mjs index.html`**, once more after your last edit. It opens the page and presses the buttons. While it lists a crash or a missing file, the app isn't finished.

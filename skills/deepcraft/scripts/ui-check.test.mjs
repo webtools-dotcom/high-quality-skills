@@ -158,6 +158,12 @@ test("the store: a failed save changes nothing, and saving again adds one entry,
   assert.equal(o.store.change((s) => { s.list.push("300"); }, "Saved"), "");
   assert.deepEqual(JSON.parse(o.box.data["app.v1"]).list, ["sample", "300"]);
 });
+test("the store: added() counts what the person put into the sample book, people too", () => {
+  const o = openStore({}, { clean: (d) => d ?? { sample: true, people: [{ id: "s-p1" }], sales: [{ id: "s-1", who: "s-p1" }] } });
+  assert.equal(o.store.added(), 0);
+  o.store.change((s) => { s.people.push({ id: "p1" }); s.sales.push({ id: "1", who: "p1" }); });
+  assert.equal(o.store.added(), 2);
+});
 test("the store: Undo takes back the last change only, and a refused change leaves nothing", () => {
   const o = openStore();
   o.store.change((s) => { s.list.pop(); }, "Deleted");

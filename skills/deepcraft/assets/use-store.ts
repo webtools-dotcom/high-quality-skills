@@ -16,6 +16,7 @@ type Options<T> = {
 };
 type Store<T> = {
   get: () => T;
+  added: () => number; // records typed into the sample book
   change: (edit: (draft: T) => { refuse: string } | void, label?: string) => string; // "" or what went wrong
   undo: () => string;
   undoLabel: () => string;

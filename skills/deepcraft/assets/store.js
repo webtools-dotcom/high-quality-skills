@@ -17,7 +17,8 @@
 //
 // Show an Undo button while store.undoLabel() has text. It needs no timer: the next change replaces it,
 // and the bar's close button calls store.dismiss(). An open dialog covers the rest of the page, so call
-// keepAbove(bar) once, with the element that holds the Undo button and the messages (not in React).
+// keepAbove(bar) once, with the element that holds the Undo button and the messages (not in React). Write that element
+// in the page itself, empty, and fill it when there is something to say.
 const idsIn = (value, found = new Set()) => {
   if (value && typeof value === "object") {
     if (value.id != null) found.add(String(value.id));
@@ -58,6 +59,7 @@ function createStore({ key, clean, draw, tell }) {
 
   return {
     get: () => state, // ask again at every draw; a copy you keep goes stale
+    added: () => [...idsIn(state)].filter((id) => !id.startsWith("s-")).length, // records the person added to the sample book (its ids start with s-)
     undoLabel: () => undo?.label ?? "",
     change(edit, label = "") {
       const next = structuredClone(state), refuse = edit(next)?.refuse;

@@ -611,6 +611,39 @@ A used-phone shop with instalments and exchanges, and six ice cream carts that s
 - **Flash-Lite again, with round 30's fix:** both apps now have the store file. The papad build ran the checker, fixed what it found and works, with one message hidden behind a dialog. The JCB build skipped the checker, called the store the wrong way and is still broken.
 - Clean rounds in a row: 0.
 
+## Round 32: cylinders and tomatoes, and a check for generic screens
+
+An oxygen cylinder rental and a tomato commission agent. 8 fixed cases per app, written before any build, Opus 5.6 reading each app alone.
+
+| Haiku 5.5 | Cases | Design | Code | Page check | Time | Cost |
+|---|---|---|---|---|---|---|
+| Cylinders, no skill | 7 of 8 | 6 | 7 | clean | 8 min | $0.32 |
+| Cylinders, skill | 7 of 8 | 6 | 7 | clean | 19 min | $0.84 |
+| Tomatoes, no skill | 8 of 8 | 6 | 7 | number boxes | 4 min | $0.10 |
+| Tomatoes, skill | 8 of 8 | 6 | 8 | clean | 17 min | $0.74 |
+
+| Gemini 3.5 Flash-Lite | Cases | Design | Code | Page check at the time |
+|---|---|---|---|---|
+| Cylinders, no skill | 3 of 8 | 4 | 3 | faults |
+| Cylinders, skill without the hook | 1 of 8 | 4 | 2 | clean |
+| Cylinders, skill as installed | 2 of 8 | 4 | 2 | clean |
+| Tomatoes, no skill | 4 of 8 | 5 | 3 | faults |
+| Tomatoes, skill without the hook | 7 of 8 | 4 | 4 | clean |
+| Tomatoes, skill as installed | 1 of 8 | 3 | 3 | clean, but wrong: see below |
+
+- **On Haiku the skill made no measurable difference to the money cases** (15 of 16 both ways) and one point to the code of one app. The judge gave all four designs a 6. It cost 2.6 to 7 times as much.
+- **On Flash-Lite the skill does not make the money right.** Without the skill 7 of 16, with the text alone 8, as installed 3. One build each, so the differences between them are mostly luck; that all three are far too low is not.
+- **A mistake in the test:** the first Flash-Lite builds ran without the hook that the installer sets up, so they were made again as installed. In a second build without the hook (tomatoes) the model printed "Testing app syntax and structure", never ran the checker, and handed over a blank page.
+- The two skill builds took 17 and 19 minutes, against 19 and 21 in round 31. Different apps on a busy laptop, so this is not proof of a speed-up.
+- Confirmed by running the code of the two Haiku skill apps: rotten crates couldn't be written down once the farmer had been paid in full; the Clear button didn't count the farmers and buyers the owner had added; every new cylinder started as full. Read in the code: a give-out with a wrong price couldn't be corrected, and a payment ₹500 too high was refused. **That last one was our own rule.**
+- Changed: a payment above what is owed is asked about and kept, what has happened is written down and never refused, the owner starts in the middle, every kind of entry can be put right, a row doesn't contradict its page. `store.added()` does the counting for Clear.
+- New in the page check: a grid of number boxes with no leading number, headings such as "Quick Actions", and tables that don't fit a phone. On 14 apps from rounds 30 to 32 it flags all 6 built without the skill, all 4 of Flash-Lite's with the skill, and none of Haiku's 4 with the skill. The rule was adjusted once on those same apps, after a false alarm.
+- That check changed a screen: a Flash-Lite cylinder app was first saved with four number boxes and a table too wide for a phone; after the report it had one leading number and the customers by name. The next build got round it by stacking the boxes, so the check now looks at laptop width too.
+- **The page check called a broken app clean:** the installed tomato build showed "NaN crates unsold" and no sale could be saved. It now reports NaN, undefined, [object Object] and Invalid Date on screen, on opening and after each tap.
+- The command that copies `store.js` failed again on backslashes. It is now a plain `cp`, tried in Bash and PowerShell.
+- Next: tested money code to copy, as `store.js` already is for saving. The models use code they are given and skip rules they have read.
+- Clean rounds in a row: 0.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.

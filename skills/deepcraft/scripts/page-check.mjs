@@ -6,7 +6,7 @@
 //   leftoverFindings(dir) browser profiles left in the project by the agent's own test runs.
 //   smokeFindings(html)  opens the page in a headless Chrome or Edge, clicks every button,
 //                        checks that sample data stays cleared and unreadable saved data is not
-//                        overwritten (on opening or by the next save), then reloads it with junk saved data, and reports what broke.
+//                        overwritten (on opening or by the next save), that the first screen isn't a generic dashboard, then reloads it with junk saved data, and reports what broke.
 //                        Skipped silently when no browser is found or Node has no WebSocket.
 //                        Set DEEPCRAFT_BROWSER to a browser's path to choose one.
 
@@ -208,6 +208,46 @@ function dateShown(shift) {
     .some((s) => new RegExp(`(^|[^0-9A-Za-z])${s.replaceAll("/", "\\/")}($|[^0-9A-Za-z])`).test(document.body.innerText));
 }
 
+// Runs in the page, on the first screen at phone width: the marks of a dashboard that would suit any business.
+function genericLook() {
+  const visible = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.top + scrollY < 1000; };
+  const text = (e) => e.innerText.trim().replace(/\s+/g, " ");
+  const boxed = (e) => { const s = getComputedStyle(e); return s.boxShadow !== "none" || parseFloat(s.borderTopWidth) > 0 || !/^rgba\(0, 0, 0, 0\)$/.test(s.backgroundColor); };
+  // A number box holds a label and one amount, nothing else. Day cells ("Mon 12") and buttons are not number boxes.
+  const isBox = (e) => visible(e) && boxed(e) && !e.closest("button, a, table, nav, dialog, form") && !e.querySelector("button, a, input, select") && text(e).length < 70
+    && [...e.querySelectorAll("*")].some((c) => !c.children.length && /^[~\u20b9$+-]*\s*\d[\d,.]*(\s*(\/\s*\d+|%|\w{1,8}))?$/.test(text(c))) && /[a-z]{4,}/i.test(text(e));
+  const label = (e) => text(e).replace(/[~\u20b9$]?\s*\d[\d,.]*(\s*\/\s*\d+)?/g, "").trim().slice(0, 25);
+  // Small boxes under one much larger number are fine: that number leads.
+  const size = (e) => parseFloat(getComputedStyle(e).fontSize), numbers = (root) => [...root.querySelectorAll("*")].filter((e) => !e.children.length && /\d/.test(e.textContent) && visible(e));
+  const led = (kids) => { const top = kids[0].getBoundingClientRect().top, most = Math.max(...kids.flatMap(numbers).map(size)); return numbers(document.body).some((e) => e.getBoundingClientRect().top < top && size(e) >= most * 1.5); };
+  let boxes = null;
+  for (const parent of document.querySelectorAll("body *")) {
+    const kids = [...parent.children].filter(isBox), tops = new Set(kids.map((k) => Math.round(k.getBoundingClientRect().top)));
+    if (kids.length >= 3 && kids.length <= 8 && tops.size < kids.length && new Set(kids.map(label)).size === kids.length && !led(kids)) { boxes = kids.map(label).slice(0, 4); break; }
+  }
+  const title = [...document.querySelectorAll("h1, h2, h3, h4, [class*=title], [class*=heading]")].filter(visible).map(text).find((t) => /^(quick actions?|recent activity|at a glance|dashboard|dashboard overview|key metrics|quick stats)$/i.test(t));
+  return { boxes, title };
+}
+
+// Runs in the page: a value the code got wrong, standing on screen as text ("NaN crates", "Since undefined"). Gives the line, or null.
+function brokenValue() {
+  return document.body.innerText.split("\n").find((l) => /\bNaN\b|\bundefined\b|\[object Object\]|Invalid Date/.test(l))?.trim().slice(0, 80) ?? null;
+}
+
+// Runs in the page: a table with four or more columns that doesn't fit a phone. Gives its headings, or null.
+function squeezedTable() {
+  for (const t of document.querySelectorAll("table")) {
+    const r = t.getBoundingClientRect(), heads = [...(t.rows[0]?.cells ?? [])];
+    if (!r.width || !r.height || heads.length < 4 || getComputedStyle(t.rows[0]).display !== "table-row") continue;
+    let box = t.parentElement;
+    while (box && box !== document.body && !/auto|scroll|hidden/.test(getComputedStyle(box).overflowX)) box = box.parentElement;
+    const lines = (c) => { const range = document.createRange(); range.selectNodeContents(c); return new Set([...range.getClientRects()].map((q) => Math.round(q.top / 8))).size; };
+    const wide = r.width > (box ? box.clientWidth : innerWidth) + 4 || r.right > innerWidth + 4;
+    if (wide || [...t.rows].slice(0, 8).some((row) => [...row.cells].some((c) => !c.querySelector("button, br, div, small, p") && lines(c) >= 3))) return heads.map((h) => h.innerText.trim().replace(/\s+/g, " ")).filter(Boolean).slice(0, 6).join(", ");
+  }
+  return null;
+}
+
 const FROZEN = "the page stopped answering";
 
 // Opens a page in a headless browser with an empty profile. Throws when there is no browser to use.
@@ -309,7 +349,23 @@ export async function smokeFindings(htmlFile, { maxClicks = 40, patience, built 
       errors.push(`${shown.join(", ")} has the hidden attribute but is on screen (or will be, once its dialog opens), because a display rule in the CSS (such as .toast { display: flex }) wins over hidden. Add [hidden] { display: none !important; } to the CSS`);
 
     if (await evaluate("typeof keepAbove === 'function' && !!document.querySelector('dialog') && !document.querySelector('[data-above]')"))
-      errors.push("nobody can tap Undo or read a message while a dialog is open, because the dialog covers the rest of the page. Call keepAbove(bar) from store.js once, with the element that holds the Undo button and the messages");
+      errors.push("nobody can tap Undo or read a message while a dialog is open, because the dialog covers the rest of the page. Write one empty <div id=\"bar\"></div> in the page itself, draw the Undo button and the messages inside it, and call keepAbove(document.getElementById(\"bar\")) once, right after createStore(). It has to be an element that is always there: one made only when there is something to undo doesn't exist yet at that moment");
+
+    await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    const look = [], generic = (await evaluate(`(${genericLook})()`)) ?? {};
+    if (!generic.boxes) { // stacked on a phone, side by side on a laptop: the same boxes
+      await page.send("Emulation.setDeviceMetricsOverride", { width: 1100, height: 800, deviceScaleFactor: 1, mobile: false });
+      generic.boxes = (await evaluate(`(${genericLook})()`))?.boxes;
+      await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    }
+    if (generic.boxes)
+      look.push(`the first screen opens with a grid of number boxes (${generic.boxes.join(", ")}), the look of every generated dashboard. Keep the one number this person opens the app for, large, with the reason in words under it. Below it name the people or things to act on today, each with its button. Move the other numbers to the screens they belong to, or into one sentence`);
+    if (generic.title)
+      look.push(`the first screen has a part called "${generic.title}", which would suit any business. Put each button beside the thing it acts on (Collect next to the person who owes), and name a part by what it holds ("Owes you money", "Going out today")`);
+    let squeezed = await evaluate(`(${squeezedTable})()`);
+    let wrong = null;
+    const seeWrong = async () => { if (wrong) return; wrong = await evaluate(`(${brokenValue})()`); if (wrong) errors.push(`${step}: the screen shows "${wrong}". A number or name is worked out from a field that isn't there or has another name (compare the names in the sample data, in the form and in the sum)`); };
+    await seeWrong();
 
     const total = (await evaluate(`${CLICKABLES}.length`)) ?? 0;
     for (let i = 0; i < Math.min(total, maxClicks); i++) {
@@ -323,7 +379,12 @@ export async function smokeFindings(htmlFile, { maxClicks = 40, patience, built 
         else e.click(); })()`);
       await sleep(150);
       if (!(await evaluate("location.protocol === 'file:'"))) await open();
+      squeezed ??= await evaluate(`(${squeezedTable})()`);
+      await seeWrong();
     }
+    if (squeezed)
+      look.push(`a table (${squeezed}) doesn't fit a phone: its words break over three lines or it runs off the side. Under 600px make each row a block: the name and the amount on the first line, the rest in small text under it, then the button`);
+    await page.send("Emulation.clearDeviceMetricsOverride");
 
     // A save that fails (storage full or blocked) must be told to the person, not lost quietly.
     step = "saving while storage is full";
@@ -415,6 +476,7 @@ export async function smokeFindings(htmlFile, { maxClicks = 40, patience, built 
       await evaluate(`(() => { const k = Object.keys(localStorage); k.forEach((key, i) => localStorage.setItem(key, ['{}', '[]', 'null', '{"version":0}'][i % 4])); })()`);
       await open();
     }
+    errors.push(...look); // last: what is broken comes first
   } catch (e) {
     if (e.message === FROZEN) errors.push(`${step}: ${FROZEN}, so the person's phone freezes there. Look for a loop that never ends`);
     // no browser, blocked port, odd page: stay silent rather than block the agent
