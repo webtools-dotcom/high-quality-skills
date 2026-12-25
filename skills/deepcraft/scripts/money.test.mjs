@@ -127,3 +127,22 @@ test("a package given up half way, and a balance in words", () => {
   assert.deepEqual([[e("charge", 5)], [e("paid", 5)], [e("earned", 5)], [e("paidOut", 5)]].map((l) => $.say(l, "a").text), ["owes you", "paid ahead", "you owe", "has your advance"]);
   assert.deepEqual(["1,500/-", "₹1500", "15-", "1500/-x"].map($.parseAmount), [1500, 1500, null, null]);
 });
+
+test("a wage by the day and by the piece, with an advance", () => {
+  const work = [...Array(10)].map((_, i) => ({ date: `2026-12-${String(i + 1).padStart(2, "0")}`, days: 1 }));
+  const pay = $.payCharges({ id: "r", who: "r", terms: [{ from: "2026-12-01", perDay: 400, perPiece: 20 }], work: [...work, { date: "2026-12-04", pieces: 30 }], today: "2026-12-25" });
+  assert.deepEqual($.say([...pay, e("paidOut", 1000, "2026-12-05", "r")], "r"), { text: "you owe", amount: 3600 });
+});
+
+test("things counted from their moves: places, too many, a move written late, a correction", () => {
+  const m = (id, date, qty, from, to) => ({ id, date, item: "box", qty, from, to });
+  const moves = [m(1, "2026-12-01", 70, undefined, "A"), m(2, "2026-12-01", 50, undefined, "B"), m(3, "2026-12-10", 30, "A", "B")];
+  assert.deepEqual([$.countAt(moves, "A", "box"), $.countAt(moves, "B", "box"), $.countAt(moves, "A", "box", "2026-12-09"), $.countAt(moves, "A", "jar")], [40, 80, 70, 0]);
+  assert.deepEqual([$.countSince(moves, "A", "box"), $.countSince(moves, "C", "box")], ["2026-12-01", null]);
+  assert.equal($.tooMany(moves, m(4, "2026-12-20", 60, "A", "B")), "Only 40 are there on 20 Dec.");
+  assert.equal($.tooMany(moves, m(4, "2026-12-20", 40, "A")), "");
+  assert.match($.tooMany(moves, m(4, "2026-12-05", 50, "A")), /^Only 40 are there/); // the 30 that leave on the 10th are missing then
+  assert.equal($.tooMany(moves, m(3, "2026-12-10", 70, "A", "B")), "");
+  assert.match($.tooMany(moves, m(1, "2026-12-01", 20, undefined, "A")), /can't change now/);
+  assert.match($.tooMany(moves, m(5, "2026-12-20", 5, "A", "A")), /two different/);
+});

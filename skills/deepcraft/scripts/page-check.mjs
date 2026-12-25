@@ -94,10 +94,11 @@ function templateCode(s) {
   return out;
 }
 
+// Quoted strings and comments taken out, so words in text aren't read as calls.
+const clean = (s) => templateCode(s).replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:\\])\/\/.*$/gm, "$1").replace(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g, '""');
+
 export function undefinedCallFindings(files) {
   const code = files.map((f) => ({ name: f.name, js: scriptOf(f) }));
-  // Strip quoted strings and comments so words in text aren't read as calls.
-  const clean = (s) => templateCode(s).replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:\\])\/\/.*$/gm, "$1").replace(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g, '""');
   const all = code.map((c) => clean(c.js)).join("\n");
   const defined = new Set();
   const add = (list) => list.split(",").forEach((p) => { const n = p.replace(/[{}[\]\s.]|=.*$/g, "").split(":").pop(); if (n) defined.add(n); });
@@ -129,7 +130,53 @@ export function undefinedCallFindings(files) {
 
 export function staticFindings(dir) {
   const files = sources(dir);
-  return [...missingIdFindings(files), ...undefinedCallFindings(files)];
+  return [...missingIdFindings(files), ...undefinedCallFindings(files), ...deadNameFindings(files), ...refusalFindings(files)];
+}
+
+// --- 2b. buttons and forms whose name has nothing behind it ---------------------------------
+// DO[button.dataset.do]() with data-do="editCar" in the page and no editCar in DO: nothing happens, and no error
+// either once somebody wrote "if (fn) fn()". The same for openForm("takeMoney") and FORMS[name].
+
+export function deadNameFindings(files) {
+  const js = files.map(scriptOf).join("\n"), code = clean(js), raw = files.map((f) => f.text).join("\n");
+  const keysOf = (table) => {
+    const start = code.search(new RegExp(`\\b(?:const|let|var)\\s+${table}\\s*=\\s*\\{`));
+    if (start < 0 || new RegExp(`Object\\.assign\\(\\s*${table}\\b|\\b${table}\\[[^\\]]+\\]\\s*=[^=]`).test(code)) return null; // filled somewhere else
+    const keys = new Set([...code.matchAll(new RegExp(`\\b${table}\\.([\\w$]+)\\s*=[^=]`, "g"))].map((m) => m[1]));
+    let depth = 0, text = "", i = code.indexOf("{", start);
+    for (; i < code.length; i++) {
+      const c = code[i];
+      if ("{([".includes(c)) { if (depth++) text += "("; }
+      else if ("})]".includes(c)) { if (--depth === 0) break; text += ")"; }
+      else if (depth === 1) text += c;
+    }
+    if (depth || /\.\.\.|""\s*[:(]|\(\)\s*:/.test(text)) return null; // spread, quoted or computed names: can't tell
+    for (const m of text.matchAll(/(?:^|,)\s*(?:async\s+|\*\s*)?([\w$]+)\s*(?=[:,(]|$)/g)) keys.add(m[1]);
+    return keys.size ? keys : null;
+  };
+  const found = new Set();
+  // Listeners that read it into a name first: const fn = DO[button.dataset.do]
+  for (const [, table, name] of code.matchAll(/\b([A-Za-z_$][\w$]*)\s*\[\s*[\w$.]+\.dataset\.([\w$]+)\s*\]/g)) {
+    const keys = keysOf(table), attr = `data-${name.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase())}`;
+    if (keys) for (const [, used] of raw.matchAll(new RegExp(`\\s${attr}=\\\\?["']([\\w-]+)\\\\?["']`, "g")))
+      if (!keys.has(used)) found.add(`${attr}="${used}" is on the page, but ${table} has no "${used}", so pressing it does nothing. Write ${table}.${used}, or take it off the page`);
+  }
+  // function openForm(name) { const form = FORMS[name]; … }   called as openForm("takeMoney")
+  for (const [, fn, arg, body] of code.matchAll(/\bfunction\s+([\w$]+)\s*\(\s*([\w$]+)[^)]*\)\s*\{([\s\S]{0,240})/g)) {
+    const table = body.match(new RegExp(`\\b([A-Za-z_$][\\w$]*)\\s*\\[\\s*${arg.replace(/\$/g, "\\$")}\\s*\\]`))?.[1], keys = table && keysOf(table);
+    if (keys) for (const [, used] of js.matchAll(new RegExp(`\\b${fn.replace(/\$/g, "\\$")}\\(\\s*["']([\\w$-]+)["']`, "g")))
+      if (!keys.has(used)) found.add(`${fn}("${used}") is called, but ${table} has no "${used}", so nothing opens. Write ${table}.${used}`);
+  }
+  return [...found].slice(0, 6);
+}
+
+// store.change() gives the sentence itself. An app that asked for problem.refuse closed the form and lost every refusal.
+export function refusalFindings(files) {
+  if (!files.some((f) => /\bcreateStore\(\{/.test(f.text) && f.name !== "store.js")) return [];
+  return files.filter((f) => f.name !== "store.js").flatMap((f) => {
+    const m = clean(scriptOf(f)).match(/\b([\w$]+)\??\.refuse\b(?!\s*=[^=])/);
+    return m ? [`${f.name}: ${m[1]}.refuse is always empty, because store.change() gives the sentence itself: "" when it is saved, or "That bay is taken." So the form closes as if it was saved. Write: if (${m[1]}) show ${m[1]} in the form; else close it`] : [];
+  });
 }
 
 // --- 3. load the page and click everything ------------------------------------------------
@@ -200,6 +247,23 @@ const CLICK_NEXT = `(() => { const tried = (window.__dcTried ??= {});
     .sort((a, b) => (tried[a.l] ?? 0) - (tried[b.l] ?? 0) || a.r - b.r);
   if (!list.length) return false;
   tried[list[0].l] = (tried[list[0].l] ?? 0) + 1; list[0].e.click(); return list[0].l; })()`;
+
+// Runs in the page: did the last click change anything a person or the browser would notice?
+const WATCH = `(() => { if (window.__dcSame) return; let n = 0;
+  new MutationObserver(() => n++).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+  for (const [o, k] of [[window, 'open'], [window, 'print'], [navigator, 'share'], [navigator.clipboard ?? {}, 'writeText'], [URL, 'createObjectURL'], [document, 'execCommand'], [HTMLInputElement.prototype, 'click'], [HTMLInputElement.prototype, 'showPicker']])
+    try { const f = o[k]; if (f) o[k] = function (...a) { n++; return f.apply(this, a); }; } catch {}
+  document.addEventListener('scroll', () => n++, true); document.addEventListener('focusin', () => n++, true);
+  const state = () => n + '|' + location.href + '|' + JSON.stringify(localStorage) + JSON.stringify(sessionStorage) + scrollY;
+  let last = ''; window.__dcMark = () => { last = state(); }; window.__dcSame = () => last === state(); })()`;
+
+// Runs in the page: a button that should do something now. The tab or choice that is on already may stay silent, and so may a
+// form's own submit button (the browser asks for the empty fields first).
+function pressable(e) {
+  window.__dcMark?.();
+  if (!e || e.tagName !== "BUTTON" || e.closest("nav, [role=tablist], [inert]") || (e.form && e.type === "submit")) return false;
+  return !["aria-current", "aria-selected", "aria-pressed", "aria-checked"].some((a) => e.hasAttribute(a)) && !/\b(active|selected|current|on|is-\w+)\b/.test(e.className) && !/^undo$/i.test(e.textContent.trim()); // there may be nothing to undo
+}
 
 // Runs in the page: does it show the date `shift` ms from now, in a common written form?
 function dateShown(shift) {
@@ -432,22 +496,27 @@ export async function smokeFindings(htmlFile, { maxClicks = 40, patience, built 
       if (wrong) return; wrong = await evaluate(`(${brokenValue})()`); if (wrong) errors.push(`${step}: the screen shows "${wrong}". A number or name is worked out from a field that isn't there or has another name (compare the names in the sample data, in the form and in the sum)`); };
     await seeWrong();
 
-    const total = (await evaluate(`${CLICKABLES}.length`)) ?? 0;
+    await evaluate(WATCH);
+    const dead = new Set(), total = (await evaluate(`${CLICKABLES}.length`)) ?? 0;
     for (let i = 0; i < Math.min(total, maxClicks); i++) {
       // The name first, then the click, so an error or a freeze is reported on this button and not on the one before.
       const label = await evaluate(`(() => { const e = ${CLICKABLES}[${i}];
         return e ? (e.getAttribute('aria-label') || e.textContent || e.value || e.tagName).trim().replace(/\\s+/g, ' ').slice(0, 40) : null; })()`);
       if (label === null || label === undefined) break;
       step = `clicking "${label}"`;
+      const mayBeDead = await evaluate(`(${pressable})(${CLICKABLES}[${i}])`), said = dialogs.length, before = errors.length;
       await evaluate(`(() => { const e = ${CLICKABLES}[${i}]; if (!e) return;
         if (e.tagName === 'SELECT') { e.selectedIndex = (e.selectedIndex + 1) % Math.max(1, e.options.length); e.dispatchEvent(new Event('change', { bubbles: true })); }
         else e.click(); })()`);
       await sleep(150);
-      if (!(await evaluate("location.protocol === 'file:'"))) await open();
+      if (mayBeDead && dialogs.length === said && errors.length === before && (await evaluate("window.__dcSame?.()"))) dead.add(label);
+      if (!(await evaluate("location.protocol === 'file:'"))) { await open(); await evaluate(WATCH); }
       squeezed ??= await evaluate(`(${squeezedTable})()`);
       broken ??= await evaluate(`(${brokenWords})()`);
       await seeWrong();
     }
+    if (dead.size)
+      errors.push(`pressing ${[...dead].slice(0, 5).map((l) => `"${l}"`).join(", ")} does nothing at all: no dialog, no change on the page, nothing saved. Give it its job, or take it off the page`);
     if (squeezed)
       look.push(`a table (${squeezed}) doesn't fit a phone: its words break over three lines or it runs off the side. Under 600px make each row a block: the name and the amount on the first line, the rest in small text under it, then the button`);
     if (broken)

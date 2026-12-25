@@ -25,7 +25,7 @@
 //
 //   Money.balance(s.entries, "p1")          400: they owe me 400.  -500: I owe them 500 (or they are 500 ahead).  0: settled.
 //   Money.say(s.entries, "p1")             { text: "owes you", amount: 400 }, or "you owe", "paid ahead", "has your advance", "settled".
-//                                           Show this: apps that read the sign themselves showed a debt as an advance
+//                                           Show this, in a message you share too: apps that read the sign themselves showed a debt as an advance
 //   Money.owedSince(s.entries, "p1")        "2026-12-01", the oldest part not covered yet, or null
 //   Money.whoOwes(s.entries)                [{ who, amount, since }], the longest first.  Money.iOwe(s.entries): the same, the other way
 //   Money.ahead(s.entries)                  customers who paid too much, and workers or suppliers holding an advance: neither owes
@@ -52,6 +52,8 @@
 //   const all = [...s.entries, ...pay];          pay is one "earned" for each month; an advance is a "paidOut"
 //   Money.say(all, worker.id)                    { text: "you owe", amount: 6600 }
 //
+// A wage by the day, by the piece, or both: terms [{ from, perDay: 400, perPiece: 20 }], work [{ date, days: 1 }, { date, pieces: 3 }]
+// (days: 0.5 for half a day; one row for each day somebody came, so it can be corrected). It is all the same payCharges.
 // Pass `all` to month() too, or the profit forgets the staff. Someone who left: until: "2026-12-15".
 //
 // In a test file (*.test.mjs): import "./money.js"; and then use Money.
@@ -68,6 +70,17 @@
 // goes out counts, the day it comes back doesn't (say so on the screen). Keep the rates in s.rates only: a copy on the rental
 // misses the next new rent. A lost piece is two things in one change: a "charge", and a move with qty: -1, or its rent runs on
 // for ever. It never comes back to the yard, so take it off the number you own too.
+// A price agreed for the whole time ("25 boxes at 1,500 each, from the 1st to the 30th") is one "charge" of 37,500, not this.
+//
+// Things that are counted (kilos in stock, boxes at a place, crates with a shop): store each move, never the number that is left.
+// `from` is left out for what is new (bought, made, harvested), `to` for what is gone (sold, dead, stolen, thrown away):
+//
+//   s.moves: [{ id, date, item: "box", qty: 70, to: "farmA" }, { id, date, item: "box", qty: 30, from: "farmA", to: "farmB" }]
+//   Money.countAt(s.moves, "farmA", "box")     40        Money.countSince(s.moves, "farmA", "box")   since when some are there
+//   Money.tooMany(s.moves, move)               "" or "Only 40 are there on 20 Dec." Call it in store.change() before you save a
+//                                              move, and refuse with it. For a correction pass the move with its old id.
+//   A sale of 30 jars of 1 kg is a "charge" and, in the same change, a move of 30 out of that honey. Kilos and jars of one
+//   thing are one item, in kilos.
 
 const Money = (() => {
 const FLOWS = { charge: 1, less: -1, paid: -1, gaveBack: 1, earned: -1, earnedLess: 1, paidOut: 1, returned: -1, depositUsed: -1 };
@@ -161,10 +174,32 @@ function payCharges({ id, who, terms, work = [], until, today = dayKey() }) {
   const end = until && until < today ? until : today, pay = [];
   for (let first = `${byDate.at(-1).from.slice(0, 7)}-01`; first <= end; first = `${addDays(first, 31).slice(0, 7)}-01`) {
     const month = first.slice(0, 7), last = addDays(`${addDays(first, 31).slice(0, 7)}-01`, -1), date = last < end ? last : end;
-    const share = total(work.filter((w) => w.date.startsWith(month) && w.date <= today), (w) => (w.amount * (on(w.date).percent ?? 0)) / 100), salary = on(date).salary ?? 0;
+    const share = total(work.filter((w) => w.date.startsWith(month) && w.date <= today), (w) => { const t = on(w.date); return ((w.amount ?? 0) * (t.percent ?? 0)) / 100 + (w.days ?? 0) * (t.perDay ?? 0) + (w.pieces ?? 0) * (t.perPiece ?? 0); }), salary = on(date).salary ?? 0;
     if (salary + share > 0) pay.push({ id: `${id}:${month}`, who, date, kind: "earned", amount: paise(salary + share), salary, share, pay: id });
   }
   return pay;
+}
+
+// ---- things that are counted, worked out from their moves ----
+function countAt(moves, place, item, day = "9999") {
+  return total(moves.filter((m) => m.item === item && m.date <= day), (m) => (m.to === place ? m.qty : 0) - (m.from === place ? m.qty : 0));
+}
+function countSince(moves, place, item) {
+  return outSince(moves.filter((m) => m.item === item && (m.to === place) !== (m.from === place)).map((m) => ({ date: m.date, qty: m.to === place ? m.qty : -m.qty })), "9999");
+}
+// Every later day is looked at too: a move written down late must not leave less than nothing on the days after it.
+function tooMany(moves, move) {
+  if (!Number.isFinite(move.qty) || move.qty <= 0) return "Type how many.";
+  if (move.from != null && move.from === move.to) return "Choose two different places.";
+  const old = moves.find((m) => m.id === move.id), others = moves.filter((m) => m !== old), after = [...others, move];
+  for (const [place, item] of [[move.from, move.item], [old?.to, old?.item]]) {
+    if (place == null) continue;
+    for (const date of [...new Set(after.map((m) => m.date))].sort()) {
+      if (countAt(after, place, item, date) >= 0) continue;
+      return place === move.from && item === move.item ? `Only ${Math.max(0, countAt(others, place, item, date))} are there on ${day(date)}.` : `That can't change now: some of them have left again by ${day(date)}.`;
+    }
+  }
+  return "";
 }
 
 // ---- what people type, and what the page shows ----
@@ -194,7 +229,7 @@ function problem(entries, entry, today = dayKey()) {
   return "";
 }
 
-return { dayKey, day, addDays, daysBetween, balance, depositHeld, owedSince, whoOwes, iOwe, ahead, month, piecesOut, outSince, rentCharges, payCharges, say, parseAmount, rupees, problem };
+return { dayKey, day, addDays, daysBetween, balance, depositHeld, owedSince, whoOwes, iOwe, ahead, month, piecesOut, outSince, rentCharges, payCharges, countAt, countSince, tooMany, say, parseAmount, rupees, problem };
 })();
 
 globalThis.Money = Money; // for a test, whichever kind of module the project uses

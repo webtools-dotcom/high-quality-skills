@@ -701,6 +701,32 @@ A parlour in Indore (bookings, prepaid packages, staff on salary plus a share) a
 - In OpenCode a model that wants to finish with a broken page is now sent back, at most twice, and a Windows path typed with backslashes is repaired.
 - Clean rounds in a row: 0.
 
+## Round 35: a car wash and a beekeeper, first fair test of the starter app. Haiku won clearly, Flash-Lite lost clearly
+
+A car wash in Nagpur (3 bays, passes, a taxi company on credit, washers paid by the day and by the car) and a beekeeper near Bharatpur (120 boxes moved between farms and rented out, honey by the kilo and in jars). Same setup as round 34: 8 fixed cases per app written first, skill frozen before the first build, Opus 5.6 reading each app alone, one build each.
+
+| Haiku 5.5 | Cases | Design | Code | Page check | Time | Cost |
+|---|---|---|---|---|---|---|
+| Car wash, no skill | 6 of 8 | 6 | 6 | faults | 6 min | $0.30 |
+| Car wash, skill | 8 of 8 | 6 | 7 | clean | 21 min | $1.23 |
+| Bees, no skill | 4 of 8 | 4 | 5 | faults | 6 min | $0.34 |
+| Bees, skill | 7 of 8 | 6 | 7 | clean | 19 min | $0.96 |
+
+| Gemini 3.5 Flash-Lite | Cases | Design | Code | Page check |
+|---|---|---|---|---|
+| Car wash, no skill | 4 of 8 | 4 | 3 | faults |
+| Car wash, skill | 1 of 8 | 4 | 3 | clean, wrongly |
+| Bees, no skill | 2 of 8 | 4 | 2 | faults |
+| Bees, skill | 0 of 8 | 4 | 2 | clean, wrongly |
+
+- **Haiku: 15 of 16 with the skill, 10 without,** at about 3 times the time and cost. The skill apps still had wrong money outside the fixed cases: a payment left with the old customer when a car was corrected, a deleted sale that kept its refund.
+- **Flash-Lite: 1 of 16 with the skill, 6 without.** It rewrote the starter's buttons and forms, left some with nothing behind them, wrapped the call in `if (fn) fn()` so that no error appeared, and our page check called both apps clean.
+- **One of our own rules cost it 15 minutes:** with an amber lead it was told again and again that the page was cream, and tried one cream after another. The message now names a value that passes.
+- New in the check: button and form names with nothing behind them, buttons that do nothing when pressed, a refusal from the store that is thrown away, and emoji in the page's scripts. Run on earlier apps, the first finds dead names in 3 of 66 apps, all real.
+- New in `money.js`: a wage by the day and by the piece, and things counted from their moves (boxes at a place, kilos in stock), which refuses to move more than is there.
+- New in the starter: money given back and something taken off, a payment that follows its sale when that is corrected or deleted, and this month under the main list.
+- All of that came after the builds and is untested in a round. Clean rounds in a row: 0.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.

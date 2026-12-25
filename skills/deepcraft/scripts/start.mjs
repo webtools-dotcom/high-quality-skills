@@ -25,6 +25,7 @@ console.log(`Wrote ${wrote.join(", ") || "nothing"}.${kept.length ? ` Already th
 
 index.html opens and works now, as a small khata. Read app.js, then change it into the app you were asked for, one part at a time:
 1. In app.js: the records, the sample book, clean(), then a view and a form for each thing the person does. Delete what they didn't ask for.
+   A button is data-do="name" and DO.name; a form is FORMS.name. Rename both together. Keep "edit" working for every kind of entry you add.
 2. In index.html: the name with its own mark, the tabs, and the "starter" comment out.
 3. In style.css: the main view, shaped like the thing itself (rooms, racks, a day's hours, a slip), not one more list.
 Leave store.js and money.js as they are. No type="module": the browser blocks it in a page opened from a file.

@@ -79,7 +79,7 @@ test("flags NaN or undefined on screen, on load or after a tap, accepts a page w
   try {
     writeFileSync(join(dir, "load.html"), `<!doctype html><p id="o"></p><script>o.textContent = ({ crates: 4 }.sold - 1) + " crates unsold";</script>`);
     writeFileSync(join(dir, "tap.html"), `<!doctype html><p id="o">Today</p><button onclick="o.textContent = 'Since ' + {}.date">Buyers</button>`);
-    writeFileSync(join(dir, "good.html"), `<!doctype html><p>Nandini owes 40</p><button>Buyers</button>`);
+    writeFileSync(join(dir, "good.html"), `<!doctype html><p>Nandini owes 40</p><button onclick="this.after('3 buyers')">Buyers</button>`);
     const [load, tap, good] = await smokeAll(dir, "load", "tap", "good");
     assert.match(load.join("\n"), /on load: the screen shows "NaN crates unsold"/);
     assert.match(tap.join("\n"), /clicking "Buyers": the screen shows "Since undefined"/);

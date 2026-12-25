@@ -41,7 +41,7 @@ Clean is not enough: in a blind test, a tidy app with careful code was still sai
 
 **1. Five real things.** List five objects, documents, places, habits or signs from the subject's world. The other choices come from this list.
 
-**2. The shape of the main view.** Pick the thing whose **shape fits the data** and build the main view in that shape: a parking lot as a grid of bays, a clinic queue as the token board ("Now seeing 27"), a bus pass that looks like the pass. It serves the question, never the other way round. Draw it properly: if it has ruled lines, columns or holes, they run through the whole view, not as a stripe on each row.
+**2. The shape of the main view.** Pick the thing whose **shape fits the data** and build the main view in that shape: a parking lot as a grid of bays, a clinic queue as the token board ("Now seeing 27"), a bus pass that looks like the pass. It serves the question, never the other way round. Draw it properly: if it has ruled lines, columns or holes, they run through the whole view, not as a stripe on each row. Three or four things with a name and a button each (bays, rooms, machines) get the full width of a phone, one under the other: side by side their words touch the edges.
 
 **3. A name and a mark.** The app has a name its owner would paint on the door, never "Class Register", "Dashboard" or "Tracker". Set it at the top in the display face, with a small SVG mark drawn from one of the five things. If the person gave a name, use it.
 
@@ -105,6 +105,7 @@ Keep what it gives you. If you can't run scripts, take the colours from the two 
 - The name, the answer and the start of the main list all show without scrolling. Filters and dates take one line.
 - Rows people scan and tap are 52 to 64 px high, so eight or more fit. Leave out text that repeats on every row, such as "Not marked".
 - If something else needs attention today (money to chase, stock running out), show it under the answer in one line each, with its action.
+- **A first screen that ends half way down has forgotten something.** Under the main list goes one short part for each other thing they asked to *see* (who owes most and since when, what is left of each kind, what this month earned), and each opens its own screen. A judge marked down a clean page that showed two sums and then nothing.
 - **One button on a row: the next step** ("Mark baked"). Edit, cancel, go back and message open when the row itself is tapped. One test app put five buttons on every order, so two orders filled the screen.
 - Three to five screens: a bar at the bottom, where the thumb is, each with an icon and a word, and a count where something waits.
 

@@ -58,7 +58,7 @@ button.quiet { background: none; padding-inline: 8px; text-decoration: underline
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 .actions .main { flex: 1 1 auto; min-height: 52px; font-size: 17px; }
 
-main { display: grid; gap: 36px; padding-block: 24px; }
+main { display: grid; gap: 36px; padding-block: 24px; align-content: start; }
 main > * { min-width: 0; }
 main section > * + * { margin-top: 12px; }
 .rows > li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 64px; padding-block: 8px; border-bottom: 1px solid var(--line); position: relative; }

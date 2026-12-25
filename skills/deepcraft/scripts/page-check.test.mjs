@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { smokeFindings, findBrowser } from "./page-check.mjs";
+import { smokeFindings, findBrowser, deadNameFindings, refusalFindings } from "./page-check.mjs";
 const smokeAll = (dir, ...names) => Promise.all(names.map((n) => smokeFindings(join(dir, n + ".html"))));
 const storePage = (load) => `<!doctype html><p id="o"></p><script>
 let list; ${load}
@@ -77,5 +77,33 @@ test("flags unreadable saved data overwritten by the next save, accepts a copy k
     assert.match(bad.join("\n"), /next save wrote over it/);
     assert.deepEqual(copied, []);
     assert.deepEqual(held, []);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("names buttons and forms with nothing behind them, and a refusal that is thrown away", () => {
+  const page = { name: "index.html", text: '<button data-do="pay">Pay</button><button data-do="gone">Edit</button>' };
+  const app = (extra, table = "pay: (id) => openForm('pay', id), take() { openForm(\"take\"); }") => ({ name: "app.js", text: `const FORMS = { pay: { title: "Pay", run: (f) => 1 } };
+function openForm(name, id) { const form = FORMS[name]; if (!form) return; show(form); }
+const DO = { ${table} };
+document.addEventListener("click", (e) => { const fn = DO[e.target.dataset.do]; if (fn) fn(); });
+const store = createStore({ key: "k" }); ${extra}` });
+  const [button, form, ...rest] = deadNameFindings([page, app("")]);
+  assert.match(button, /data-do="gone" .*DO has no "gone"/);
+  assert.match(form, /openForm\("take"\).*FORMS has no "take"/);
+  assert.deepEqual(rest, []);
+  assert.deepEqual(deadNameFindings([page, app("", "...more")]), []); // filled from elsewhere: can't tell
+  assert.deepEqual(deadNameFindings([page, app("", "pay: 1, 'gone'() {}")]).filter((x) => /gone/.test(x)), []);
+  assert.match(refusalFindings([app("const p = form.run(); if (p && p.refuse) show(p.refuse);")]).join(), /p\.refuse is always empty/);
+  assert.deepEqual(refusalFindings([app('store.change((s) => { return { refuse: "Taken." }; });')]), []);
+});
+
+test("a button that does nothing is named, one that works or is already chosen isn't", { skip: !findBrowser() && "no Chrome or Edge" }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "dc-dead-"));
+  try {
+    writeFileSync(join(dir, "index.html"), `<!doctype html><button id="a">Change bay</button><button id="b">Count</button><button aria-pressed="true">Today</button><p id="n">0</p>
+<script>document.getElementById("b").onclick = () => { document.getElementById("n").textContent++; };</script>`);
+    const found = (await smokeFindings(join(dir, "index.html"))).filter((x) => /nothing at all/.test(x));
+    assert.equal(found.length, 1);
+    assert.match(found[0], /pressing "Change bay" does nothing/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

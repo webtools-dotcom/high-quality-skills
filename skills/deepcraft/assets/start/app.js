@@ -42,7 +42,7 @@ const esc = (text) => String(text ?? "").replace(/[&<>"']/g, (c) => `&#${c.charC
 const newId = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
 const days = (n) => (n <= 0 ? "since today" : n === 1 ? "since yesterday" : `${n} days`);
 const nameOf = (id) => store.get().people.find((p) => p.id === id)?.name ?? "";
-const KINDS = { charge: "Given", paid: "Paid", cost: "Bought" }; // how each kind is called on screen
+const KINDS = { charge: "Given", paid: "Paid", cost: "Bought", less: "Taken off", gaveBack: "Given back" }; // how each kind is called on screen
 
 // ---- the page ----
 let tab = "today", person = null, note = "";
@@ -62,14 +62,15 @@ function tell(message) { note = message; draw(); }
 
 function todayView(s) {
   const owing = Money.whoOwes(s.entries), sum = owing.reduce((a, o) => a + o.amount, 0), today = Money.dayKey();
-  const most = Math.max(...owing.map((o) => o.amount), 1);
+  const most = Math.max(...owing.map((o) => o.amount), 1), m = Money.month(s.entries, today.slice(0, 7));
   return {
     answer: `<p>Customers owe you</p><p class="big">${Money.rupees(sum)}</p>
       <p class="why">${owing.length ? `${esc(nameOf(owing[0].who))} has waited longest, ${days(Money.daysBetween(owing[0].since, today))}.` : "Everybody has paid."}</p>
       <div class="actions"><button class="main" data-do="give">Write a sale</button><button data-do="take">Take money</button></div>`,
     view: `<section class="wide"><h2>Ask these first</h2>${owing.length ? `<ul class="rows">${owing.map((o) => `
       <li style="--part: ${o.amount / most}"><button class="open" data-do="open" data-id="${esc(o.who)}"><b>${esc(nameOf(o.who))}</b><small>${days(Money.daysBetween(o.since, today))}</small></button>
-      <strong>${Money.rupees(o.amount)}</strong><button data-do="take" data-id="${esc(o.who)}">Take</button></li>`).join("")}</ul>` : `<p class="empty">Nobody owes you anything. A sale that isn't paid shows up here.</p>`}</section>`,
+      <strong>${Money.rupees(o.amount)}</strong><button data-do="take" data-id="${esc(o.who)}">Take</button></li>`).join("")}</ul>` : `<p class="empty">Nobody owes you anything. A sale that isn't paid shows up here.</p>`}</section>
+      <section class="aside"><h2>This month</h2><dl class="facts"><div><dt>Earned</dt><dd>${Money.rupees(m.profit)}</dd></div><div><dt>Costs</dt><dd>${Money.rupees(m.costs)}</dd></div></dl></section>`,
   };
 }
 
@@ -93,7 +94,8 @@ function personView(s) {
       <p class="why">${b.text}${b.amount ? `, since ${Money.day(Money.owedSince(s.entries, p.id))}` : ""}</p>
       <div class="actions"><button class="main" data-do="take" data-id="${esc(p.id)}">Take money</button><button data-do="give" data-id="${esc(p.id)}">Write a sale</button></div>`,
     view: `<section class="wide"><h2>All entries</h2>${own.length ? `<table class="ledger"><thead><tr><th>Day</th><th>What</th><th>Amount</th><th>Balance</th></tr></thead><tbody>${own.map((e, i) =>
-      `<tr><td>${Money.day(e.date)}</td><td><button class="quiet" data-do="edit" data-id="${esc(e.id)}">${KINDS[e.kind]}${e.note ? `, ${esc(e.note)}` : ""}${e.mode ? `, ${e.mode === "upi" ? "UPI" : "cash"}` : ""}</button></td><td>${Money.rupees(e.amount)}</td><td>${Money.rupees(Money.balance(own.slice(0, i + 1), p.id))}</td></tr>`).join("")}</tbody></table>` : `<p class="empty">Nothing written yet.</p>`}</section>`,
+      `<tr><td>${Money.day(e.date)}</td><td><button class="quiet" data-do="edit" data-id="${esc(e.id)}">${KINDS[e.kind]}${e.note ? `, ${esc(e.note)}` : ""}${e.mode ? `, ${e.mode === "upi" ? "UPI" : "cash"}` : ""}</button></td><td>${Money.rupees(e.amount)}</td><td>${Money.rupees(Money.balance(own.slice(0, i + 1), p.id))}</td></tr>`).join("")}</tbody></table>` : `<p class="empty">Nothing written yet.</p>`}
+      <div class="actions"><button data-do="takeOff" data-id="${esc(p.id)}">Take something off</button><button data-do="giveBack" data-id="${esc(p.id)}">Give money back</button></div></section>`,
   };
 }
 
@@ -120,6 +122,8 @@ const FORMS = {
     run: (f) => saveEntry("charge", f, "Sale saved"),
   },
   take: { title: "Take money", save: "Save payment", fields: (id, e) => who(id) + amount(e) + mode(e) + date(e), run: (f) => saveEntry("paid", f, "Payment saved") },
+  giveBack: { title: "Give money back", save: "Save", fields: (id, e) => who(id) + amount(e) + mode(e) + date(e), run: (f) => saveEntry("gaveBack", f, "Money given back") },
+  takeOff: { title: "Take something off", save: "Save", fields: (id, e) => who(id) + what("Why (came back, discount)", e) + amount(e) + date(e), run: (f) => saveEntry("less", f, "Taken off") },
   spend: { title: "Write a cost", save: "Save cost", fields: (id, e) => what("What for", e) + amount(e) + date(e), run: (f) => saveEntry("cost", f, "Cost saved") },
   addPerson: {
     title: "Add a customer", save: "Save customer",
@@ -138,8 +142,8 @@ function saveEntry(kind, f, label) {
   const entry = { id: f.id || newId(), date: f.date, kind, amount: Money.parseAmount(f.amount) }, entries = [entry];
   if (f.who) entry.who = f.who;
   if (f.note) entry.note = f.note.trim();
-  if (f.mode && kind === "paid") entry.mode = f.mode;
-  if (f.paidNow?.trim()) entries.push({ id: newId(), date: f.date, kind: "paid", amount: Money.parseAmount(f.paidNow), who: f.who, mode: f.mode });
+  if (f.mode && kind !== "charge") entry.mode = f.mode;
+  if (f.paidNow?.trim()) entries.push({ id: newId(), of: entry.id, date: f.date, kind: "paid", amount: Money.parseAmount(f.paidNow), who: f.who, mode: f.mode });
   return store.change((s) => {
     for (const e of entries) {
       const refuse = Money.problem(s.entries, e, Money.dayKey());
@@ -147,6 +151,7 @@ function saveEntry(kind, f, label) {
       const at = s.entries.findIndex((old) => old.id === e.id);
       if (at < 0) s.entries.push(e); else s.entries[at] = { ...s.entries[at], ...e };
     }
+    s.entries.forEach((e) => { if (e.of === entry.id) e.who = entry.who; }); // what was paid with a sale stays with it (of: the id of that sale)
   }, label);
 }
 
@@ -162,15 +167,17 @@ function openForm(name, id, entry = {}) {
 const DO = {
   give: (id) => openForm("give", id),
   take: (id) => openForm("take", id),
+  giveBack: (id) => openForm("giveBack", id),
+  takeOff: (id) => openForm("takeOff", id),
   spend: () => openForm("spend"),
   addPerson: () => openForm("addPerson"),
   edit: (id) => { // anything written can be put right, also weeks later
     const e = store.get().entries.find((x) => x.id === id);
-    if (e) openForm({ charge: "give", paid: "take", cost: "spend" }[e.kind], e.who, e);
+    if (e) openForm({ charge: "give", paid: "take", cost: "spend", less: "takeOff", gaveBack: "giveBack" }[e.kind], e.who, e); // every kind you add needs its form here
   },
   remove: (id) => {
     $("#sheet").close();
-    store.change((s) => { s.entries = s.entries.filter((e) => e.id !== id); }, "Entry deleted");
+    store.change((s) => { s.entries = s.entries.filter((e) => e.id !== id && e.of !== id); }, "Entry deleted"); // a deleted sale takes the money paid with it along
   },
   open: (id) => { person = id; draw(); scrollTo(0, 0); },
   back: () => { person = null; draw(); },
@@ -188,6 +195,7 @@ const DO = {
 document.addEventListener("click", (event) => {
   const button = event.target.closest("[data-do], [data-tab]");
   if (!button) return;
+  // No "if (DO[…])" around the call: a button without a job has to show up as an error, not stay silent.
   if (button.dataset.tab) { tab = button.dataset.tab; person = null; draw(); scrollTo(0, 0); } else DO[button.dataset.do](button.dataset.id);
 });
 

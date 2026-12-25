@@ -44,7 +44,7 @@ function detectorFindings(file) {
 // How to fix the drawing without losing the idea: models otherwise fall back to a plain grey page.
 const KEEP_THE_IDEA = [
   [/side-tab/i, "if it is a line the subject really has, such as a ledger margin, draw it once through the whole view instead of on each row"],
-  [/cream|beige/i, "use a light tint that goes with your lead colour, not plain grey"],
+  [/cream|beige/i, "write --page: #fbfaf7 exactly (or a light tint of a lead that isn't yellow or brown) and go on; don't try one cream after another"],
 ];
 
 // The detector calls every pale warm page cream, pink ones too. A build with a rose page changed its pink five times for that.
@@ -92,6 +92,14 @@ export function homemadeFindings(page) {
 
 // A page opened from disk can't load a module: the browser blocks it, nothing runs, and no error reaches the page.
 // ponytail: a package.json script that starts a server counts as "served"; a server started any other way is flagged too.
+// Emoji and unguarded saved data in the scripts of the page: whoever checks only index.html never heard of them.
+const scriptFindings = (page) => {
+  if (!/\.html?$/i.test(page)) return [];
+  return [...new Set([...readFileSync(page, "utf8").matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"':]+\.m?js)["']/gi)].map((m) => join(dirname(page), m[1])))]
+    .filter((f) => existsSync(f) && !/^(store|money)\.js$/.test(basename(f)))
+    .flatMap((f) => [...storageFindings(readFileSync(f, "utf8")), ...emojiFindings(f)].map((x) => `${basename(f)} ${x}`)).slice(0, 6);
+};
+
 export function moduleFindings(page) {
   if (!/\.html?$/i.test(page)) return [];
   const html = readFileSync(page, "utf8"), found = [];
@@ -207,7 +215,7 @@ export async function checkFile(file, { openApp = true } = {}) {
   const text = readFileSync(file, "utf8");
   // Broken behaviour first, so it is never cut off by the line limit.
   const findings = [...(openApp ? await appFindings(file) : []), ...storageFindings(text),
-    ...(isUiFile(file) ? [...(saidEnough(file, colourFindings(text).length) ? [] : colourFindings(text)), ...detectorFindings(file)] : []), ...emojiFindings(file)];
+    ...(isUiFile(file) ? [...(saidEnough(file, colourFindings(text).length) ? [] : colourFindings(text)), ...detectorFindings(file)] : []), ...emojiFindings(file), ...(openApp ? scriptFindings(file) : [])];
   if (openApp && findings.length === 0 && /\.(html?|m?js|tsx?|jsx)$/i.test(file)) findings.push(...leftoverFindings(viteProject(file) ?? dirname(file))); // only once the app works: not while it is still testing
   if (findings.length === 0) return "";
   const shown = findings.slice(0, MAX_LINES);
