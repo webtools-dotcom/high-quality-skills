@@ -21,15 +21,15 @@ How a strong engineer builds a prototype someone will really use. Copy the order
 B. Stored totals are the most common source of wrong numbers in prototypes.
 
 ```js
-// The only things stored. Everything else is computed.
+// The only things stored. Everything else is computed by money.js.
 // customer: { id, name, phone }
-// entry:    { id, customerId, kind: "credit" | "payment", amount, date, note }   amount in whole rupees
-function balanceOf(entries, customerId) {
-  return entries
-    .filter((e) => e.customerId === customerId)
-    .reduce((sum, e) => sum + (e.kind === "credit" ? e.amount : -e.amount), 0);
-}
+// entry:    { id, who, kind: "charge" | "paid", amount, date, note }
+Money.balance(s.entries, "c4");     // 200
+Money.owedSince(s.entries, "c4");   // "2026-12-05"
+Money.whoOwes(s.entries);           // [{ who, amount, since }], the longest first: this is the home list
 ```
+
+**First write down the kind of every money event in the request**, one line each, before any screen: "deposit taken: `deposit`; rent: `moves` and `rentCharges`; refill he pays for: `charge`; what the plant takes: `cost`". The kinds are listed at the top of `money.js`. Most wrong totals came from a deposit or an advance counted as income, or from a charge that was saved as what was paid.
 
 *Rules the request implies:* a payment can be bigger than what's owed (balance goes negative: the shop owes them, show it as "advance ₹200"). "Since when" means the date of the oldest credit not yet covered by later payments, so a customer who pays something every week is not "late". Paying pays off the oldest credit first.
 
@@ -55,7 +55,7 @@ Pick the one whose **shape fits the data**: the notebook page. A customer's page
 
 Put the files straight into the folder you were given, with `index.html` at its top, not in a new subfolder.
 
-1. Entries, `balanceOf` and "since when" as plain functions in their own file (`ledger.js`), with a few `node --test` cases: credit 500, credit 300, pay 600 means balance 200, owed since the date of the 300; and one case that crosses a month end. Money and date rules are where wrong numbers hide, and a test finds them in a second. The page is opened as a file, where `import` and `export` don't work: use plain scripts, and end `ledger.js` with `if (typeof module !== "undefined") module.exports = { balanceOf };` so that the test can load it.
+1. **Balances, "since when", deposits, rent by the day and the month are already written and tested: copy `money.js`** with `cp "<skill folder>/assets/money.js" money.js`, load it with `<script src="money.js">` before your own scripts, and save each event as one of its kinds. Ask `Money.problem()` before every save. Only the rules of this trade are yours to write (commission, stock, stages): plain functions in their own file, `ledger.js`, with a few `node --test` cases worked out by hand. The page is opened as a file, where `import` and `export` don't work: use plain scripts, and end `ledger.js` with `globalThis.Ledger = { ... };`. A test file (`ledger.test.mjs`) then starts with `import "./money.js"; import "./ledger.js";` and uses `Money` and `Ledger`; `require` gives an empty object in many projects.
 2. The record sheet and the home list. **Saving is already written: copy it into the app with `cp "<skill folder>/assets/store.js" store.js`**, load it with a plain `<script src="store.js">` before your own scripts, and send every change through its `store.change()`. It handles a failed save, Undo, damaged data, a second tab and midnight; how to use it is at the top of the file, so read that first: it takes one object, `createStore({ key, clean, draw, tell })`, not a key and some data. In a React app copy `use-store.ts` beside it as well. Don't write your own `saveState` or undo timer: nearly every test app got one of these wrong.
 3. The ledger page with edit and delete. An entry can be deleted; a customer with entries can only be marked "closed", or the money already counted would vanish from past months.
 4. Sample data, WhatsApp reminder, empty and error states.

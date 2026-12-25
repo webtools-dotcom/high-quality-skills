@@ -644,6 +644,35 @@ An oxygen cylinder rental and a tomato commission agent. 8 fixed cases per app, 
 - Next: tested money code to copy, as `store.js` already is for saving. The models use code they are given and skip rules they have read.
 - Clean rounds in a row: 0.
 
+## Round 33: flowers and shuttering plates, with ready-made money code
+
+A flower supplier in Madurai and a man who rents out shuttering plates and props in Rajkot. New in the skill: `assets/money.js`, tested code for balances, "since when", deposits, rent by the day and the month. 8 fixed cases per app, written before any build, Opus 5.6 reading each app alone, one build each.
+
+| Haiku 5.5 | Cases | Design | Code | Page check | Time | Cost |
+|---|---|---|---|---|---|---|
+| Flowers, no skill | 7 of 8 | 6 | 7 | faults | 4 min | $0.14 |
+| Flowers, skill | 8 of 8 | 5 | 6 | clean | 16 min | $0.79 |
+| Plates, no skill | 2 of 8 | 4 | 5 | opens blank | 8 min | $0.38 |
+| Plates, skill | 8 of 8 | 6 | 7 | clean | 19 min | $1.03 |
+
+| Gemini 3.5 Flash-Lite | Cases | Design | Code |
+|---|---|---|---|
+| Flowers, no skill | 5 of 8 | 4 | 3 |
+| Flowers, skill as installed | 5 of 8 | 4 | 3 |
+| Plates, no skill | 3 of 8 | 5 | 3 |
+| Plates, skill as installed | 6 of 8 | 5 | 5 |
+
+- **Haiku: 16 of 16 with the skill, 9 of 16 without.** Four of the plates app's six misses are one thing: it charges the return day and never says so on screen, which the cases allow only when said. So the gap in arithmetic is smaller than the numbers look.
+- **Not a clear win on design or code:** the flowers app with the skill got a point less for both, and it cost 3 to 6 times as much.
+- **Flash-Lite: 11 of 16 with the skill, 8 without.** Not a fair pair: its skill version was corrected several times this round after looking at earlier builds of the same two apps, the version without was built once. Haiku saw only the finished version.
+- Those earlier Flash-Lite builds showed why the money code wasn't used at first: the copy command failed on backslashes and the model wrote 170 lines of its own under the same name. The checker now names a home-made `money.js` or `store.js` and prints the command. One build took 26 minutes, about 75 of its 104 steps between two of our own checks that contradicted each other (too common a blue, too little contrast). A colour habit is now named twice, then let go.
+- **The page check called an app clean that opened empty.** `store.js` now draws the first screen itself, and the check reports a page that has records and shows none. My test script also called the Haiku plates app clean without opening it, because it stood in a subfolder; it was checked and judged afterwards.
+- **Two flaws were in the skill's own code:** a grower holding an advance was listed under customers who owe, and rent paid up to yesterday was "owed since" the first of the month. Both are fixed and tested. They were fixed after these builds.
+- What `store.get()` gives is now read-only. A closed site never saved that its plates came back, because the app had edited an old copy. In 13 earlier apps this changed one, which sorts its saved list in place and now fails on opening, where the check sees it.
+- Also new in the check: dates shown as 2026-12-01, a number box that refuses 5 and 10 (min 0.1 with step 0.5), and a dialog with no button to leave it. The last two flag 1 app each out of 35 from rounds 30 to 33, both rightly. A pink page is no longer called cream.
+- New rules: what comes back is worth what it was sold for, the button that adds is always there, a price change has its own first day and can be removed, reopening doesn't bring back money that has left.
+- Clean rounds in a row: 0.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.

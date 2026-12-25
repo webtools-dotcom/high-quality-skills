@@ -1,0 +1,166 @@
+// Who owes whom, since when, deposits and this month's profit, worked out from a list of entries. Copy this file as it
+// is and load it before your own script. Never store a balance: store what happened, and ask these functions.
+// Everything is inside `Money`, so your own names can't clash with it.
+//
+// An entry is { id, who, date: "2026-12-25", kind, amount, ...anything else you need: mode: "upi", note, item }.
+// `who` is the id of the person. `amount` is rupees, above 0. The kind says which way it goes:
+//
+//   They owe me:    "charge"       a sale, a fee, rent, a refill, a broken or lost piece
+//                   "less"         taken off a charge: a discount, goods they returned
+//                   "paid"         they gave me money, a part or too much
+//                   "gaveBack"     I gave back money they had paid too much
+//   I owe them:     "earned"       a worker's wages, a farmer's or supplier's goods
+//                   "earnedLess"   taken off that: a fine, goods I sent back
+//                   "paidOut"      I gave them money, an advance too
+//                   "returned"     they gave some of it back
+//   A deposit:      "deposit"      taken (it is their money, not my income)
+//                   "depositUsed"  a part of it kept for what they owe
+//                   "depositBack"  given back
+//   Nobody:         "cost"         diesel, a refill at the plant (no `who`)
+//
+// Goods thrown away or counted are no money entry: they were paid for already. Keep them in their own list.
+//
+// Copy the price onto the entry when it is written ({ kind: "charge", amount: 25 * 300, qty: 25, price: 300 }), so a new
+// price never changes an old one. A plain example, for a shop whose state is { people: [], entries: [] }:
+//
+//   Money.balance(s.entries, "p1")          400: they owe me 400.  -500: I owe them 500 (or they are 500 ahead).  0: settled.
+//   Money.owedSince(s.entries, "p1")        "2026-12-01", the oldest part not covered yet, or null
+//   Money.whoOwes(s.entries)                [{ who, amount, since }], the longest first.  Money.iOwe(s.entries): the same, the other way
+//   Money.ahead(s.entries)                  customers who paid too much, and workers or suppliers holding an advance: neither owes
+//                                           nor is owed now. Show them apart ("Paid ahead"), never in the two lists above
+//   Money.depositHeld(s.entries, "p1")      3000
+//   Money.month(s.entries, "2026-12")       { billed, costs, profit, cashIn, cashOut }
+//   Money.problem(s.entries, entry, today)  "" or the sentence to show in the form. Call it before you save, for an edit too.
+//
+// Also here: Money.dayKey() is today, Money.addDays(key, n), Money.daysBetween(from, to), Money.parseAmount("₹1,500") is 1500 or
+// null when it isn't a plain number, Money.rupees(125000) is "₹1,25,000",
+// Money.day("2026-12-01") is "1 Dec". Show dates and kinds that way, never as they are saved: "Delivered", not "charge".
+//
+// In a test file (*.test.mjs): import "./money.js"; and then use Money.
+//
+// Rent by the day: store what went out and what came back, never a number "still out" that you change, or the rent of
+// the days before a return changes with it. The charges are made each time from these moves, never stored:
+//
+//   s.rentals: [{ id, who, item: "plate", moves: [{ date: "2026-12-01", qty: 100 }, { date: "2026-12-06", qty: -40 }] }]
+//   s.rates:   { plate: [{ from: "2026-12-01", perDay: 2 }, { from: "2027-01-01", perDay: 3 }] }   a new rent is one more line
+//   const all = [...s.entries, ...s.rentals.flatMap((r) => Money.rentCharges({ ...r, rates: s.rates[r.item] }))];
+//   Money.piecesOut(r.moves) is 60 now, Money.outSince(r.moves) is "2026-12-01". Pass a day as second value for another day.
+//
+// Pass `all` to every function above. One numbered cylinder or bike is qty 1. Two kinds of piece are two rentals. The day it
+// goes out counts, the day it comes back doesn't (say so on the screen). Keep the rates in s.rates only: a copy on the rental
+// misses the next new rent. A lost piece is two things in one change: a "charge", and a move with qty: -1, or its rent runs on
+// for ever. It never comes back to the yard, so take it off the number you own too.
+
+const Money = (() => {
+const FLOWS = { charge: 1, less: -1, paid: -1, gaveBack: 1, earned: -1, earnedLess: 1, paidOut: 1, returned: -1, depositUsed: -1 };
+const DEPOSITS = { deposit: 1, depositUsed: -1, depositBack: -1 };
+const paise = (n) => Math.round(n * 100) / 100;
+const total = (list, value) => paise(list.reduce((sum, e) => sum + value(e), 0));
+
+// ---- days, in the person's own time zone (toISOString gives the day in London) ----
+function dayKey(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function addDays(key, n) {
+  const [y, m, d] = key.split("-").map(Number);
+  return dayKey(new Date(y, m - 1, d + n));
+}
+// From the 1st to the 11th is 10.
+function daysBetween(from, to) {
+  const at = (key) => { const [y, m, d] = key.split("-").map(Number); return Date.UTC(y, m - 1, d); };
+  return Math.round((at(to) - at(from)) / 864e5);
+}
+
+// ---- one person ----
+function balance(entries, who) {
+  return total(entries.filter((e) => e.who === who), (e) => (FLOWS[e.kind] ?? 0) * e.amount);
+}
+function depositHeld(entries, who) {
+  return total(entries.filter((e) => e.who === who), (e) => (DEPOSITS[e.kind] ?? 0) * e.amount);
+}
+// Money pays off the oldest part first. What is left of the balance belongs to the newest charges, so walk back from them.
+function owedSince(entries, who) {
+  const now = balance(entries, who), way = Math.sign(now);
+  let left = Math.abs(now), since = null;
+  const adds = entries.filter((e) => e.who === who && Math.sign(FLOWS[e.kind] ?? 0) === way).flatMap((e) => e.byDay ?? [e]).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  for (const e of adds) { if (left <= 0) break; since = e.date; left = paise(left - e.amount); }
+  return since;
+}
+
+// ---- everyone. One person's advance never lowers what another one owes: these are lists, not one sum. ----
+// A grower holding an advance is no customer who owes, so the kinds of a person's entries say which list they can be on.
+const OWED_BY_ME = ["earned", "earnedLess", "paidOut", "returned"];
+function everyone(entries) {
+  return [...new Set(entries.map((e) => e.who).filter((w) => w != null))].map((who) => {
+    const kinds = entries.filter((e) => e.who === who && FLOWS[e.kind]).map((e) => OWED_BY_ME.includes(e.kind)), now = balance(entries, who);
+    return { who, amount: Math.abs(now), since: owedSince(entries, who), due: now > 0 ? kinds.includes(false) : kinds.includes(true), way: Math.sign(now) };
+  }).filter((p) => p.amount > 0).sort((a, b) => (a.since < b.since ? -1 : a.since > b.since ? 1 : b.amount - a.amount));
+}
+const list = (entries, due, way) => everyone(entries).filter((p) => p.due === due && p.way === way).map(({ who, amount, since }) => ({ who, amount, since }));
+function whoOwes(entries) { return list(entries, true, 1); }
+function iOwe(entries) { return list(entries, true, -1); }
+function ahead(entries) { return [...list(entries, false, -1), ...list(entries, false, 1)]; }
+
+// ---- one month, "2026-12". Profit is what was earned, paid or not. A deposit or an advance is never in it. ----
+function month(entries, key) {
+  const sum = (...kinds) => total(entries.filter((e) => e.date.startsWith(key) && kinds.includes(e.kind)), (e) => e.amount);
+  const billed = paise(sum("charge") - sum("less")), costs = paise(sum("cost", "earned") - sum("earnedLess"));
+  return { billed, costs, profit: paise(billed - costs), cashIn: sum("paid", "deposit", "returned"), cashOut: sum("gaveBack", "paidOut", "depositBack", "cost") };
+}
+
+// ---- rent by the day: one charge for each month it touches, so every month gets its own days ----
+function piecesOut(moves, day = dayKey()) {
+  return moves.reduce((sum, m) => (m.date <= day ? sum + m.qty : sum), 0);
+}
+function outSince(moves, day = dayKey()) {
+  let out = 0, since = null;
+  for (const date of [...new Set(moves.map((m) => m.date))].filter((d) => d <= day).sort()) {
+    const now = piecesOut(moves, date);
+    if (now <= 0) since = null; else if (out <= 0) since = date;
+    out = now;
+  }
+  return since;
+}
+function rentCharges({ id, who, moves, rates, today = dayKey() }) {
+  const first = moves.map((m) => m.date).sort()[0], byDate = [...rates].sort((a, b) => (a.from < b.from ? 1 : -1)), months = {};
+  for (let day = first; day && day < today; day = addDays(day, 1)) {
+    const out = piecesOut(moves, day);
+    if (out <= 0) continue;
+    const m = (months[day.slice(0, 7)] ??= { date: day, amount: 0, byDay: [] }), amount = out * (byDate.find((r) => r.from <= day) ?? byDate.at(-1)).perDay;
+    m.amount += amount; m.byDay.push({ date: day, amount });
+  }
+  return Object.entries(months).map(([key, m]) => ({ id: `${id}:${key}`, who, date: m.date, kind: "charge", amount: paise(m.amount), days: m.byDay.length, byDay: m.byDay, rent: id }));
+}
+
+// ---- what people type, and what the page shows ----
+// "1,500", "₹1500" and "1500.00" are 1500. Anything else is null, and so is an empty box: never read it as 0.
+function parseAmount(text) {
+  const plain = String(text).replace(/[₹,\s]/g, "");
+  return /^\d+(\.\d{1,2})?$/.test(plain) ? Number(plain) : null;
+}
+function day(key) {
+  return new Date(`${key}T12:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(key.slice(0, 4) !== dayKey().slice(0, 4) && { year: "numeric" }) });
+}
+function rupees(n) {
+  return `${n < 0 ? "-" : ""}₹${Math.abs(n).toLocaleString("en-IN", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
+}
+
+// ---- before saving. For an edit, pass the entry with its old id: the old one is left out of the sum. ----
+// Paying too much is not a problem but a question: ask "₹500 more than they owe. Keep it as paid ahead?" and save it.
+function problem(entries, entry, today = dayKey()) {
+  if (!(entry.kind in FLOWS) && !(entry.kind in DEPOSITS) && entry.kind !== "cost") return `Unknown kind of entry: ${entry.kind}`;
+  if (!Number.isFinite(entry.amount) || entry.amount <= 0) return "Type the amount in rupees.";
+  if (!/^\d{4}-\d\d-\d\d$/.test(entry.date ?? "")) return "Choose the date.";
+  if (entry.date > today) return "The date is still to come. Choose today or earlier.";
+  if (entry.kind !== "cost" && entry.who == null) return "Choose who it is for.";
+  const others = entries.filter((e) => e.id !== entry.id);
+  if (entry.kind in DEPOSITS && depositHeld([...others, entry], entry.who) < 0) return `Only ${rupees(Math.max(0, depositHeld(others, entry.who)))} of the deposit is left.`;
+  if (entry.kind === "depositUsed" && entry.amount > balance(others, entry.who)) return `They owe ${rupees(Math.max(0, balance(others, entry.who)))}. Keep at most that from the deposit, and give the rest back.`;
+  return "";
+}
+
+return { dayKey, day, addDays, daysBetween, balance, depositHeld, owedSince, whoOwes, iOwe, ahead, month, piecesOut, outSince, rentCharges, parseAmount, rupees, problem };
+})();
+
+globalThis.Money = Money; // for a test, whichever kind of module the project uses
+if (typeof module !== "undefined") module.exports = Money;

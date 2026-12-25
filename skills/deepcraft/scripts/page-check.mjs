@@ -234,6 +234,37 @@ function brokenValue() {
   return document.body.innerText.split("\n").find((l) => /\bNaN\b|\bundefined\b|\[object Object\]|Invalid Date/.test(l))?.trim().slice(0, 80) ?? null;
 }
 
+// Runs in the page: a date standing on screen the way it is saved. A date somebody has to type or a file name is not one.
+function savedDate() {
+  return document.body.innerText.match(/(?<![\w-])20\d\d-[01]\d-[0-3]\d(?![\w-])/)?.[0] ?? null;
+}
+
+// Runs in the page: a number box in which neither 5 nor 10 can be saved (min 0.1 with step 0.5 allows 0.1, 0.6 ... 9.6, 10.1). Gives its label, or null.
+function oddStep() {
+  const e = [...document.querySelectorAll("input[type=number][step][min]")].find((e) => {
+    const min = Number(e.min), step = Number(e.step), max = e.max === "" ? Infinity : Number(e.max), fits = (n) => Math.abs((n - min) / step - Math.round((n - min) / step)) < 1e-6;
+    return step > 0 && step < 5 && max >= 10 && min < 1 && !fits(5) && !fits(10);
+  });
+  return e ? (e.labels?.[0]?.innerText || e.name || e.id || "a number box").trim().slice(0, 40) + ` (min ${e.min}, step ${e.step})` : null;
+}
+
+// Runs in the page: an open dialog has no button to leave it. A phone has no Escape key. Gives its heading, or null.
+function noWayOut() {
+  const leaves = (d) => [...d.querySelectorAll("button, [role=button], a, input[type=submit], input[type=button]")].some((b) => /^(x|\u00d7|\u2715|\u2716|\u2190)$|^\W*(close|cancel|back|go back|done|not now|keep|no|ok|okay|dismiss|later|leave|got it)\b(?! (site|month|book|the (site|month|book)))/i.test(`${b.innerText || b.value || ""}`.trim()) || /\b(close|cancel|dismiss)\b|\.close\(|close(dialog|modal|dlg)/i.test(`${b.ariaLabel ?? ""} ${b.title} ${b.className} ${b.id} ${b.getAttribute("onclick") ?? ""}`));
+  const d = [...document.querySelectorAll("dialog[open]")].find((d) => d.getClientRects().length && !leaves(d));
+  return !d ? null : (d.querySelector("h1, h2, h3, h4")?.innerText || d.innerText).trim().split("\n")[0].slice(0, 50) || "a dialog";
+}
+
+// Runs in the page as it opened: true when there are records but nothing except a title and buttons to see.
+function emptyScreen() {
+  const seen = (e) => e.getClientRects().length > 0;
+  if ([...document.querySelectorAll("canvas, svg, img, input, textarea, select")].some((e) => seen(e) && !e.closest("header, nav, button, dialog"))) return false;
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let words = "";
+  while (walker.nextNode()) { const e = walker.currentNode.parentElement; if (seen(e) && !e.closest("header, nav, button, script, style, h1, h2, dialog")) words += walker.currentNode.textContent.trim(); }
+  return words.length < 25;
+}
+
 // Runs in the page: a table with four or more columns that doesn't fit a phone. Gives its headings, or null.
 function squeezedTable() {
   for (const t of document.querySelectorAll("table")) {
@@ -322,7 +353,7 @@ export async function smokeFindings(htmlFile, { maxClicks = 40, patience, built 
   let step = "on load", page;
   try {
     page = await openBrowser(htmlFile, {
-      onError: (what) => { const text = `${step}: ${what}`; if (!errors.includes(text)) errors.push(text); },
+      onError: (what) => { const text = `${step}: ${what}${/read only property|not extensible/.test(what) ? ". What store.get() gives is read-only: sort a copy ([...list].sort()), and change records only inside store.change((s) => ...), found again from s" : ""}`; if (!errors.includes(text)) errors.push(text); },
       onDialog: (text) => dialogs.push(text),
       patience, built,
     });
@@ -343,6 +374,10 @@ export async function smokeFindings(htmlFile, { maxClicks = 40, patience, built 
     const RECORDS = `Object.entries(localStorage).filter(([, v]) => /^[[{]/.test(v) && v.length > 20)`;
     await open();
     const firstSaved = (await evaluate(RECORDS)) ?? []; // the clicks below may empty it ("Start fresh", "Clear")
+    if (firstSaved.length && (await evaluate(`(${emptyScreen})()`))) {
+      await sleep(1000); // something may still be loading
+      if (await evaluate(`(${emptyScreen})()`)) errors.push("the page opens empty: there are saved records, but the first screen shows none of them, only a title and buttons. Call the function that draws the page at the end of your script, and look at the page as it opens");
+    }
     // A `display` rule in the CSS beats the hidden attribute, so the "hidden" bar or dialog is on screen anyway.
     const shown = (await evaluate(`[...document.querySelectorAll('[hidden]:not([hidden=until-found])')].filter((e) => getComputedStyle(e).display !== 'none' && (e.getClientRects().length || e.closest('dialog:not([open])'))).map((e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : e.classList[0] ? '.' + e.classList[0] : '')).slice(0, 3)`)) ?? [];
     if (shown.length)
@@ -362,9 +397,15 @@ export async function smokeFindings(htmlFile, { maxClicks = 40, patience, built 
       look.push(`the first screen opens with a grid of number boxes (${generic.boxes.join(", ")}), the look of every generated dashboard. Keep the one number this person opens the app for, large, with the reason in words under it. Below it name the people or things to act on today, each with its button. Move the other numbers to the screens they belong to, or into one sentence`);
     if (generic.title)
       look.push(`the first screen has a part called "${generic.title}", which would suit any business. Put each button beside the thing it acts on (Collect next to the person who owes), and name a part by what it holds ("Owes you money", "Going out today")`);
+    const rawDate = await evaluate(`(${savedDate})()`);
+    if (rawDate) look.push(`the first screen shows a date the way it is saved ("${rawDate}"). Write it the way people say it: "1 Dec" (Money.day(key) in money.js does it), and "today" or "5 days" where that is what matters`);
     let squeezed = await evaluate(`(${squeezedTable})()`);
     let wrong = null;
-    const seeWrong = async () => { if (wrong) return; wrong = await evaluate(`(${brokenValue})()`); if (wrong) errors.push(`${step}: the screen shows "${wrong}". A number or name is worked out from a field that isn't there or has another name (compare the names in the sample data, in the form and in the sum)`); };
+    const told = {};
+    const seeWrong = async () => {
+      if (!told.odd && (told.odd = await evaluate(`(${oddStep})()`))) errors.push(`the number box "${told.odd}" refuses whole numbers such as 5 and 10: the browser counts the steps from min. Use min="0" step="any" and check the amount in the code that saves`);
+      if (!told.stuck && (told.stuck = await evaluate(`(${noWayOut})()`))) errors.push(`${step}: the dialog "${told.stuck}" has no button to leave it, and a phone has no Escape key. Give every dialog a Close or Cancel button, and close it after a save`);
+      if (wrong) return; wrong = await evaluate(`(${brokenValue})()`); if (wrong) errors.push(`${step}: the screen shows "${wrong}". A number or name is worked out from a field that isn't there or has another name (compare the names in the sample data, in the form and in the sum)`); };
     await seeWrong();
 
     const total = (await evaluate(`${CLICKABLES}.length`)) ?? 0;

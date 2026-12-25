@@ -14,7 +14,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { createHash, randomUUID } from "node:crypto";
 import { tmpdir } from "node:os";
-import { join, extname, basename, dirname } from "node:path";
+import { join, extname, basename, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { staticFindings, smokeFindings, pageFor, testFindings, leftoverFindings, viteProject, buildPage } from "./page-check.mjs";
 
@@ -47,9 +47,16 @@ const KEEP_THE_IDEA = [
   [/cream|beige/i, "use a light tint that goes with your lead colour, not plain grey"],
 ];
 
+// The detector calls every pale warm page cream, pink ones too. A build with a rose page changed its pink five times for that.
+const isPink = (f) => {
+  const [r, g, b] = (/cream|beige/i.test(f.name) && f.snippet?.match(/rgb\((\d+), (\d+), (\d+)\)/)?.slice(1).map(Number)) || [];
+  return r > b && r >= g && (g <= b || (60 * (g - b)) / (r - b) < 18);
+};
+
 export function designFindings(list, unstyled) {
   return list
     // The page was saved before its stylesheet exists: sizes and spacing can't be judged yet.
+    .filter((f) => !isPink(f))
     .filter((f) => !(unstyled && /type hierarchy|monotonous spacing/i.test(f.name)))
     .map((f) => {
       const tip = KEEP_THE_IDEA.find(([name]) => name.test(f.name))?.[1];
@@ -65,7 +72,21 @@ export function missingFiles(file) {
     .map((t) => t.match(/\b(?:src|href)\s*=\s*["']([^"'?#]+)/i)?.[1])
     .filter((h) => h && !/^([a-z]+:|\/)/i.test(h) && !existsSync(join(dirname(file), h)));
 }
-const missingFindings = (page) => missingFiles(page).map((f) => `${basename(page)} links to ${f}, which doesn't exist. Write it next (a long file in parts); nothing that depends on it works until then`);
+// Paths in messages use forward slashes: Git Bash drops backslashes, and a build whose copy command failed that way wrote its own rent sums instead.
+const skillFile = (path) => join(dirname(fileURLToPath(import.meta.url)), "..", path).replaceAll("\\", "/");
+const READY = { "store.js": /function createStore\b/, "money.js": /rentCharges[\s\S]*owedSince|owedSince[\s\S]*rentCharges/ };
+const copyCommand = (f) => `cp "${skillFile(`assets/${basename(f)}`)}" "${f}"`;
+const missingFindings = (page) => missingFiles(page).map((f) => READY[basename(f)]
+  ? `${basename(page)} links to ${f}, which doesn't exist. Don't write it, copy it: ${copyCommand(f)}`
+  : `${basename(page)} links to ${f}, which doesn't exist. Write it next (a long file in parts); nothing that depends on it works until then`);
+
+// A store.js or money.js the page loads that isn't the skill's: home-made versions are where data was lost and sums went wrong.
+export function homemadeFindings(page) {
+  if (!/\.html?$/i.test(page)) return [];
+  return [...readFileSync(page, "utf8").matchAll(/<script\b[^>]*\bsrc\s*=\s*["']((?:\.\/)?(?:store|money)\.js)["']/gi)].map((m) => m[1])
+    .filter((f) => existsSync(join(dirname(page), f)) && !READY[basename(f)]?.test(readFileSync(join(dirname(page), f), "utf8")))
+    .map((f) => `${f} is home-made. The skill's tested one already does this job: read the notes at its top, copy it with ${copyCommand(f)} and call its functions from your own scripts. If this file was here before you started, leave it`);
+}
 
 // The colour pairs every model falls back on, judged by value: "granite-petrol" and "service-manual cobalt" were still navy.
 export function colourFindings(css) {
@@ -84,7 +105,18 @@ export function colourFindings(css) {
     : warm && lead.l < 0.4 && lead.h >= 195 && lead.h <= 250 ? "dark blue with orange or rust"
     : lead.l < 0.4 && lead.s > 0.4 && lead.h > 170 && lead.h < 210 ? "dark teal, the colour left over when navy and green are ruled out (six apps in a row had it)"
     : warm && lead.l < 0.3 && lead.h >= 90 && lead.h <= 175 ? "dark green with orange or gold" : "";
-  return pair ? [`whole file: --lead and --spark are ${pair}, whatever they are called in the comment; most models give most businesses these colours. Unless the person asked for it, run node ${join(dirname(fileURLToPath(import.meta.url)), "pick.mjs")} and take one of the two pairs it rolls, not a darker or lighter version of this one`] : [];
+  return pair ? [`whole file: --lead and --spark are ${pair}, whatever they are called in the comment; most models give most businesses these colours. Unless the person asked for it, run node "${skillFile("scripts/pick.mjs")}" and take the pair it rolls, not a darker or lighter version of this one. If this was a rolled light colour that you darkened for contrast, put it back and write on it in dark text (--on-lead)`] : [];
+}
+
+// A matter of taste is said twice per file, then let go: one build spent 75 steps between this and the contrast check.
+export function saidEnough(file, count) {
+  if (!count) return false;
+  const said = join(tmpdir(), `deepcraft-colour-${createHash("sha1").update(resolve(file)).digest("hex").slice(0, 16)}`);
+  let times = [];
+  try { times = JSON.parse(readFileSync(said, "utf8")).filter((t) => Date.now() - t < 2 * 36e5); } catch {}
+  if (times.length >= 2) return true;
+  try { writeFileSync(said, JSON.stringify([...times, Date.now()])); } catch {}
+  return false;
 }
 
 // Emoji and symbols used as icons in visible text. The detector doesn't flag these.
@@ -151,7 +183,7 @@ async function appFindings(file) {
   }
   if (!/\.(html?|m?js)$/i.test(file)) return [];
   const page = pageFor(file);
-  return [...(page ? missingFindings(page) : []), ...staticFindings(dirname(file)), ...(page ? [...(await smokeFindings(page)), ...testFindings(dirname(page))] : [])];
+  return [...(page ? [...missingFindings(page), ...homemadeFindings(page)] : []), ...staticFindings(dirname(file)), ...(page ? [...(await smokeFindings(page)), ...testFindings(dirname(page))] : [])];
 }
 
 export async function checkFile(file, { openApp = true } = {}) {
@@ -159,13 +191,13 @@ export async function checkFile(file, { openApp = true } = {}) {
   const text = readFileSync(file, "utf8");
   // Broken behaviour first, so it is never cut off by the line limit.
   const findings = [...(openApp ? await appFindings(file) : []), ...storageFindings(text),
-    ...(isUiFile(file) ? [...colourFindings(text), ...detectorFindings(file)] : []), ...emojiFindings(file)];
+    ...(isUiFile(file) ? [...(saidEnough(file, colourFindings(text).length) ? [] : colourFindings(text)), ...detectorFindings(file)] : []), ...emojiFindings(file)];
   if (openApp && findings.length === 0 && /\.(html?|m?js|tsx?|jsx)$/i.test(file)) findings.push(...leftoverFindings(viteProject(file) ?? dirname(file))); // only once the app works: not while it is still testing
   if (findings.length === 0) return "";
   const shown = findings.slice(0, MAX_LINES);
   const more = findings.length > shown.length ? `\n- and ${findings.length - shown.length} more` : "";
   return `deepcraft check found ${findings.length} problem(s) in ${basename(file)} as saved at ${new Date().toTimeString().slice(0, 8)} (if you made more edits at once, a later report may already show them fixed):\n- ${shown.join("\n- ")}${more}\n` +
-    "Fix them now (see the skill's references/ui.md and references/flaws.md). Low contrast: darken the colour in :root until text is 4.5:1 or more. " +
+    "Fix them now (see the skill's references/ui.md and references/flaws.md). Low contrast: darken the text colour, not --lead; words on the page are never in a light lead, and words on it are dark. " +
     "Errors on load or on a click mean that part of the app does not work at all: fix those first.";
 }
 

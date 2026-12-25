@@ -10,10 +10,12 @@
 //                                                       // value. A record with an id that you leave out is noticed by itself.
 //     draw: () => { ... },                              // draws the page from store.get(), an open dialog too
 //     tell: (message) => { ... },                       // shows a problem where it can be seen, also above an open dialog
-//   });
-//   draw();
+//   });                                               // it draws the page once by itself, when all scripts have run
 //   const problem = store.change((s) => { if (!room) return { refuse: "That room is taken." }; s.bookings.push(b); }, "Booking saved");
 //   if (problem) show it in the form and leave the form open; otherwise close it.
+//
+// Change only what hangs from `s`: find the record again inside the edit, s.bookings.find((b) => b.id === id). What
+// store.get() gives is read-only and throws when you change it; to sort it, sort a copy: [...store.get().bookings].sort(...).
 //
 // Show an Undo button while store.undoLabel() has text. It needs no timer: the next change replaces it,
 // and the bar's close button calls store.dismiss(). An open dialog covers the rest of the page, so call
@@ -25,6 +27,12 @@ const idsIn = (value, found = new Set()) => {
     Object.values(value).forEach((v) => idsIn(v, found));
   }
   return found;
+};
+
+// What get() gives can only be read. An edit to it looks right on screen and is never saved, so it throws here instead.
+const readOnly = (value) => {
+  if (value && typeof value === "object" && !Object.isFrozen(value)) { Object.freeze(value); Object.values(value).forEach(readOnly); }
+  return value;
 };
 
 function createStore({ key, clean, draw, tell }) {
@@ -40,7 +48,7 @@ function createStore({ key, clean, draw, tell }) {
       try { data = JSON.parse(raw); } catch {}
       if (!data || typeof data !== "object" || Array.isArray(data)) { data = null; bad = true; }
     }
-    state = clean(data, { first: raw === null, damaged: () => { bad = true; } });
+    state = readOnly(clean(data, { first: raw === null, damaged: () => { bad = true; } }));
     if (data) { const kept = idsIn(state); for (const id of idsIn(JSON.parse(raw))) if (!kept.has(id)) bad = true; }
     undo = null; locked = false;
     if (bad) { // keep the unreadable text before anything is saved over it
@@ -56,6 +64,8 @@ function createStore({ key, clean, draw, tell }) {
   const newDay = () => { const now = new Date().toDateString(); if (now !== day) { day = now; draw(); } };
   document.addEventListener("visibilitychange", newDay);
   setInterval(newDay, 30_000);
+  // The first drawing. Left to the app, it was forgotten and the page opened empty.
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => draw()); else Promise.resolve().then(() => draw());
 
   return {
     get: () => state, // ask again at every draw; a copy you keep goes stale
@@ -66,7 +76,7 @@ function createStore({ key, clean, draw, tell }) {
       if (refuse) return refuse;
       if (locked || !write(next)) return cantSave();
       undo = label ? { before: state, label } : null;
-      state = next;
+      state = readOnly(next);
       draw();
       return "";
     },

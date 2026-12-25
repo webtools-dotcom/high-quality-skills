@@ -109,7 +109,27 @@ test("design reports say how to keep the idea, and wait for the stylesheet", () 
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-import { colourFindings } from "./ui-check.mjs";
+import { homemadeFindings } from "./ui-check.mjs";
+test("a home-made money.js is named with the command that copies the tested one; the skill's own files are left alone", () => {
+  const dir = mkdtempSync(join(tmpdir(), "dc-own-")), page = join(dir, "index.html"), assets = new URL("../assets/", import.meta.url);
+  writeFileSync(page, '<script src="store.js"></script><script src="./money.js"></script><script src="app.js"></script>');
+  assert.deepEqual(homemadeFindings(page), []); // not there yet: the missing file is reported instead
+  for (const f of ["store.js", "money.js"]) writeFileSync(join(dir, f), readFileSync(new URL(f, assets)));
+  assert.deepEqual(homemadeFindings(page), []);
+  writeFileSync(join(dir, "money.js"), "const Money = { calculateSiteState() {} };");
+  const [found, ...rest] = homemadeFindings(page);
+  assert.equal(rest.length, 0);
+  assert.match(found, /cp "[^"\\]+\/assets\/money\.js" "\.\/money\.js"/);
+});
+test("a pink page is not called cream, a cream one is", () => {
+  const page = (rgb) => designFindings([{ line: 0, name: "Cream / beige palette", snippet: `cream/beige page background rgb(${rgb})` }], false).length;
+  assert.deepEqual(["255, 245, 245", "254, 226, 226", "255, 241, 242", "250, 245, 235", "251, 247, 238"].map(page), [0, 0, 0, 1, 1]);
+});
+import { colourFindings, saidEnough } from "./ui-check.mjs";
+test("the colour habit is named twice for a file, then let go", () => {
+  const file = join(mkdtempSync(join(tmpdir(), "dc-said-")), "a.html");
+  assert.deepEqual([1, 0, 1, 1, 1].map((n) => saidEnough(file, n)), [false, false, false, true, true]);
+});
 test("names the usual colour pairs by value, and leaves other pairs alone", () => {
   const pair = (lead, spark) => colourFindings(`:root { --lead: ${lead}; --on-lead: #fff; --spark: ${spark}; }`).length;
   assert.deepEqual([pair("#243847", "#B8331B"), pair("#15437A", "#B44418"), pair("#7a1c24", "#0e6b63"), pair("#143d2b", "#e0a526")], [1, 1, 1, 1]);
@@ -157,6 +177,16 @@ test("the store: a failed save changes nothing, and saving again adds one entry,
   o.box.full = false;
   assert.equal(o.store.change((s) => { s.list.push("300"); }, "Saved"), "");
   assert.deepEqual(JSON.parse(o.box.data["app.v1"]).list, ["sample", "300"]);
+});
+test("the store: an edit outside change() throws instead of being lost, inside it works", () => {
+  const o = openStore({}, { clean: (d) => d ?? { sites: [{ id: "a", moves: [] }] } });
+  assert.throws(() => o.store.get().sites[0].moves.push(1), /not extensible|read only/);
+  o.store.change((s) => { s.sites[0].moves.push(1); });
+  assert.throws(() => o.store.get().sites[0].moves.push(2));
+  o.store.change((s) => { s.sites[0].moves.push(2); }, "Back");
+  o.store.undo();
+  o.store.change((s) => { s.sites[0].moves.push(3); });
+  assert.deepEqual([...o.store.get().sites[0].moves], [1, 3]);
 });
 test("the store: added() counts what the person put into the sample book, people too", () => {
   const o = openStore({}, { clean: (d) => d ?? { sample: true, people: [{ id: "s-p1" }], sales: [{ id: "s-1", who: "s-p1" }] } });

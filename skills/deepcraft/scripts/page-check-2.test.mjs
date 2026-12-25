@@ -1,7 +1,7 @@
 // The other half of page-check.test.mjs.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { smokeFindings, findBrowser } from "./page-check.mjs";
@@ -84,5 +84,48 @@ test("flags NaN or undefined on screen, on load or after a tap, accepts a page w
     assert.match(load.join("\n"), /on load: the screen shows "NaN crates unsold"/);
     assert.match(tap.join("\n"), /clicking "Buyers": the screen shows "Since undefined"/);
     assert.deepEqual(good, []);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("flags a page that opens empty although it has records; store.js draws the first screen by itself", { skip: !findBrowser() && "no Chrome or Edge" }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "dc-empty-"));
+  try {
+    const page = (script, body = "") => `<!doctype html><header><h1>Rajkot yard</h1></header><h2>Sites</h2><button>Send out</button><div id="list">${body}</div>${script}`;
+    const saved = `localStorage.setItem("yard", JSON.stringify({ sites: [{ id: "s-1", name: "Patel Builders, Kalawad Road" }] }));`;
+    writeFileSync(join(dir, "store.js"), readFileSync(new URL("../assets/store.js", import.meta.url)));
+    writeFileSync(join(dir, "empty.html"), page(`<script>${saved}</script>`));
+    writeFileSync(join(dir, "nothing.html"), page(`<script>${saved}</script>`, "Nothing is out. Tap Send out when a builder calls."));
+    writeFileSync(join(dir, "own.html"), page(`<script src="store.js"></script><script>
+      const clean = (d) => ({ sites: Array.isArray(d?.sites) ? d.sites : [{ id: "s-1", name: "Patel Builders, Kalawad Road" }] });
+      const store = createStore({ key: "yard", clean, draw, tell: () => {} });
+      function draw() { list.textContent = store.get().sites.map((s) => s.name).join(); }</script>`));
+    const [empty, nothing, own] = await smokeAll(dir, "empty", "nothing", "own");
+    assert.match(empty.join("\n"), /the page opens empty/);
+    assert.doesNotMatch([...nothing, ...own].join("\n"), /opens empty/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("flags a date shown the way it is saved, not one in a date field or a bill number", { skip: !findBrowser() && "no Chrome or Edge" }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "dc-date-"));
+  try {
+    writeFileSync(join(dir, "raw.html"), `<!doctype html><p>Patel Builders owes since 2026-12-01</p>`);
+    writeFileSync(join(dir, "said.html"), `<!doctype html><p>Patel Builders owes since 1 Dec, bill INV-2026-12-01</p><input type="date" value="2026-12-01">`);
+    const [raw, said] = await smokeAll(dir, "raw", "said");
+    assert.match(raw.join("\n"), /the way it is saved \("2026-12-01"\)/);
+    assert.doesNotMatch(said.join("\n"), /the way it is saved/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("flags a number box that refuses 5 and 10, and a dialog without a way out", { skip: !findBrowser() && "no Chrome or Edge" }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "dc-stuck-"));
+  try {
+    const page = (box, leave) => `<!doctype html><p>Today</p><button onclick="d.showModal()">Buy flowers</button><dialog id="d"><h2>Buy flowers</h2><form method="dialog"><label>Kilos <input type="number" ${box}></label><button>Save</button>${leave}</form></dialog>`;
+    writeFileSync(join(dir, "bad.html"), page('min="0.1" step="0.5"', ""));
+    writeFileSync(join(dir, "good.html"), page('min="0" step="0.5"', "<button>Cancel</button>"));
+    writeFileSync(join(dir, "fine.html"), page('min="0.1" step="0.1"', '<button aria-label="Close"><svg></svg></button>'));
+    const [bad, good, fine] = await smokeAll(dir, "bad", "good", "fine");
+    assert.match(bad.join("\n"), /number box "Kilos \(min 0\.1, step 0\.5\)" refuses/);
+    assert.match(bad.join("\n"), /the dialog "Buy flowers" has no button to leave it/);
+    assert.doesNotMatch([...good, ...fine].join("\n"), /refuses|no button to leave/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

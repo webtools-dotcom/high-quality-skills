@@ -1,0 +1,112 @@
+// assets/money.js: the money code apps copy. Every figure was worked out by hand. The cases are the ones test apps got wrong.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+const dir = mkdtempSync(join(tmpdir(), "dc-money-")); // copied out as an app does, away from any package.json
+copyFileSync(fileURLToPath(new URL("../assets/money.js", import.meta.url)), join(dir, "money.cjs"));
+const $ = createRequire(import.meta.url)(join(dir, "money.cjs"));
+rmSync(dir, { recursive: true, force: true });
+let n = 0;
+const e = (kind, amount, date = "2026-12-01", who = "a") => ({ id: `e${++n}`, who, kind, amount, date });
+
+const rent = (moves, today, rates = [["2026-01-01", 2]]) => $.rentCharges({ id: "r", who: "a", today, moves: moves.map(([date, qty]) => ({ date, qty })), rates: rates.map(([from, perDay]) => ({ from, perDay })) });
+const owes = (...args) => $.balance(rent(...args), "a");
+test("rent: ten days, some pieces back early, and a return that leaves the days before it alone", () => {
+  assert.equal(owes([["2026-12-01", 100], ["2026-12-11", -100]], "2026-12-25"), 2000);
+  assert.equal(owes([["2026-12-01", 100], ["2026-12-06", -40], ["2026-12-11", -60]], "2026-12-25"), 40 * 5 * 2 + 60 * 10 * 2);
+  assert.equal(owes([["2026-12-01", 100]], "2026-12-04"), 600); // still out
+  assert.equal(owes([["2026-12-01", 1], ["2026-12-06", -1], ["2026-12-06", 1]], "2026-12-11"), 20); // swapped: no day twice
+  assert.deepEqual([rent([], "2026-12-04"), owes([["2026-12-04", 5]], "2026-12-04")], [[], 0]);
+});
+
+test("rent: a new rate leaves the old days alone, and each month gets its own days", () => {
+  assert.equal(owes([["2026-12-01", 100]], "2026-12-11", [["2026-12-06", 3], ["2026-01-01", 2]]), 1000 + 1500);
+  assert.deepEqual(rent([["2026-12-28", 100], ["2027-01-03", -100]], "2027-02-01").map((c) => [c.date, c.days, c.amount]), [["2026-12-28", 4, 800], ["2027-01-01", 2, 400]]);
+});
+
+test("rent paid up to yesterday is owed since today, not since the first of the month", () => {
+  const list = [...rent([["2026-12-01", 100]], "2026-12-21"), e("paid", 3800, "2026-12-20")]; // 19 days paid, the 20th is open
+  assert.deepEqual($.whoOwes(list), [{ who: "a", amount: 200, since: "2026-12-20" }]);
+});
+
+test("pieces out, and since when", () => {
+  const moves = [["2026-12-01", 100], ["2026-12-06", -40], ["2026-12-11", -60], ["2026-12-20", 5]].map(([date, qty]) => ({ date, qty }));
+  assert.deepEqual(["2026-12-05", "2026-12-06", "2026-12-15", "2026-12-25"].map((d) => [$.piecesOut(moves, d), $.outSince(moves, d)]), [[100, "2026-12-01"], [60, "2026-12-01"], [0, null], [5, "2026-12-20"]]);
+});
+
+test("loads in a test by a plain import, in a project of either kind", () => {
+  for (const type of ["module", "commonjs"]) {
+    const dir = mkdtempSync(join(tmpdir(), "dc-money-"));
+    writeFileSync(join(dir, "package.json"), JSON.stringify({ type }));
+    copyFileSync(new URL("../assets/money.js", import.meta.url), join(dir, "money.js"));
+    writeFileSync(join(dir, "t.mjs"), 'import "./money.js"; console.log(Money.rupees(125000));');
+    assert.equal(execFileSync("node", [join(dir, "t.mjs")], { encoding: "utf8" }).trim(), "₹1,25,000");
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a deposit is not income, pays what is owed once, and the rest goes back", () => {
+  const list = [e("deposit", 3000), e("charge", 400, "2026-12-11")];
+  assert.deepEqual([$.balance(list, "a"), $.depositHeld(list, "a"), $.month(list, "2026-12").profit], [400, 3000, 400]);
+  assert.match($.problem(list, e("depositUsed", 500), "2026-12-11"), /They owe ₹400/);
+  list.push(e("depositUsed", 400, "2026-12-11"));
+  assert.match($.problem(list, e("depositBack", 3000), "2026-12-11"), /Only ₹2,600/);
+  list.push(e("depositBack", 2600, "2026-12-11"));
+  assert.deepEqual([$.balance(list, "a"), $.depositHeld(list, "a"), $.month(list, "2026-12").profit, $.whoOwes(list)], [0, 0, 400, []]);
+});
+
+test("owed since: money covers the oldest first, and somebody who settled starts again", () => {
+  const list = [e("charge", 500, "2026-11-10"), e("charge", 300, "2026-12-05")];
+  assert.equal($.owedSince(list, "a"), "2026-11-10");
+  list.push(e("paid", 600, "2026-12-06"));
+  assert.deepEqual($.whoOwes(list), [{ who: "a", amount: 200, since: "2026-12-05" }]);
+  list.push(e("paid", 200, "2026-12-07"), e("charge", 90, "2026-12-20"));
+  assert.equal($.owedSince(list, "a"), "2026-12-20");
+  assert.equal($.owedSince([], "a"), null);
+});
+
+test("paid too much is kept, given back with its date, and then nobody owes anything", () => {
+  const list = [e("charge", 400), e("paid", 900)];
+  assert.equal($.problem([list[0]], list[1], "2026-12-25"), "");
+  assert.deepEqual([$.balance(list, "a"), $.iOwe(list), $.ahead(list)[0].amount], [-500, [], 500]);
+  list.push(e("gaveBack", 500, "2026-12-03"));
+  assert.equal($.balance(list, "a"), 0);
+  assert.deepEqual((({ cashIn, cashOut }) => [cashIn, cashOut])($.month(list, "2026-12")), [900, 500]);
+});
+
+test("a commission agent: the farmer's share, an advance taken off once, rotten crates after he was paid", () => {
+  const list = [e("charge", 7500, "2026-12-01", "buyer"), e("charge", 4200, "2026-12-01", "buyer2"), e("cost", 200, "2026-12-01", null), e("earned", 10798, "2026-12-01", "farmer"), e("paidOut", 5000, "2026-11-20", "farmer")];
+  assert.deepEqual([$.balance(list, "farmer"), $.month(list, "2026-12").profit], [-5798, 702]);
+  list.push(e("paidOut", 5798, "2026-12-02", "farmer"), e("less", 900, "2026-12-03", "buyer"), e("earnedLess", 846, "2026-12-03", "farmer"));
+  assert.deepEqual([$.balance(list, "farmer"), $.balance(list, "buyer"), $.month(list, "2026-12").profit], [846, 6600, 648]); // 702 - 54
+});
+
+test("one person's advance doesn't lower what is owed to the others", () => {
+  const list = [e("earned", 6305, "2026-12-01", "w1"), e("paidOut", 795, "2026-12-01", "w2")];
+  assert.deepEqual([$.iOwe(list), $.whoOwes(list), $.ahead(list).map((p) => p.amount)], [[{ who: "w1", amount: 6305, since: "2026-12-01" }], [], [795]]); // an advance is no customer's debt
+});
+
+test("a day the way people say it, with the year only when it isn't this one", () => {
+  const year = new Date().getFullYear();
+  assert.deepEqual([$.day(`${year}-12-01`), $.day(`${year - 1}-06-09`)], ["1 Dec", `9 Jun ${year - 1}`]);
+});
+
+test("typed amounts, paise and what is refused", () => {
+  assert.deepEqual(["1,500", "₹1500", "1500.00", " 12.5 ", "", "-500", "12abc", "0"].map($.parseAmount), [1500, 1500, 1500, 12.5, null, null, null, 0]);
+  assert.deepEqual([$.rupees(125000), $.rupees(-846.5), $.rupees(0)], ["₹1,25,000", "-₹846.50", "₹0"]);
+  assert.equal($.balance([e("charge", 0.1), e("charge", 0.2), e("paid", 0.3)], "a"), 0);
+  const ask = (x) => $.problem([], { ...e("paid", 10), ...x }, "2026-12-25");
+  assert.deepEqual([ask({}), ask({ amount: null }) !== "", ask({ date: "2026-12-26" }) !== "", ask({ who: undefined }) !== "", ask({ kind: "payment" }) !== ""], ["", true, true, true, true]);
+  assert.deepEqual([$.dayKey(new Date(2026, 11, 25, 0, 30)), $.addDays("2026-12-31", 1), $.daysBetween("2028-02-28", "2028-03-01")], ["2026-12-25", "2027-01-01", 2]);
+});
+
+test("an edit is checked without its own old amount", () => {
+  const taken = e("deposit", 1000), back = e("depositBack", 600);
+  assert.equal($.problem([taken, back], { ...back, amount: 1000 }, "2026-12-25"), "");
+  assert.match($.problem([taken, back], { ...taken, amount: 500 }, "2026-12-25"), /deposit is left/);
+});
