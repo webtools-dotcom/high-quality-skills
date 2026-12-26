@@ -31,7 +31,9 @@
 //                                                    old is the record being corrected, if there is one. Needed for every form without a kind.
 //                                                    f.forId is the data-id of the button that opened the form: the stay an extra belongs to
 //   also: (s, f, record) => [{ kind: "charge", who: record.who, date: record.date, amount: 1700 }],
-//                                                    money that belongs to this record, such as the bill of a booking. A correction writes it again
+//                                                    money that belongs to this record, such as the bill of a booking. A correction writes it again.
+//                                                    Goods that go out in parts are billed by the trip or delivery that took them (also: of that form),
+//                                                    never by the order: nobody owes for what he hasn't got yet
 //   live: (s, f) => "4 left on these days, 1,200 in all",   shown in the form while the person types
 //   run: (s, f) => { … },                            instead of all that, when one form changes several records. f.id is the data-id of its button
 // };
@@ -147,19 +149,21 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
       put(s[list], record);
 
       // Written again on a correction: same id, and the same day when the form doesn't say another, or "since when" would jump to today.
-      const written = s.entries?.filter((e) => e.of === record.id) ?? [];
+      const tied = s.entries?.filter((e) => e.of === record.id) ?? [], mine = tied.filter((e) => e.auto), written = mine.length ? [...mine] : tied;
+      const stale = ["charge", "cost", "earned"]; // a bill whose field was emptied goes too; an extra written by hand stays
       const extra = (record.off ? [] : form.also?.(s, f, record) ?? []).map((e) => {
         const at = written.findIndex((w) => w.kind === e.kind), was = at < 0 ? {} : written.splice(at, 1)[0];
         const day = record.date ?? was.date ?? today;
         const on = record.date ?? record.day ?? record.from; // a booking for February is earned in February
-        return { date: day < today ? day : today, ...(e.kind === "charge" && on && on !== (day < today ? day : today) && { counts: on }), ...e, id: was.id ?? newId(), of: record.id };
+        return { date: day < today ? day : today, ...(e.kind === "charge" && on && on !== (day < today ? day : today) && { counts: on }), ...e, id: was.id ?? newId(), of: record.id, auto: true };
       });
+      const replaced = (e) => e.of === record.id && (mine.length ? e.auto : true) && (extra.some((x) => x.kind === e.kind) || (form.also && e.auto && stale.includes(e.kind)));
       if (form.kind && f.paidNow?.trim()) extra.push({ id: newId(), of: record.id, date: record.date, kind: "paid", amount: Money.parseAmount(f.paidNow), who: record.who, mode: f.mode });
       const bill = (list) => list.reduce((sum, e) => sum + (e.kind === "charge" && e.of === record.id ? e.amount : 0), 0);
       const taken = s.entries?.filter((e) => e.of === record.id && e.kind === "less" && !extra.some((x) => x.kind === "less")) ?? [];
       if (taken.length && extra.length && bill(s.entries) !== bill(extra)) heads = `Saved. ${Money.rupees(taken.reduce((sum, e) => sum + e.amount, 0))} was taken off this bill before, at the old price. Correct that too if it changes.`;
-      if (record.off && form.also) find(s, record.id).record.unbilled = form.also(s, f, record).filter((e) => e.kind === "charge").map((e) => ({ date: record.date < today ? record.date : today, ...e, id: newId(), of: record.id }));
-      if (extra.length) s.entries = s.entries.filter((e) => e.of !== record.id || !extra.some((x) => x.kind === e.kind)); // the corrected bill takes the place of the old one
+      if (record.off && form.also) find(s, record.id).record.unbilled = form.also(s, f, record).filter((e) => e.kind === "charge").map((e) => ({ date: record.date < today ? record.date : today, ...e, id: newId(), of: record.id, auto: true }));
+      if (s.entries && (extra.length || mine.length)) s.entries = s.entries.filter((e) => !replaced(e)); // the corrected bill takes the place of the old one
       for (const e of extra) {
         const refuse = Money.problem(s.entries, e, today);
         if (refuse) return { refuse };

@@ -97,6 +97,16 @@ FORMS.stay = { title: "Stay", list: "stays", fields: (s, id, e) => who(s, id) + 
     await js(`document.querySelector('.days [aria-label="14, taken: Morning"]').click()`);
     assert.match(await js(`document.querySelector("#answer").textContent`), /^\d{4}-\d\d-14$/);
     await js(`store.change((s) => { s.entries = s.entries.filter((e) => e.id !== "less"); })`);
+    await js(`FORMS.trip = { title: "Trip", list: "stays", fields: (s, id, e) => '<input name="fare" value="' + esc(e.fare) + '">', make: (s, f) => ({ who: "s-p2", fare: f.fare }),
+      also: (s, f, r) => (r.fare ? [{ kind: "charge", who: r.who, amount: Number(r.fare) }] : []) }; delete FORMS.stay; delete FORMS.toy`);
+    await press({ form: "trip" }); await fill({ fare: "300" });
+    const trip = (await state()).stays.at(-1).id, tied = async () => (await state()).entries.filter((e) => e.of === trip).map((e) => e.amount);
+    await js(`store.change((s) => { s.entries.push({ id: "tea", of: "${trip}", who: "s-p2", kind: "charge", amount: 20, date: Money.dayKey() }); })`);
+    await press({ do: "edit", id: trip }); await fill({ fare: "250" });
+    assert.deepEqual((await tied()).sort(), [20, 250]); // an extra written by hand isn't the bill
+    await press({ do: "edit", id: trip }); await fill({ fare: "" });
+    assert.deepEqual(await tied(), [20]); // the emptied fare takes its money along
+    await js(`store.change((s) => { s.stays.pop(); s.entries = s.entries.filter((e) => e.of !== "${trip}"); })`);
     await press({ do: "remove", id });
     s = await state();
     assert.deepEqual([s.stays.length, mine(s).length], [0, 0]);

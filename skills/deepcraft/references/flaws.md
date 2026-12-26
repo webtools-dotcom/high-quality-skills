@@ -39,6 +39,12 @@ Each sentence of the request carries rules nobody spelled out. "Flats can pay se
 
 **What counts is what happened, not what was planned.** Chairs that were due back yesterday and haven't come back are still out, so they can't be promised again today. Broken or lost pieces leave the stock as well as being charged. Work is late until it is marked done. A guest who should have left on Wednesday and hasn't checked out still has the room on Friday, and the bill runs to Friday.
 
+**A promise is checked where it is made.** The form for an order, a booking or a hire says how much is really free ("30,000 in the yard, 25,000 promised, 5,000 free") while the number is typed, and refuses more or asks for a clear yes. A warning on another page comes too late: two test apps took the order and mentioned the shortage afterwards.
+
+**Nobody owes for what he hasn't got.** An order of 20,000 bricks is no debt and nothing earned. Each trip writes its own bill, with its transport; the order shows sent, still to send, and the price agreed.
+
+**The month that is running has a number too.** Next to the closed months stands what it comes to so far, for a customer, for a supplier and for a helper: on the 30th people ask what they have to pay, and a family that moves away wants its last bill. "Nothing owed to the depot" on the 26th, with 26 days of papers taken, was wrong.
+
 **What follows a choice changes with it.** When the size changes, the price and the lorry follow, unless the person typed the price on this form; opening an old order to edit is not typing it. In one test app a 6,000 litre trip changed to 12,000 kept the smaller price and the smaller lorry.
 
 **One per slot.** If there can be only one (a farmer's milk for this evening, a car's class at 9), choosing someone who already has it opens that entry instead of saving a second. Check it in the code that saves, because the general "Add" button reaches it without the list. In one test app the same farmer's milk went in twice and both were paid. A slot is a stretch of time, not a start minute: a lorry out from 9:00 to 10:00 can't take a 9:15 trip, and the driver can't be in two places either. A job that ends early gives its remaining days back, and one that runs over takes the next day: ask before it lands on another booking.

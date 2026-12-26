@@ -127,6 +127,9 @@ test("a ready-made part used half: no strict mode, counting without a limit", ()
   assert.match(readyMadeFindings(app("const s = store.get();")).join(), /put "use strict"/);
   assert.deepEqual(readyMadeFindings(app('// what it is\n"use strict";\nconst s = store.get(); Money.countAt(m, "A", "box"); Money.tooMany(m, x);')), []);
   assert.match(readyMadeFindings(app('"use strict"; Money.countAt(m, "A", "box");')).join(), /Money\.tooMany/);
+  const taking = (more) => readyMadeFindings([{ name: "screen.js", text: "" }, { name: "app.js", text: `"use strict"; const FORMS = { take: { kind: "paid" }${more} };` }]).join();
+  assert.match(taking(""), /never given back/);
+  assert.doesNotMatch(taking(', giveBack: { kind: "gaveBack" }'), /never given back/);
 });
 
 test("a tap that only redraws the same list is dead, an Edit that opens an empty form is named, a list nobody can add to too", { skip: !findBrowser() && "no Chrome or Edge" }, async () => {

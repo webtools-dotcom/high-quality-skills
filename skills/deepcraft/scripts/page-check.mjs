@@ -182,6 +182,8 @@ export function deadNameFindings(files) {
 // Ready-made parts used half: both mistakes look right on screen and give no error.
 export function readyMadeFindings(files) {
   const own = files.filter((f) => !/^(store|money|screen)\.js$|\.html?$/.test(f.name)), all = own.map((f) => clean(f.text)).join("\n"), found = [];
+  if (files.some((f) => f.name === "screen.js") && own.some((f) => /\bkind:\s*["']paid["']/.test(f.text)) && !own.some((f) => /kind:\s*["']gaveBack["']/.test(f.text)))
+    found.push('money can be taken but never given back: someone who returns goods or calls off after paying stays "paid ahead" for ever. Keep the form from the starter, FORMS.giveBack with kind: "gaveBack", and show its button wherever a person is ahead');
   const loose = own.filter((f) => /\bstore\.get\(/.test(f.text) && !/^\s*(?:(?:\/\/.*|\/\*[\s\S]*?\*\/)\s*)*["']use strict["']/.test(f.text) && !/^\s*(import|export)\b/m.test(f.text)).map((f) => f.name);
   if (loose.length)
     found.push(`${loose.join(", ")}: put "use strict"; on the first line${loose.length > 1 ? " of each" : ""}. Without it a change to what store.get() gives is lost without an error (a pass kept showing 8 washes left); with it the browser says where. Then make that change inside store.change()`);

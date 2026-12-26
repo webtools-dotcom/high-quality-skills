@@ -813,6 +813,24 @@ New rule for a clean round: Haiku with the skill has at least as many cases righ
 
 **Trial build of the hall app with these fixes** (known app): 8 of 8, design 6, code 7, page check clean, 8 minutes instead of 13. Its two month bugs are fixed as well: a wedding written down weeks later, and food bought in the month before the wedding, now count in the wedding's month.
 
+## Round 39: a newspaper agency and a brick kiln
+
+| | Cases | Design | Code |
+|---|---|---|---|
+| Opus 5.6, no skill | 16 of 16 | 7, 7 | 7, 8 |
+| Haiku 5.5, skill | 14 of 16 | 6, 6 | 7, 6 |
+| Haiku 5.5, no skill | 14 of 16 | 5, 5 | 6, 6 |
+
+**Not clean.** The newspaper agency meets the rule (8 of 8 like Opus, design 6 to 7, code 7 to 7). The brick kiln doesn't: 6 of 8, code two points behind. One of its two misses came from this skill.
+
+- An order of 20,000 bricks was billed in full on the day it was taken, because the example in `screen.js` bills the record it is written with. The example now says that goods sent in parts are billed by the trip, and `flaws.md` says why.
+- 10,000 bricks were promised with 5,000 free, without a word in the form. New rule: a promise is checked where it is made.
+- A transport charge stayed on the bill after its field was emptied. `screen.js` now knows which entries it wrote itself and takes them away; extras written by hand stay.
+- The builder had thrown away the starter's form for giving money back. The page check names that.
+- What the running month comes to so far was missing for houses and for the depot. New rule.
+
+**Trial build of the brick kiln with these fixes** (known app): 8 of 8, design 6, code 7, page check clean.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.
