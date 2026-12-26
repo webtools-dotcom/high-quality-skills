@@ -36,6 +36,8 @@
 //   live: (s, f) => "4 left on these days, 1,200 in all",   shown in the form while the person types
 //   run: (s, f) => { … },                            instead of all that, when one form changes several records. f.id is the data-id of its button
 // };
+// The person may be new: ${someone(s.people, id, "Customer")} is the list, with a name and a phone for somebody who isn't in it yet. They are added to
+// s.people when the form is saved (or to another list: people: "schools" in the form), and f.who is their id. Nobody leaves a half filled form to add a name.
 // Also ready to use: esc(text) around every word a person typed, options(s.people, id) for the inside of a <select>, newId(), openForm(name, id).
 // Rooms, halls, dates that are booked weeks ahead: monthView(cell, "day") is a month to look at and to turn, the past and next year too.
 //   ${monthView((day) => [["Big hall, morning", !!taken(s, day, "big", "am")], ["Big hall, evening", !!taken(s, day, "big", "pm")]], "day")}
@@ -51,6 +53,9 @@ window.whatsapp = (phone, text) => {
 window.newId = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
 
 window.options = (records, chosen, name = (r) => r.name) => `<option value="">Choose</option>${records.map((r) => `<option value="${esc(r.id)}"${r.id === chosen ? " selected" : ""}>${esc(name(r))}</option>`).join("")}`;
+
+window.someone = (records, chosen, label = "Customer") => `<label>${esc(label)}<select name="who">${options([...records].sort((a, b) => a.name.localeCompare(b.name)), chosen)}</select></label>
+  <details${records.length ? "" : " open"}><summary>Somebody new</summary><label>New name<input name="newName"></label><label>Phone (if you have it)<input name="newPhone" type="tel"></label></details>`;
 
 window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {}, FORMS = {}, DO = {} }) => {
   const el = (id) => document.getElementById(id), sheet = el("sheet");
@@ -128,6 +133,13 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
     const form = FORMS[name], today = Money.dayKey();
     heads = "";
     return store.change((s) => {
+      if ("newName" in f && !f.who) {
+        const name = f.newName.trim(), phone = (f.newPhone ?? "").trim(), people = s[form.people ?? "people"];
+        if (!name) return { refuse: "Choose who it is, or write a new name." };
+        const known = people.find((p) => p.name.toLowerCase() === name.toLowerCase() && (!phone || !p.phone || p.phone === phone));
+        f = { ...f, who: known?.id ?? newId() };
+        if (!known) people.push({ id: f.who, name, phone });
+      }
       if (form.run) return sentence(form.run(s, f));
       const old = f.id ? find(s, f.id)?.record : undefined, list = listOf(form);
       if (!Array.isArray(s[list])) throw new Error(`FORMS.${name} saves in "${list}", but empty() has no such list`);
@@ -232,7 +244,13 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
       const own = store.added();
       if (own && !confirm(`This also removes the ${own} records you added yourself. Clear everything?`)) return;
       page = null;
-      store.change((s) => { Object.keys(s).forEach((k) => delete s[k]); Object.assign(s, empty()); }, "Sample book cleared");
+      store.change((s) => {
+        // The records go. Prices and settings stay, the person may have set them already, unless they name a record that goes.
+        const gone = Object.values(s).filter(Array.isArray).flat().map((r) => r?.id).filter(Boolean), was = { ...s };
+        Object.keys(s).forEach((k) => delete s[k]);
+        Object.assign(s, empty());
+        for (const k in was) if (k !== "sample" && !Array.isArray(was[k]) && !gone.some((id) => uses(was[k], id))) s[k] = was[k];
+      }, "Sample book cleared");
     },
   };
 

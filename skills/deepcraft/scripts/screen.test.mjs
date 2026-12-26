@@ -15,6 +15,7 @@ const past = async (dir) => {
 
 test("the starter's wiring: correct and delete any record, a bill that belongs to a booking, own jobs, names that lead nowhere", { skip: !findBrowser() && "no Chrome or Edge" }, async () => {
   const dir = mkdtempSync(join(tmpdir(), "dc-screen-")), errors = [];
+  writeFileSync(join(dir, "cases.md"), "1. A sale. → It is owed.\n".repeat(8));
   execFileSync(process.execPath, [start, dir], { stdio: "ignore" });
   const app = readFileSync(join(dir, "app.js"), "utf8").replaceAll("\r", "")
     .replace("people: [], entries: [] });", "people: [], entries: [], stays: [] });")
@@ -33,6 +34,17 @@ FORMS.stay = { title: "Stay", list: "stays", fields: (s, id, e) => who(s, id) + 
     const press = (attrs) => js(`(() => { const x = document.createElement("button"); Object.assign(x.dataset, ${JSON.stringify(attrs)}); document.body.append(x); x.click(); x.remove(); })()`);
     const fill = (values) => js(`(() => { const f = document.querySelector("dialog form"); for (const [k, v] of Object.entries(${JSON.stringify(values)})) f.elements[k].value = v; f.dispatchEvent(new Event("input", { bubbles: true })); window.live = f.querySelector(".live").textContent; f.requestSubmit(); return document.querySelector("dialog").open ? f.querySelector(".error").textContent : ""; })()`);
     const state = async () => JSON.parse(await js("JSON.stringify(store.get())"));
+
+    await press({ form: "give" });
+    const sale = { note: "Rice", amount: "70", date: await js("Money.dayKey()") };
+    assert.equal(await fill(sale), "Choose who it is, or write a new name.");
+    assert.equal(await fill({ ...sale, newName: "Asha", newPhone: "98" }), ""); // somebody new, without leaving the form
+    let book = await state();
+    assert.deepEqual([book.people.at(-1).name, book.entries.at(-1).who === book.people.at(-1).id], ["Asha", true]);
+    await press({ form: "give" });
+    assert.equal(await fill({ ...sale, newName: "asha" }), ""); // the same name again is the same person
+    assert.equal((await state()).people.length, 4);
+    await js(`store.change((s) => { s.people.pop(); s.entries.splice(-2); })`);
 
     await press({ do: "edit", id: "s-p3" });
     assert.equal(await js(`document.querySelector("dialog [name=name]").value`), "Lata Deshpande");
@@ -129,6 +141,10 @@ FORMS.stay = { title: "Stay", list: "stays", fields: (s, id, e) => who(s, id) + 
     s = await state();
     assert.deepEqual([s.stays.length, mine(s).length], [0, 0]);
     assert.deepEqual(errors, []);
+    await js(`(() => { window.confirm = () => true; store.change((s) => { s.prices = { rice: 70 }; s.pick = s.people[0].id; }); })()`);
+    await press({ do: "clear" });
+    s = await state();
+    assert.deepEqual([s.people.length, s.prices, s.pick, s.sample], [0, { rice: 70 }, undefined, false]); // the invented records go, the prices stay
     await press({ form: "nowhere" });
     assert.match(errors.join(), /FORMS\.nowhere is asked for/);
   } finally { await b.close(); rmSync(dir, { recursive: true, force: true }); }
@@ -143,6 +159,7 @@ test("names the page asks for and app.js doesn't have", () => {
 
 test("a form whose list has nothing to choose is named, and so are parseFloat and an empty book full of samples", { skip: !findBrowser() && "no Chrome or Edge" }, async () => {
   const dir = mkdtempSync(join(tmpdir(), "dc-list-")), errors = [];
+  writeFileSync(join(dir, "cases.md"), "1. A sale. → It is owed.\n".repeat(8));
   execFileSync(process.execPath, [start, dir], { stdio: "ignore" });
   const file = join(dir, "app.js"), app = readFileSync(file, "utf8");
   try {
@@ -161,6 +178,7 @@ test("a form whose list has nothing to choose is named, and so are parseFloat an
 
 test("putting something old right: a save without a change that changes something, a deletion that leaves money behind, a record nobody can correct", { skip: !findBrowser() && "no Chrome or Edge" }, async () => {
   const dir = mkdtempSync(join(tmpdir(), "dc-past-")), file = join(dir, "app.js");
+  writeFileSync(join(dir, "cases.md"), "1. A sale. → It is owed.\n".repeat(8));
   execFileSync(process.execPath, [start, dir], { stdio: "ignore" });
   const app = readFileSync(file, "utf8").replaceAll("\r", ""), screen = readFileSync(join(dir, "screen.js"), "utf8");
   const swap = (text, a, b) => { assert.ok(text.includes(a), a); return text.replace(a, b); };
@@ -180,6 +198,7 @@ test("putting something old right: a save without a change that changes somethin
 
 test("a correction reaches the money written with the record, and the first screen shows who owes", { skip: !findBrowser() && "no Chrome or Edge" }, async () => {
   const dir = mkdtempSync(join(tmpdir(), "dc-bill-")), file = join(dir, "app.js");
+  writeFileSync(join(dir, "cases.md"), "1. A sale. → It is owed.\n".repeat(8));
   execFileSync(process.execPath, [start, dir], { stdio: "ignore" });
   const swap = (text, a, b) => { assert.ok(text.includes(a), a); return text.replace(a, b); };
   let app = readFileSync(file, "utf8").replaceAll("\r", "");

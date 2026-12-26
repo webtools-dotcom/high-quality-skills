@@ -69,7 +69,7 @@ function peopleView(s) {
 // The account as a message: every line of it, so nobody has to ask what the amount is made of.
 function accountText(s, p) {
   const own = s.entries.filter((e) => e.who === p.id).sort((a, b) => a.date.localeCompare(b.date)), b = Money.say(s.entries, p.id);
-  return [p.name, ...own.map((e) => `${Money.day(e.date)}  ${KINDS[e.kind]}${e.note ? `, ${e.note}` : ""}  ${Money.rupees(e.amount)}`), !b.amount ? "All settled" : b.text === "owes you" ? `Still to pay: ${Money.rupees(b.amount)}` : `Paid ahead: ${Money.rupees(b.amount)}`].join("\n");
+  return [p.name, ...own.map((e) => `${Money.day(e.date)}  ${KINDS[e.kind]}${e.note ? `, ${e.note}` : ""}  ${Money.rupees(e.amount)}`), !b.amount ? "All settled" : `${{ "owes you": "Still to pay", "you owe": "I still owe you", "has your advance": "Advance you have", "paid ahead": "Paid ahead" }[b.text]}: ${Money.rupees(b.amount)}`].join("\n");
 }
 
 function personView(s, id) {
@@ -88,10 +88,12 @@ function personView(s, id) {
 
 function monthView(s) {
   const key = Money.dayKey().slice(0, 7), m = Money.month(s.entries, key), costs = s.entries.filter((e) => e.kind === "cost" && e.date.startsWith(key));
+  const moved = s.entries.filter((e) => ["paid", "gaveBack"].includes(e.kind) && e.date.startsWith(key)).sort((a, b) => b.date.localeCompare(a.date)); // every payment is found here, also of somebody who owes nothing
   return {
     answer: `<p>Earned this month</p><p class="big">${Money.rupees(m.profit)}</p><p class="why">Sales of ${Money.rupees(m.billed)}, less ${Money.rupees(m.costs)} of costs. Sales count when written, not when paid.</p>
       <div class="actions"><button class="main" data-form="spend">Write a cost</button></div>`,
-    view: `<section class="wide"><h2>Costs <span>${Money.rupees(m.costs)}</span></h2>${costs.length ? `<ul class="rows">${costs.map((e) => `<li><button class="open" data-do="edit" data-id="${esc(e.id)}"><b>${esc(e.note)}</b><small>${Money.day(e.date)}</small></button><strong>${Money.rupees(e.amount)}</strong></li>`).join("")}</ul>` : `<p class="empty">No costs written this month.</p>`}</section>`,
+    view: `<section class="wide"><h2>Costs <span>${Money.rupees(m.costs)}</span></h2>${costs.length ? `<ul class="rows">${costs.map((e) => `<li><button class="open" data-do="edit" data-id="${esc(e.id)}"><b>${esc(e.note)}</b><small>${Money.day(e.date)}</small></button><strong>${Money.rupees(e.amount)}</strong></li>`).join("")}</ul>` : `<p class="empty">No costs written this month.</p>`}</section>
+      <section class="wide"><h2>Money taken and given back <span>${Money.rupees(m.cashIn)}</span></h2>${moved.length ? `<ul class="rows">${moved.map((e) => `<li><button class="open" data-do="edit" data-id="${esc(e.id)}"><b>${esc(nameOf(e.who))}</b><small>${KINDS[e.kind]}, ${Money.day(e.date)}</small></button><strong>${Money.rupees(e.amount)}</strong></li>`).join("")}</ul>` : `<p class="empty">No money moved this month.</p>`}</section>`,
   };
 }
 
@@ -106,7 +108,7 @@ const mode = (e) => `<fieldset class="chips"><label><input type="radio" name="mo
 const FORMS = {
   give: {
     title: "Write a sale", save: "Save sale", done: "Sale saved", kind: "charge",
-    fields: (s, id, e) => who(s, id) + what("What", e) + amount(e) + (e.id ? "" : `<label>Paid now (empty if nothing)<input name="paidNow" inputmode="decimal" placeholder="₹"></label>` + mode(e)) + date(e),
+    fields: (s, id, e) => (e.id ? who(s, id) : someone(s.people, id)) + what("What", e) + amount(e) + (e.id ? "" : `<label>Paid now (empty if nothing)<input name="paidNow" inputmode="decimal" placeholder="₹"></label>` + mode(e)) + date(e),
   },
   take: {
     title: "Take money", save: "Save payment", done: "Payment saved", kind: "paid",

@@ -880,6 +880,36 @@ A man with two fishing boats and a crew that is paid by shares, and a house pain
 
 Changed after it, only in the ready-made parts: a person who is named inside another record (a trip's crew) can't be deleted any more, a deletion says what went with it, the offer to undo can be closed and covers nothing, the "you added yourself" count is right whatever the sample's ids look like, and an old refusal no longer stays on the page after something that worked. One line in `ui.md`: what is written down for everybody each day is one screen, not a form for each person.
 
+## Round 42: school uniforms and ambulances, two builds each
+
+| | Cases | Design | Code | Page check |
+|---|---|---|---|---|
+| Opus 5.6, no skill (one build) | 16 of 16 | 7, 7 | 8, 8 | 3 findings in 2 apps |
+| Haiku 5.5, no skill | **28 of 32** | 5, 5, 5, 5 | 6, 6, 6, 6 | 3 findings in 4 apps |
+| Haiku 5.5, skill | 25 of 32 | 6, 6, 6, 6 | 6, 5, 7, 6 | clean in all 4 |
+
+**Behind no skill in cases, ahead in design.** Rounds 41 and 42 together: 54 of 64 with the skill, 47 of 64 without.
+
+**Why.** In half of the eight builds of both rounds the worked cases were written after the code, although the skill says before. Such cases describe what the app already does. Both uniform shops missed the same thing, pieces on the shelf that are promised to somebody else, and it stood in neither list of cases. One couldn't write an order for two shirts; every case in its list had one of each.
+
+**What changed.** `start.mjs` writes nothing until `cases.md` is there with its numbered lines. The example has two of the same thing, and the list of what people forget has the promised stock.
+
+## Round 43: a plant nursery and a tile shop, two builds each
+
+| | Cases | Design | Code | Page check |
+|---|---|---|---|---|
+| Haiku 5.5, no skill | 24 of 32 | 5, 5, 6, 5 | 6, 6, 6, 6 | 14 findings in 4 apps |
+| Haiku 5.5, skill | 25 of 32 | 6, 6, 6, 6 | 6, 6, 7, 7 | clean in all 4 |
+
+**Level in cases:** one case more is no difference that means anything. Ahead in design, code and the page check. Opus wasn't built this time. Not clean.
+
+| Rounds 41 to 43, six new apps, 12 builds each | Cases | Design | Code |
+|---|---|---|---|
+| Haiku 5.5, no skill | 71 of 96 | 5.2 | 5.8 |
+| Haiku 5.5, skill | 79 of 96 | 6.0 | 6.5 |
+
+What still goes wrong with the skill: a booking doesn't show its whole price with the delivery charge from the start (both nurseries), a payment that isn't tied to an order leaves that order "to pay" while the person is settled, a line is priced again when only its day is changed, and the tile to order again is shown without its rack.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.

@@ -2,17 +2,19 @@
 
 ## Before any code: the cases
 
-Take the request apart. For **every** thing it says to write down, to change or to see, write one line in `cases.md`: what the person does, with real names and numbers, and what each screen must say afterwards. Work the numbers out by hand.
+Take the request apart. For **every** thing it says to write down, to change or to see, write one line in `cases.md`, in the app's folder: what the person does, with real names and numbers, and what each screen must say afterwards. Work the numbers out by hand.
 
-> 5. Sunita brings a blouse and a lehenga to stitch, ₹450 and ₹2,600, and pays ₹1,000. → Her slip says total ₹3,050, paid ₹1,000, to pay ₹2,050. She is on the list of who owes, with the day.
-> 6. She fetches the blouse on Friday and the lehenga stays. → The blouse is gone from "to stitch", the lehenga isn't, and she still owes ₹2,050.
+> 5. Sunita brings two blouses and a lehenga to stitch, ₹225 each and ₹2,600, and pays ₹1,000. → One slip says total ₹3,050, paid ₹1,000, to pay ₹2,050. She is on the list of who owes, with the day.
+> 6. She fetches the blouses on Friday and the lehenga stays. → The blouses are gone from "to stitch", the lehenga isn't, and she still owes ₹2,050.
 
-Usually 10 to 16 lines. Then add the ones people forget to ask for, where they apply:
+Usually 10 to 16 lines. What the request asks to see is there word for word: "which van is out, where and since when" is a line whose answer has the van, the place and the time. Then add the ones people forget to ask for, where they apply:
 
 - a wrong entry is corrected, and its bill follows; a mistaken one is deleted
 - an order or booking is called off after an advance, and part of it is kept
 - the plan was one number and what really came is another
 - something is done in two parts, or paid in two parts
+- several of the same thing and one of another, in one go
+- 7 are on the shelf, 4 of them are promised, and somebody else wants 5
 - a price changes from today; what was agreed before stays
 - it was forgotten and gets written down a week later
 - the last day of a month, and the first of the next

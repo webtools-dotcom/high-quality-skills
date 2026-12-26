@@ -9,7 +9,7 @@ You already know how to write code. This is about the decisions around it: what 
 
 **Fixing something that already exists?** Read `references/debugging.md` and stop there: `flaws.md`, `build.md` and `ui.md` are for new work, and following them here turns three small fixes into a rewrite.
 
-**Building an app, a feature or a screen? Read `references/flaws.md` now, before writing code, and write the cases it asks for.** At the end play them through the page. For a whole app, also read `references/build.md` (one app built start to finish), and, for a plain web app that starts from nothing, run this first in the app's folder. It writes saving with undo (`store.js`), money (`money.js`: who owes whom, since when, deposits, rent by the day, the month's profit), a stylesheet rolled for this app (`look.css`) and a page that uses them, and prints how each is called:
+**Building an app, a feature or a screen? Read `references/flaws.md` now, before writing code, and write the cases it asks for.** At the end play them through the page. For a whole app, also read `references/build.md` (one app built start to finish), and, for a plain web app that starts from nothing, run this in the app's folder once `cases.md` is there (it refuses before). It writes saving with undo (`store.js`), money (`money.js`: who owes whom, since when, deposits, rent by the day, the month's profit), a stylesheet rolled for this app (`look.css`) and a page that uses them, and prints how each is called:
 
 ```
 node "<skill folder>/scripts/start.mjs"

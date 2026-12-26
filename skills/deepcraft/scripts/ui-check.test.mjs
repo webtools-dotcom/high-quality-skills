@@ -267,6 +267,9 @@ import { moduleFindings } from "./ui-check.mjs";
 test("the starter app works as it is, and only its own comment is reported", { timeout: 90_000 }, async () => {
   const dir = mkdtempSync(join(tmpdir(), "dc-start-"));
   const run = () => execFileSync(process.execPath, [fileURLToPath(new URL("./start.mjs", import.meta.url)), dir], { encoding: "utf8" });
+  assert.throws(run, (e) => /First write .*cases\.md/.test(e.stdout)); // the cases come before any code
+  assert.equal(existsSync(join(dir, "app.js")), false);
+  writeFileSync(join(dir, "cases.md"), "1. A sale. → It is owed.\n".repeat(8));
   assert.match(run(), /createStore\(\{[\s\S]*Money\.balance/);
   const page = join(dir, "index.html");
   assert.match(moduleFindings(page).join(), /still the starter/);

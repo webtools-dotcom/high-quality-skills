@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Starts a plain web app that already works: saving with undo, money, dialogs, navigation and a look rolled for it.
 //
-//   node start.mjs            in the app's folder (or: node start.mjs <folder>)
+//   node start.mjs            in the app's folder (or: node start.mjs <folder>), once cases.md is written there
 //
 // It never writes over a file. Then it prints how the ready-made parts are called: apps that only got a copy
 // guessed at them (store.getState, new Store) and opened blank.
@@ -12,6 +12,14 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url)), assets = join(here, "..", "assets"), dir = resolve(process.argv[2] ?? ".");
 mkdirSync(dir, { recursive: true });
+// Cases written after the code describe what the code does: in a test, half of the apps did that and missed what the request had asked for.
+const cases = join(dir, "cases.md"), lines = existsSync(cases) ? (readFileSync(cases, "utf8").match(/^\s*\d+[.)]\s/gm) ?? []).length : 0;
+if (lines < 8 && !existsSync(join(dir, "app.js"))) {
+  console.log(`Nothing written yet. First write ${cases}: ${lines ? `it has ${lines} numbered lines, and a whole app needs 10 to 16` : "10 to 16 numbered lines"}, one for everything the request says to write down, to change and to see,
+each with names and numbers and with what the screen must say afterwards. How, with an example and the ones people forget: ${join(here, "..", "references", "flaws.md")}
+Then run this again.`);
+  process.exit(1);
+}
 const wrote = [], kept = [];
 for (const [from, to] of [["store.js", "store.js"], ["money.js", "money.js"], ["screen.js", "screen.js"], ["start/index.html", "index.html"], ["start/style.css", "style.css"], ["start/app.js", "app.js"]]) {
   if (existsSync(join(dir, to))) kept.push(to); else { copyFileSync(join(assets, from), join(dir, to)); wrote.push(to); }
