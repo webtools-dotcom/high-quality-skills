@@ -66,6 +66,12 @@ function peopleView(s) {
   };
 }
 
+// The account as a message: every line of it, so nobody has to ask what the amount is made of.
+function accountText(s, p) {
+  const own = s.entries.filter((e) => e.who === p.id).sort((a, b) => a.date.localeCompare(b.date)), b = Money.say(s.entries, p.id);
+  return [p.name, ...own.map((e) => `${Money.day(e.date)}  ${KINDS[e.kind]}${e.note ? `, ${e.note}` : ""}  ${Money.rupees(e.amount)}`), !b.amount ? "All settled" : b.text === "owes you" ? `Still to pay: ${Money.rupees(b.amount)}` : `Paid ahead: ${Money.rupees(b.amount)}`].join("\n");
+}
+
 function personView(s, id) {
   const p = s.people.find((x) => x.id === id);
   if (!p) return null;
@@ -76,7 +82,7 @@ function personView(s, id) {
       <div class="actions"><button class="main" data-form="take" data-id="${esc(p.id)}">Take money</button><button data-form="give" data-id="${esc(p.id)}">Write a sale</button></div>`,
     view: `<section class="wide"><h2>All entries</h2>${own.length ? `<table class="ledger"><thead><tr><th>Day</th><th>What</th><th>Amount</th><th>Balance</th></tr></thead><tbody>${own.map((e, i) =>
       `<tr><td>${Money.day(e.date)}</td><td><button class="quiet" data-do="edit" data-id="${esc(e.id)}">${KINDS[e.kind]}${e.note ? `, ${esc(e.note)}` : ""}${e.mode ? `, ${e.mode === "upi" ? "UPI" : "cash"}` : ""}</button></td><td>${Money.rupees(e.amount)}</td><td>${Money.rupees(Money.balance(own.slice(0, i + 1), p.id))}</td></tr>`).join("")}</tbody></table>` : `<p class="empty">Nothing written yet.</p>`}
-      <div class="actions"><button data-form="takeOff" data-id="${esc(p.id)}">Take something off</button><button data-form="giveBack" data-id="${esc(p.id)}">Give money back</button><button data-do="edit" data-id="${esc(p.id)}">Change name or phone</button></div></section>`,
+      <div class="actions"><button data-form="takeOff" data-id="${esc(p.id)}">Take something off</button><button data-form="giveBack" data-id="${esc(p.id)}">Give money back</button><button data-do="edit" data-id="${esc(p.id)}">Change name or phone</button>${own.length ? `<a class="button" href="${esc(whatsapp(p.phone, accountText(s, p)))}">Send the account on WhatsApp</a>` : ""}</div></section>`,
   };
 }
 

@@ -31,6 +31,7 @@ A big number is right when it **is** the answer, like 214 here. A row of big num
 | Where does each thing stand? (seats, rooms, slots, flats) | A map in the real arrangement: a grid of floors, a day as rows of hours, a calendar |
 | How did it change? | One chart, with the point that matters labelled in words |
 | Compare items | A list or table with aligned numbers, not cards |
+| How many of what, for whom? (papers by boy, boxes by size and day) | A cross table with totals at the edge |
 | Do one task | One short form, smart defaults, the main button in thumb reach |
 
 Most apps have one main question per screen. Pick its row, and let the rest of the screen serve it.
@@ -106,6 +107,7 @@ Keep what it gives you. If you can't run scripts, take the colours from the two 
 - Rows people scan and tap are 52 to 64 px high, so eight or more fit. Leave out text that repeats on every row, such as "Not marked".
 - If something else needs attention today (money to chase, stock running out), show it under the answer in one line each, with its action.
 - **A first screen that ends half way down has forgotten something.** Under the main list goes one short part for each other thing they asked to *see* (who owes most and since when, what is left of each kind, what this month earned), and each opens its own screen. A judge marked down a clean page that showed two sums and then nothing. **On a phone the first screen holds, in this order: what has to be done today, each with its button; who owes money, with the amount; the warnings (short, late, running out). Three or four lines each, the rest behind "all".** A wall of free kennels or a list of 25 workers above them was the judges' commonest complaint.
+- **The big number is one the person acts on.** "208 copies to fetch", "₹40,700 to collect", "3 boxes to pack today". "122 of 124 half-days free" is large and says nothing.
 - **One button on a row: the next step** ("Mark baked"). Edit, cancel, go back and message open when the row itself is tapped. One test app put five buttons on every order, so two orders filled the screen.
 - Three to five screens: a bar at the bottom, where the thumb is, each with an icon and a word, and a count where something waits.
 
@@ -149,7 +151,7 @@ These are the marks of a generated screen. If one appears, replace it with somet
 
 - **Phone first:** 375 px wide, no sideways scroll, touch targets at least 44 px (on a phone), inputs at 16 px or more so phones don't zoom.
 - **Lines of text** up to about 70 characters.
-- **Layout follows content:** a list beats cards when people compare. A table on a phone becomes rows, not a sideways scroll.
+- **Layout follows content:** a list beats cards when people compare. A table of things with many facts becomes rows on a phone, not a sideways scroll. **Counts that run two ways stay a table:** papers by delivery boy, sizes by day, rooms by half day, up to about five columns with one or two short words on top, and the totals at the edge (`.cross` in `look.css`). Judges preferred that table to ours, which said the same in sentences: "Sakal 4, Pudhari 2, Lokmat 1".
 - **Access:** real buttons, links and labels. Visible keyboard focus. Contrast as above.
 - **Every state:** loading that keeps the layout still, empty with a next step, an error that says what to do, one item, very many items, very long names.
 - **Feels finished:** fewer things, each done well.

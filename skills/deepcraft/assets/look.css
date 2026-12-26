@@ -22,6 +22,8 @@ put them on the page it opens.
 Also: .agenda, a day in order of time, where names stay whole on a phone (columns side by side cut them to "Meena…"):
 <ul class="agenda"><li><time>10:00</time><div><b>Meena Joshi</b><small>Facial, with Priya</small></div><span class="tag">booked</span>
 <div class="actions"><button class="main">Came</button><button>Didn't come</button></div></li></ul>
+Also: .cross, a table that counts two ways, with totals: <table class="cross"><thead><tr><th></th><th>Sagar</th><th>Amol</th><th>All</th></tr></thead>
+<tbody><tr><th scope="row">Sakal</th><td>9</td><td>13</td><td>22</td></tr></tbody><tfoot><tr><th scope="row">All</th>…</tr></tfoot></table>
 Also: .month, which monthView() in screen.js draws: a month with a bar for each half day or room that is taken.
 Also: .board with <button class="tile good|late|busy"> (rooms, cylinders, slots); .facts, a <dl> for two to four small figures in one line;
 .ledger, a <table> for one person's page (date, what, amount, balance); .tag good|late; .chips for a choice of 2 to 5 (radio inputs in labels);
@@ -88,8 +90,16 @@ main section > * + * { margin-top: 12px; }
 .days button { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 5px; min-height: 56px; padding: 6px 5px; border-radius: 8px; background: var(--sheet); color: var(--text); font-variant-numeric: tabular-nums; }
 .days button[aria-current] { box-shadow: inset 0 0 0 2px var(--lead); }
 .days button span { display: grid; gap: 3px; }
-.month i { display: inline-block; min-width: 12px; height: 5px; border-radius: 3px; background: var(--line); vertical-align: middle; }
+.month i { display: inline-block; min-width: 12px; height: 7px; border-radius: 2px; vertical-align: middle; }
 .month i.taken { background: var(--lead); }
+.month i:not(.taken) { box-shadow: inset 0 -1px var(--line); }
+.cross { width: 100%; border-collapse: collapse; font-size: 17px; }
+.cross th { font-size: 14px; font-weight: 600; color: var(--muted); text-align: right; padding: 8px 4px; vertical-align: bottom; }
+.cross td { text-align: right; padding: 11px 4px; border-top: 1px solid var(--line); }
+.cross tbody th { font-size: 16px; color: var(--text); border-top: 1px solid var(--line); vertical-align: middle; }
+.cross th:first-child { text-align: left; padding-left: 0; }
+.cross td:last-child, .cross th:last-child { font-weight: 700; padding-right: 10px; background: var(--tint); color: var(--text); }
+.cross tfoot tr > * { font-size: 16px; color: var(--text); border-top: 2px solid var(--text); font-weight: 700; }
 .ledger { width: 100%; border-collapse: collapse; font-size: 15px; }
 .ledger th { text-align: left; font-weight: 600; font-size: 14px; color: var(--muted); }
 .ledger td, .ledger th { padding: 10px 8px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }

@@ -32,8 +32,7 @@
 //                                                    f.forId is the data-id of the button that opened the form: the stay an extra belongs to
 //   also: (s, f, record) => [{ kind: "charge", who: record.who, date: record.date, amount: 1700 }],
 //                                                    money that belongs to this record, such as the bill of a booking. A correction writes it again.
-//                                                    Goods that go out in parts are billed by the trip or delivery that took them (also: of that form),
-//                                                    never by the order: nobody owes for what he hasn't got yet
+//                                                    An order that goes out in many trips over weeks can be billed trip by trip (also: of that form)
 //   live: (s, f) => "4 left on these days, 1,200 in all",   shown in the form while the person types
 //   run: (s, f) => { … },                            instead of all that, when one form changes several records. f.id is the data-id of its button
 // };
@@ -44,6 +43,11 @@
 // A number a person typed is Money.parseAmount(f.grams), never parseFloat: that turns "10,000" into 10.
 // (Written as window.… = so that an app with its own esc or $ doesn't crash.)
 window.esc = (text) => String(text ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+// The link that opens WhatsApp with the message written: <a class="button" href="${esc(whatsapp(p.phone, text))}">Send the account</a>. Without a phone number the person picks who gets it.
+window.whatsapp = (phone, text) => {
+  const digits = String(phone ?? "").replace(/\D/g, "").replace(/^0+/, "");
+  return `https://wa.me/${digits.length === 10 ? `91${digits}` : digits}?text=${encodeURIComponent(text)}`;
+};
 window.newId = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
 
 window.options = (records, chosen, name = (r) => r.name) => `<option value="">Choose</option>${records.map((r) => `<option value="${esc(r.id)}"${r.id === chosen ? " selected" : ""}>${esc(name(r))}</option>`).join("")}`;
@@ -180,6 +184,8 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
       const lists = Object.values(s).filter(Array.isArray);
       const users = lists.flat().filter((r) => r && r.id !== id && r.of !== id && Object.values(r).includes(id)).length;
       if (users) return { refuse: `This is still used in ${users} other ${users === 1 ? "record" : "records"}. Delete or change ${users === 1 ? "that one" : "those"} first.` };
+      const paid = (s.entries ?? []).filter((e) => e.of === id && ["paid", "gaveBack"].includes(e.kind) && !s.entries.some((b) => b.id === id)).reduce((sum, e) => sum + e.amount, 0);
+      if (paid) return { refuse: `${Money.rupees(paid)} was paid for this, and that would vanish too. Call it off instead, or delete the payment first if it was never made.` };
       for (const [k, v] of Object.entries(s)) if (Array.isArray(v)) s[k] = v.filter((r) => r?.id !== id && r?.of !== id);
     }, "Deleted");
     if (refused) tell(refused);

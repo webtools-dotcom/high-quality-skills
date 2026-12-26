@@ -63,7 +63,7 @@ Put the files straight into the folder you were given, with `index.html` at its 
 
 ## 7. Check, then report
 
-Run the skill's checker once on every page and script (not after each edit; a hook may already do that) and fix what it lists, then go through `flaws.md`. Work one balance through by hand and compare it with the screen. Report like this:
+Run the skill's checker once on every page and script (not after each edit; a hook may already do that) and fix what it lists, then go through `flaws.md`: play the lines of `cases.md`. Work one balance through by hand and compare it with the screen. Report like this:
 
 > Built the credit book: home shows ₹18,450 out on credit and who to remind first; recording takes two taps and a number. Balances are always worked out from the entries, so editing or deleting a wrong entry can't leave a wrong total. Customer pages look like the notebook, and Remind writes the WhatsApp message for you. Checked: a hand-worked balance, partial and over-payment, a 45-day-old credit, 375 px width. Not done: backup to a file, more than one shop.
 

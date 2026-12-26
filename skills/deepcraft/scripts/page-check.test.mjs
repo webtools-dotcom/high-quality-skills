@@ -129,6 +129,8 @@ test("a ready-made part used half: no strict mode, counting without a limit", ()
   assert.match(readyMadeFindings(app('"use strict"; Money.countAt(m, "A", "box");')).join(), /Money\.tooMany/);
   const taking = (more) => readyMadeFindings([{ name: "screen.js", text: "" }, { name: "app.js", text: `"use strict"; const FORMS = { take: { kind: "paid" }${more} };` }]).join();
   assert.match(taking(""), /never given back/);
+  assert.match(taking(', order: { list: "orders" }'), /"orders" can be called off/);
+  assert.doesNotMatch(taking(', order: { list: "orders" }, x: "data-do=callOff"'), /can be called off/);
   assert.doesNotMatch(taking(', giveBack: { kind: "gaveBack" }'), /never given back/);
 });
 

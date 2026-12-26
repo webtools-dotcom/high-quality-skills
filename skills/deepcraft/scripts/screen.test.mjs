@@ -42,6 +42,12 @@ FORMS.stay = { title: "Stay", list: "stays", fields: (s, id, e) => who(s, id) + 
     assert.equal((await state()).people.length, 3); // two entries still name them
     assert.match(await js(`document.querySelector("#bar").textContent`), /still used in 2 other records/);
 
+    assert.equal(await js(`whatsapp("098765 43210", "₹5 & more")`), "https://wa.me/919876543210?text=%E2%82%B95%20%26%20more");
+    assert.equal(await js(`whatsapp("", "Hi")`), "https://wa.me/?text=Hi");
+    await press({ page: "person", id: "s-p2" });
+    assert.match(await js(`decodeURIComponent(document.querySelector('a[href^="https://wa.me/"]').href)`), /Farhan Qureshi\n[\s\S]*Still to pay: ₹/);
+    await press({ do: "back" });
+    assert.match(await js(`(() => { const s = structuredClone(store.get()); s.entries.push({ id: "x", who: "s-p2", kind: "paid", amount: 9000, date: Money.dayKey() }); return accountText(s, s.people.find((p) => p.id === "s-p2")); })()`), /Paid ahead: ₹/);
     await press({ form: "stay", id: "s-p2" });
     assert.equal(await fill({ nights: "0" }), "How many nights?");
     assert.equal(await fill({ nights: "3", advance: "400" }), "");
@@ -107,6 +113,10 @@ FORMS.stay = { title: "Stay", list: "stays", fields: (s, id, e) => who(s, id) + 
     await press({ do: "edit", id: trip }); await fill({ fare: "" });
     assert.deepEqual(await tied(), [20]); // the emptied fare takes its money along
     await js(`store.change((s) => { s.stays.pop(); s.entries = s.entries.filter((e) => e.of !== "${trip}"); })`);
+    await press({ do: "remove", id });
+    assert.equal((await state()).stays.length, 1); // money was paid for it: that doesn't vanish without a word
+    assert.match(await js(`document.querySelector("#bar").textContent`), /₹400 was paid for this/);
+    await press({ do: "remove", id: (await state()).entries.find((e) => e.of === id && e.kind === "paid").id });
     await press({ do: "remove", id });
     s = await state();
     assert.deepEqual([s.stays.length, mine(s).length], [0, 0]);

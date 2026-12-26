@@ -831,6 +831,41 @@ New rule for a clean round: Haiku with the skill has at least as many cases righ
 
 **Trial build of the brick kiln with these fixes** (known app): 8 of 8, design 6, code 7, page check clean.
 
+### Gemini 3.5 Flash-Lite: with the starter app, before it, without the skill
+
+The round 38 apps, same judge, one build each.
+
+| | Skill with the starter | Skill before the starter | No skill |
+|---|---|---|---|
+| Wedding hall | 3 of 8 | 6 of 8 | 7 of 8 |
+| Goat farm | not finished | 4 of 8 | 2 of 8 |
+
+The goat build with the starter was stopped after about 90 minutes: its conversation had grown past what the free tier reads in a minute. With rounds 34 to 37 (10 of 64 with the starter, 27 without the skill) the picture is clear enough: **this model is too small for the starter, and the skill as it is now makes it worse.** Before the starter it was about level with no skill. Haiku 5.5 is the smallest model the current version is shown to help. Flash-Lite leaves the test; Gemini gets tested in Antigravity instead.
+
+## Round 40: a mango grower and a cable operator, and what three rounds say together
+
+| | Cases | Design | Code |
+|---|---|---|---|
+| Opus 5.6, no skill | 16 of 16 | 7, 7 | 8, 8 |
+| Haiku 5.5, no skill | 14 of 16 | 5, 6 | 6, 7 |
+| Haiku 5.5, skill | 11 of 16 | 7, 6 | 6, 6 |
+
+**Not clean, and worse than no skill.** Two of the four misses in the mango app come from the rules written after the brick kiln one round earlier: "nobody owes for what he hasn't got" left an order with ₹3,700 to pay at "To pay ₹0", and "refuse more than is free" refused orders for boxes that ripen next week.
+
+| Rounds 38 to 40, six apps | Cases | Design | Code |
+|---|---|---|---|
+| Opus 5.6, no skill | 48 of 48 | 7.0 | 7.8 |
+| Haiku 5.5, no skill | 43 of 48 | 5.5 | 6.5 |
+| Haiku 5.5, skill | 40 of 48 | 6.2 | 6.5 |
+
+So the skill had come to help design only, and to cost cases, at two to three times the time. Each round had added rules from its own apps, and `flaws.md` had grown to almost 5,000 words. Rules from one app broke the next.
+
+**What changed.** `flaws.md` is now about 800 words. Most of it is one habit: before any code, every sentence of the request becomes a line in `cases.md` with real numbers, worked out by hand; at the end each line is played through the page. Where a rule and a line disagree, the line wins.
+
+**Trial on the same two apps** (known apps, one build each): 14 of 16 with the short version, 11 with the long one, 14 without. Design 6 and 6, code 6 and 6. That is no proof that it beats no skill; new apps have to show that. The cable app also took 48 minutes, more than twice as long as before.
+
+Also new: counts that run two ways stay a table on a phone (our own rule had turned them into sentences), a lighter month calendar, the account as a WhatsApp message, an order with a payment can't be deleted without a word, and a check for orders that can't be called off.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.

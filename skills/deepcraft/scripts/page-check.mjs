@@ -184,6 +184,9 @@ export function readyMadeFindings(files) {
   const own = files.filter((f) => !/^(store|money|screen)\.js$|\.html?$/.test(f.name)), all = own.map((f) => clean(f.text)).join("\n"), found = [];
   if (files.some((f) => f.name === "screen.js") && own.some((f) => /\bkind:\s*["']paid["']/.test(f.text)) && !own.some((f) => /kind:\s*["']gaveBack["']/.test(f.text)))
     found.push('money can be taken but never given back: someone who returns goods or calls off after paying stays "paid ahead" for ever. Keep the form from the starter, FORMS.giveBack with kind: "gaveBack", and show its button wherever a person is ahead');
+  const booked = files.some((f) => f.name === "screen.js") && own.map((f) => f.text.match(/\blist:\s*["'](\w*(?:order|booking|stay|hire|reservation)\w*)["']/i)?.[1]).find(Boolean);
+  if (booked && !own.some((f) => /callOff|\.off\b|call(?:ed)?.?off|cancel/i.test(f.text.replace(/^\s*\/\/.*$/gm, ""))))
+    found.push(`nothing in "${booked}" can be called off, and one with an advance can't be deleted either, so it stays on the list of things to do for ever. Put <button data-do="callOff" data-id="…">Call it off</button> on its page and leave records with .off out of what is due, promised and taken`);
   const loose = own.filter((f) => /\bstore\.get\(/.test(f.text) && !/^\s*(?:(?:\/\/.*|\/\*[\s\S]*?\*\/)\s*)*["']use strict["']/.test(f.text) && !/^\s*(import|export)\b/m.test(f.text)).map((f) => f.name);
   if (loose.length)
     found.push(`${loose.join(", ")}: put "use strict"; on the first line${loose.length > 1 ? " of each" : ""}. Without it a change to what store.get() gives is lost without an error (a pass kept showing 8 washes left); with it the browser says where. Then make that change inside store.change()`);
