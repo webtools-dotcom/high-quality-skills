@@ -94,7 +94,7 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
     if (el("sample")) el("sample").hidden = !s.sample;
     document.querySelectorAll("[data-tab]").forEach((b) => (b.dataset.tab === tab ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")));
     const text = note || store.undoLabel();
-    el("bar").innerHTML = text ? `<span>${esc(text)}</span>${note ? `<button data-do="hide">Close</button>` : `<button data-do="undo">Undo</button>`}` : "";
+    el("bar").innerHTML = text ? `<span>${esc(text)}</span>${note ? `<button data-do="hide">Close</button>` : `<button data-do="undo">Undo</button><button data-do="hide" aria-label="Close this message">×</button>`}` : "";
   }
   let heads = ""; // said after a save that leaves something for the person to look at
   const tell = (message) => { note = message; draw(); };
@@ -134,7 +134,7 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
       let made = {};
       if (form.kind) {
         made = { date: f.date || today, kind: old?.kind ?? form.kind, amount: Money.parseAmount(f.amount) };
-        for (const k of ["who", "job", "mode"]) if (f[k]) made[k] = f[k];
+        for (const k of ["who", "job", "mode"]) if (f[k]) made[k] = f[k]; else if (k === "job" && old && k in f) made[k] = undefined; // "for no job" chosen on a correction
         if (f.note !== undefined) made.note = f.note.trim();
         if (form.kind === "charge") delete made.mode;
       }
@@ -178,16 +178,20 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
     }, form.done ?? "Saved");
   }
 
+  // Is this id used anywhere inside a record, also in a list of names or as a key? A man deleted out of a trip's crew changed everybody's share.
+  const uses = (value, id) => value === id || (value && typeof value === "object" && (id in value || Object.values(value).some((v) => uses(v, id))));
+
   function remove(id) {
     sheet.close();
+    const own = Object.values(store.get()).filter(Array.isArray).flat().filter((r) => r?.of === id).length;
     const refused = store.change((s) => {
       const lists = Object.values(s).filter(Array.isArray);
-      const users = lists.flat().filter((r) => r && r.id !== id && r.of !== id && Object.values(r).includes(id)).length;
+      const users = lists.flat().filter((r) => r && r.id !== id && r.of !== id && uses(r, id)).length;
       if (users) return { refuse: `This is still used in ${users} other ${users === 1 ? "record" : "records"}. Delete or change ${users === 1 ? "that one" : "those"} first.` };
       const paid = (s.entries ?? []).filter((e) => e.of === id && ["paid", "gaveBack"].includes(e.kind) && !s.entries.some((b) => b.id === id)).reduce((sum, e) => sum + e.amount, 0);
       if (paid) return { refuse: `${Money.rupees(paid)} was paid for this, and that would vanish too. Call it off instead, or delete the payment first if it was never made.` };
       for (const [k, v] of Object.entries(s)) if (Array.isArray(v)) s[k] = v.filter((r) => r?.id !== id && r?.of !== id);
-    }, "Deleted");
+    }, own ? `Deleted, with ${own} ${own === 1 ? "entry" : "entries"} that belonged to it` : "Deleted");
     if (refused) tell(refused);
   }
 
@@ -222,7 +226,7 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
     month: (key) => { month = key; draw(); },
     back: () => { page = null; draw(); scrollTo(0, 0); },
     close: () => sheet.close(),
-    hide: () => { note = ""; draw(); },
+    hide: () => { if (!note) return store.dismiss(); note = ""; draw(); },
     undo: () => store.undo(),
     clear: () => {
       const own = store.added();
@@ -240,6 +244,7 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
     else if (toPage) { need(PAGES, "PAGES", toPage); sheet.close(); page = { name: toPage, id }; draw(); scrollTo(0, 0); }
     else if (form) openForm(form, id);
     else {
+      if (job !== "hide") note = ""; // an old refusal must not stand there after something that worked
       const refused = job in DO ? store.change((s) => sentence(DO[job](s, id)), "Saved") : void need(READY, "DO", job)(id);
       if (refused) tell(refused);
     }

@@ -30,7 +30,7 @@ It ships as one short `SKILL.md` plus seven reference files. The agent reads `fl
 
 **Which model?** Claude Haiku 5.5 is the smallest one it has helped with whole apps. On Gemini 3.5 Flash-Lite the current version made whole apps worse (13 of 72 checks right, 34 of 72 without it), so use a larger model for those. Numbers in [RESULTS.md](RESULTS.md).
 
-**Does it help?** In small tests on a free model it made code noticeably cleaner and shorter, and made screens more focused. It did not change whether tasks passed, because free models already pass easy tasks. On whole apps the results go both ways. Haiku 5.5 did 101 of 112 checks right with it and 88 without in rounds 31 to 37, then 40 of 48 with it and 43 without in rounds 38 to 40, with better design each time and always slower. After that the list of flaws was cut to a sixth; the short version still has to prove itself on new apps. The numbers and their limits are in [RESULTS.md](RESULTS.md).
+**Does it help?** In small tests on a free model it made code noticeably cleaner and shorter, and made screens more focused. It did not change whether tasks passed, because free models already pass easy tasks. On whole apps the results go both ways. Haiku 5.5 did 101 of 112 checks right with it and 88 without in rounds 31 to 37, then 40 of 48 with it and 43 without in rounds 38 to 40, with better design each time and always slower. After that the list of flaws was cut to a sixth. In round 41, on two new apps built twice each, Haiku did 29 of 32 checks right with it and 19 without, and Opus 16 of 16. The numbers and their limits are in [RESULTS.md](RESULTS.md).
 
 ## Install
 

@@ -54,7 +54,7 @@ function createStore({ key, clean, draw, tell }) {
     if (bad) { // keep the unreadable text before anything is saved over it
       try { localStorage.setItem(`${key}.damaged.${Date.now()}`, raw); write(state); message = "Some saved records couldn't be read. A copy of them is kept on this phone."; }
       catch { locked = true; message = "Some saved records couldn't be read. Free some space on this phone before you add anything."; }
-    } else if (raw === null) write(state);
+    } else if (raw === null && write(state)) try { localStorage.setItem(`${key}.sample`, JSON.stringify([...idsIn(state)])); } catch {}
     return message;
   }
 
@@ -69,7 +69,11 @@ function createStore({ key, clean, draw, tell }) {
 
   return {
     get: () => state, // ask again at every draw; a copy you keep goes stale
-    added: () => [...idsIn(state)].filter((id) => !id.startsWith("s-")).length, // records the person added to the sample book (its ids start with s-)
+    added() { // records the person added to the sample book
+      let sample = [];
+      try { sample = JSON.parse(localStorage.getItem(`${key}.sample`)) ?? []; } catch {}
+      return [...idsIn(state)].filter((id) => !id.startsWith("s-") && !sample.includes(id)).length;
+    },
     undoLabel: () => undo?.label ?? "",
     change(edit, label = "") {
       const next = structuredClone(state), said = edit(next);

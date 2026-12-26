@@ -117,7 +117,15 @@ FORMS.stay = { title: "Stay", list: "stays", fields: (s, id, e) => who(s, id) + 
     assert.equal((await state()).stays.length, 1); // money was paid for it: that doesn't vanish without a word
     assert.match(await js(`document.querySelector("#bar").textContent`), /₹400 was paid for this/);
     await press({ do: "remove", id: (await state()).entries.find((e) => e.of === id && e.kind === "paid").id });
+    await js(`store.change((s) => { s.stays[0].crew = [{ man: "s-p1" }]; s.people.push({ id: "new", name: "Asha" }); s.stays[0].took = { new: 2 }; })`);
+    await press({ do: "remove", id: "new" });
+    assert.match(await js(`document.querySelector("#bar").textContent`), /still used in 1 other record/); // named only inside another record's list
+    assert.equal(await js("store.added()"), 2 + (await state()).entries.filter((e) => !e.id.startsWith("s-")).length);
+    await js(`store.change((s) => { s.people.pop(); s.entries.push({ id: "cost", of: "${id}", kind: "cost", amount: 50, date: Money.dayKey() }); })`);
     await press({ do: "remove", id });
+    assert.match(await js(`document.querySelector("#bar").textContent`), /Deleted, with 2 entries that belonged to it/);
+    await press({ do: "hide" });
+    assert.equal(await js(`document.querySelector("#bar").textContent`), ""); // the offer to undo can be closed
     s = await state();
     assert.deepEqual([s.stays.length, mine(s).length], [0, 0]);
     assert.deepEqual(errors, []);

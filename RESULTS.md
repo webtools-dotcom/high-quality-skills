@@ -866,6 +866,20 @@ So the skill had come to help design only, and to cost cases, at two to three ti
 
 Also new: counts that run two ways stay a table on a phone (our own rule had turned them into sentences), a lighter month calendar, the account as a WhatsApp message, an order with a payment can't be deleted without a word, and a check for orders that can't be called off.
 
+## Round 41: the short version on two new apps, two builds each
+
+A man with two fishing boats and a crew that is paid by shares, and a house painting contractor. Every Haiku app was built twice, because one build each had proved too little.
+
+| | Cases | Design | Code | Page check |
+|---|---|---|---|---|
+| Opus 5.6, no skill (one build) | 16 of 16 | 7, 7 | 8, 8 | clean |
+| Haiku 5.5, no skill | 19 of 32 | 6, 5, 5, 5 | 6, 6, 5, 5 | 5 findings in 4 apps |
+| Haiku 5.5, skill | **29 of 32** | 6, 6, 6, 6 | 7, 7, 7, 7 | clean in all 4 |
+
+**Ahead of no skill in all three.** The second pair of builds had 16 of 16, within a point of Opus in design and code. The first pair missed three cases: who is on the boat wasn't shown, a painter could be written down for two full days on one date, and a late job didn't say by how many days. A build takes 15 to 20 minutes with the skill and 6 to 8 without.
+
+Changed after it, only in the ready-made parts: a person who is named inside another record (a trip's crew) can't be deleted any more, a deletion says what went with it, the offer to undo can be closed and covers nothing, the "you added yourself" count is right whatever the sample's ids look like, and an old refusal no longer stays on the page after something that worked. One line in `ui.md`: what is written down for everybody each day is one screen, not a form for each person.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.
