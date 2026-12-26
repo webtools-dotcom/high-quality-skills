@@ -168,3 +168,15 @@ test("a sale that came back is not the one that is still owed", () => {
   assert.equal(Money.owedSince([old, late, e("c", "paid", 9000, "2026-12-22")], "shop"), "2026-12-20"); // plain money pays the oldest
   assert.equal(Money.owedSince([old, late, e("c", "less", 9000, "2026-12-22", { of: "b" }), e("d", "paid", 9000, "2026-12-23")], "shop"), null);
 });
+
+test("a bill and its costs are earned in the month they are for, cash counts when it moves", () => {
+  const book = [
+    { id: "b", of: "w1", who: "p", kind: "charge", amount: 130000, date: "2026-12-26", counts: "2027-01-02" },
+    { id: "c", job: "w1", kind: "cost", amount: 60000, date: "2026-12-30" },
+    { id: "d", kind: "cost", amount: 500, date: "2026-12-30" },
+  ];
+  const dec = Money.month(book, "2026-12"), jan = Money.month(book, "2027-01");
+  assert.deepEqual([dec.billed, dec.profit, dec.cashOut], [0, -500, 60500]);
+  assert.deepEqual([jan.billed, jan.profit, jan.cashOut], [130000, 70000, 0]);
+  assert.equal(Money.owedSince([{ ...book[0], counts: "2025-11-20" }], "p"), "2025-11-20"); // written down weeks after it happened
+});

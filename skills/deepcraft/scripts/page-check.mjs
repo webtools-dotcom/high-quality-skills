@@ -170,7 +170,7 @@ export function deadNameFindings(files) {
   // The skill's screen.js: data-form is FORMS, data-page is PAGES, data-tab is TABS, data-do is DO or one of its own jobs.
   if (/\bstartScreen\(\{/.test(code)) {
     const own = files.filter((f) => f.name !== "screen.js").map((f) => f.text.replace(/^\s*\/\/.*$/gm, "")).join("\n");
-    for (const [attr, table, ready] of [["data-form", "FORMS", []], ["data-page", "PAGES", []], ["data-tab", "TABS", []], ["data-do", "DO", ["edit", "remove", "callOff", "back", "close", "hide", "undo", "clear"]]]) {
+    for (const [attr, table, ready] of [["data-form", "FORMS", []], ["data-page", "PAGES", []], ["data-tab", "TABS", []], ["data-do", "DO", ["edit", "remove", "callOff", "month", "back", "close", "hide", "undo", "clear"]]]) {
       const keys = new RegExp(`\\b(?:const|let|var)\\s+${table}\\s*=\\s*\\{\\s*\\}`).test(code) ? new Set() : keysOf(table);
       if (keys) for (const [, used] of own.matchAll(new RegExp(`\\s${attr}=\\\\?["']([\\w-]+)\\\\?["']`, "g")))
         if (!keys.has(used) && !ready.includes(used)) found.add(`${attr}="${used}" is on the page, but ${table} has no "${used}", so pressing it does nothing. Write ${table}.${used}, or take it off the page`);
@@ -318,7 +318,7 @@ function tryThePast() {
       const empty = [...form.elements].find((e) => visible(e) && e.willValidate && !e.validity.valid);
       if (empty) {
         const fills = [...form.elements].some((e) => visible(e) && /^(INPUT|TEXTAREA)$/.test(e.tagName) && !/radio|checkbox|date/.test(e.type) && e.value);
-        if (fills) say("empty" + was.type, `correcting one of "${was.type}" opens with "${(empty.closest("label")?.firstChild?.textContent || empty.name).trim().slice(0, 30)}" empty or refused, although it was saved. Fill every field from the record: value="\${esc(e.name)}", options(s.people, e.who)`);
+        if (fills && !JSON.parse(data).form) say("empty" + was.type, `correcting one of "${was.type}" opens with "${(empty.closest("label")?.firstChild?.textContent || empty.name).trim().slice(0, 30)}" empty or refused, although it was saved. Fill every field from the record: value="\${esc(e.name)}", options(s.people, e.who)`);
         closeAll(); continue;
       }
       form.requestSubmit();
@@ -336,6 +336,26 @@ function tryThePast() {
         say(`${was.type}.${x.type}.${k}`, `opening one of "${was.type}" and saving it without changing anything turns ${k} of ${id === d.id ? "it" : `another record (${x.type})`} from ${JSON.stringify(a) ?? "nothing"} into ${JSON.stringify(b) ?? "nothing"}. ${id === d.id ? "Put what was saved into the field, and keep what the form doesn't ask" : "Change only what belongs to it"}`);
       }
       if (!reset(before)) return [...found.values()];
+      // A real correction has to reach the money written with the record: another customer, another price or number of nights.
+      const tied = (s) => all(s).filter((x) => x.r.id !== d.id && (x.r.of === d.id || x.r.job === d.id) && "amount" in x.r);
+      const bill = (s) => tied(s).filter((x) => x.r.kind === "charge" || x.r.kind === "less").map((x) => x.r.amount).join();
+      if (tied(JSON.parse(before)).length) for (const what of ["who", "price"]) {
+        go(path); twin(data)?.click(); form = [...document.querySelectorAll("dialog[open] form")].find(visible);
+        const field = form && [...form.elements].find((e) => visible(e) && !e.disabled && !e.readOnly && (what === "who" ? e.tagName === "SELECT" && e.value && plain(was.r.who) === e.value
+          : e.tagName === "INPUT" && /price|rate|percent|discount|nights|qty|pieces|plates|amount/i.test(e.name) && Number(e.value) > 0));
+        if (!field) { closeAll(); continue; }
+        const from = field.value, to = what === "who" ? [...field.options].find((o) => o.value && o.value !== from && !o.disabled)?.value : String(Number(from) + 1);
+        if (!to) { closeAll(); continue; }
+        field.value = to; field.dispatchEvent(new Event("input", { bubbles: true })); field.dispatchEvent(new Event("change", { bubbles: true }));
+        form.requestSubmit();
+        const after = snap(), name = (field.closest("label")?.firstChild?.textContent || field.name).trim().slice(0, 30), saved = byId(after).get(d.id)?.r;
+        if (saved && JSON.stringify(saved) !== JSON.stringify(was.r)) {
+          const behind = what === "who" && tied(after).find((x) => x.r.who === from);
+          if (behind) say("behind" + was.type, `moving one of "${was.type}" to another person leaves its money with the old one (${behind.type}, ${behind.r.amount}). Whatever was written with it goes along`);
+          if (what === "price" && bill(JSON.parse(before)) && bill(after) === bill(JSON.parse(before))) say("bill" + was.type, `correcting "${name}" of one of "${was.type}" from ${from} to ${to} is saved, but its bill stays as it was (${bill(after)}). Write the bill again when the record is corrected (also: in screen.js does that), or say in the form that it doesn't change`);
+        }
+        if (!reset(before)) return [...found.values()];
+      }
       go(path); twin(data)?.click(); form = [...document.querySelectorAll("dialog[open] form")].find(visible);
       const del = form && [...form.closest("dialog").querySelectorAll("button")].find((b) => /delete|remove/i.test(b.textContent));
       if (del) {
@@ -351,6 +371,17 @@ function tryThePast() {
   const s = book.get(), never = [...new Set(all(s).filter((x) => !x.r.of && !canFix.has(x.type) && ("kind" in x.r || "date" in x.r || "phone" in x.r)).map((x) => x.type))];
   if (canFix.size && never.length) say("never", `a saved record of ${never.slice(0, 5).map((t) => `"${t}"`).join(", ")} can't be corrected or deleted anywhere, so one typing mistake counts for ever. Show each one with its day where the person looks for it, with data-do="edit" data-id="…" (screen.js finds the form that made it) or data-do="remove"`);
   return [...found.values()].slice(0, 5);
+}
+
+// Runs in the page, on a phone: what the judges kept missing on the first screen of apps that passed every other check.
+function firstScreen() {
+  const found = [], main = document.querySelector("main"), owing = globalThis.Money?.whoOwes(store.get().entries ?? []) ?? [];
+  if (owing.length && main && !/₹|\bRs\b/.test((document.querySelector("#answer")?.innerText ?? "") + main.innerText))
+    found.push(`${owing.length} ${owing.length === 1 ? "person owes" : "people owe"} money, but the first screen shows no amount at all. Put a short list there: who, how much, since when, with the button that takes the money`);
+  const wall = main && [...main.querySelectorAll("*")].find((e) => e.children.length >= 8 && e.getBoundingClientRect().height > 520
+    && new Set([...e.children].map((c) => Math.round(c.getBoundingClientRect().left))).size > 1 && [...e.children].every((c) => c.tagName === e.children[0].tagName && c.innerText.length < 40));
+  if (wall) found.push(`${wall.children.length} tiles fill ${Math.round(wall.getBoundingClientRect().height)} pixels of the first screen, most of them saying little, and push today's work and the money out of sight. Make them small (four or five in a row, the free ones only a number) so that all of them fit in a third of the screen`);
+  return found;
 }
 
 // Runs in the page: a list that must be chosen from and has nothing to choose, so the form can never be saved.
@@ -553,6 +584,19 @@ export async function openBrowser(htmlFile, { onError = () => {}, onDialog = () 
   }
 }
 
+// Only for apps on store.js: corrections, deletions and what the first screen shows. `page` comes from openBrowser().
+export async function pastFindings({ evaluate, open, send }) {
+  if (!(await evaluate("typeof store !== 'undefined' && !!store?.undo"))) return { errors: [], look: [] };
+  await evaluate("localStorage.clear()"); await open();
+  await evaluate("window.confirm = () => true");
+  const errors = (await evaluate(`(${tryThePast})()`)) ?? [];
+  await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await open();
+  const look = (await evaluate(`(${firstScreen})()`)) ?? [];
+  await send("Emulation.clearDeviceMetricsOverride");
+  return { errors, look };
+}
+
 export async function smokeFindings(htmlFile, { maxClicks = 40, patience, built } = {}) {
   const errors = [];
   const dialogs = [];
@@ -676,11 +720,8 @@ export async function smokeFindings(htmlFile, { maxClicks = 40, patience, built 
     await page.send("Emulation.clearDeviceMetricsOverride");
 
     step = "putting something old right";
-    if (await evaluate("typeof store !== 'undefined' && !!store?.undo")) {
-      await evaluate("localStorage.clear()"); await open();
-      await evaluate("window.confirm = () => true");
-      for (const text of (await evaluate(`(${tryThePast})()`)) ?? []) errors.push(text);
-    }
+    const old = await pastFindings(page);
+    errors.push(...old.errors); look.push(...old.look);
 
     // A save that fails (storage full or blocked) must be told to the person, not lost quietly.
     step = "saving while storage is full";

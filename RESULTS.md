@@ -793,6 +793,26 @@ New in the ready files: `data-do="callOff"` for a booking that doesn't happen, `
 
 **Trial build, the same two apps, Haiku with these fixes:** 16 of 16 cases, design 6 and 6, code 6 and 7, both pass the page check. Known apps, so this shows the repair works and nothing more. The judge still found four real flaws in each, most about a correction that doesn't reach the bill. On Flash-Lite the looms app went from 0 to 6 of 8 with the repaired `screen.js`; the kennel build was cut off by the daily limit and doesn't count.
 
+## Round 38: a wedding hall and a goat farm, measured against Opus
+
+New rule for a clean round: Haiku with the skill has at least as many cases right as Opus 5.6 without it on the same app, design and code within one point, page check clean, and no flaw that comes from a rule or a ready file here. Three in a row are wanted.
+
+| | Cases | Design | Code |
+|---|---|---|---|
+| Opus 5.6, no skill | 16 of 16 | 7, 7 | 8, 8 |
+| Haiku 5.5, skill | 15 of 16 | 6, 6 | 7, 7 |
+| Haiku 5.5, no skill | 15 of 16 | 6, 6 | 7, 7 |
+
+**Not clean.** The goats meet the rule, the hall misses it by one case. Haiku did as well without the skill, so this round shows no gain from it.
+
+- Missed: 300 plates agreed, 340 eaten. The app kept 340 as a remark and the bill stayed. New rule: the bill follows what really came, or the form offers the choice.
+- A wedding in February booked in December counted as earned in December (the kennel did the same). `counts` on a bill, written by `screen.js`, followed by `Money.month`.
+- Free days ended after 30 days. `monthView()` draws any month with a bar for each hall or half day that is taken.
+- A booking called off by mistake couldn't come back. The same button restores it with its bill.
+- A price corrected after something came back left the return at the old price. The app now says so after saving; it doesn't change the amount by itself.
+
+**Trial build of the hall app with these fixes** (known app): 8 of 8, design 6, code 7, page check clean, 8 minutes instead of 13. Its two month bugs are fixed as well: a wedding written down weeks later, and food bought in the month before the wedding, now count in the wedding's month.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.

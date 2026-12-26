@@ -22,6 +22,7 @@ put them on the page it opens.
 Also: .agenda, a day in order of time, where names stay whole on a phone (columns side by side cut them to "Meena…"):
 <ul class="agenda"><li><time>10:00</time><div><b>Meena Joshi</b><small>Facial, with Priya</small></div><span class="tag">booked</span>
 <div class="actions"><button class="main">Came</button><button>Didn't come</button></div></li></ul>
+Also: .month, which monthView() in screen.js draws: a month with a bar for each half day or room that is taken.
 Also: .board with <button class="tile good|late|busy"> (rooms, cylinders, slots); .facts, a <dl> for two to four small figures in one line;
 .ledger, a <table> for one person's page (date, what, amount, balance); .tag good|late; .chips for a choice of 2 to 5 (radio inputs in labels);
 .empty for a list with nothing in it. One .main button on a screen. */
@@ -81,6 +82,14 @@ main section > * + * { margin-top: 12px; }
 .tile.late { background: var(--late-tint); box-shadow: inset 0 0 0 2px var(--late); }
 .tile b { font-weight: 600; }
 .tile small { color: inherit; font-weight: 400; }
+.month header { display: flex; justify-content: space-between; align-items: center; font-size: 18px; }
+.month header button { font-size: 24px; min-width: 48px; justify-content: center; }
+.days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; margin-block: 8px 12px; }
+.days button { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 5px; min-height: 56px; padding: 6px 5px; border-radius: 8px; background: var(--sheet); color: var(--text); font-variant-numeric: tabular-nums; }
+.days button[aria-current] { box-shadow: inset 0 0 0 2px var(--lead); }
+.days button span { display: grid; gap: 3px; }
+.month i { display: inline-block; min-width: 12px; height: 5px; border-radius: 3px; background: var(--line); vertical-align: middle; }
+.month i.taken { background: var(--lead); }
 .ledger { width: 100%; border-collapse: collapse; font-size: 15px; }
 .ledger th { text-align: left; font-weight: 600; font-size: 14px; color: var(--muted); }
 .ledger td, .ledger th { padding: 10px 8px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }

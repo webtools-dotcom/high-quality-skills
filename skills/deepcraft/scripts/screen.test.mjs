@@ -5,9 +5,13 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { deadNameFindings, findBrowser, openBrowser, readyMadeFindings, smokeFindings } from "./page-check.mjs";
+import { deadNameFindings, findBrowser, openBrowser, pastFindings, readyMadeFindings, smokeFindings } from "./page-check.mjs";
 
 const start = join(dirname(fileURLToPath(import.meta.url)), "start.mjs");
+const past = async (dir) => {
+  const page = await openBrowser(join(dir, "index.html"));
+  try { await page.open(); const { errors, look } = await pastFindings(page); return [...errors, ...look].join("\n"); } finally { await page.close(); }
+};
 
 test("the starter's wiring: correct and delete any record, a bill that belongs to a booking, own jobs, names that lead nowhere", { skip: !findBrowser() && "no Chrome or Edge" }, async () => {
   const dir = mkdtempSync(join(tmpdir(), "dc-screen-")), errors = [];
@@ -72,6 +76,27 @@ FORMS.stay = { title: "Stay", list: "stays", fields: (s, id, e) => who(s, id) + 
     await press({ do: "edit", id });
     await fill({ nights: "9" });
     assert.equal(mine(await state()).length, 1); // and a correction doesn't bring the bill back
+    await press({ do: "callOff", id });
+    s = await state();
+    assert.equal(s.stays[0].off, undefined); // called off by mistake: it stands again, billed as corrected
+    assert.deepEqual(mine(s).sort(), [["charge", "s-p1", 4500], ["paid", "s-p1", 400]]);
+    await js(`store.change((s) => { const b = s.stays[0]; b.date = Money.addDays(Money.dayKey(), 70); s.entries.push({ id: "less", of: b.id, who: b.who, kind: "less", amount: 100, date: Money.dayKey() }); })`);
+    await press({ do: "edit", id });
+    await fill({ nights: "8" });
+    assert.match(await js(`document.querySelector("#bar").textContent`), /₹100 was taken off this bill before/);
+    const bill = (await state()).entries.find((e) => e.of === id && e.kind === "charge"), later = await js("Money.addDays(Money.dayKey(), 70)");
+    assert.equal(bill.counts, later); // booked today for a day in ten weeks: earned in that month, owed now
+    assert.equal(await js(`Money.month([${JSON.stringify(bill)}], "${later.slice(0, 7)}").billed`), 4000);
+    assert.equal(await js(`Money.month([${JSON.stringify(bill)}], Money.dayKey().slice(0, 7)).billed`), 0);
+    await js(`TABS.free = (s) => ({ answer: "<h1>Free</h1>", view: monthView((day) => [["Morning", day.endsWith("-14")], ["Evening", false]]) }); PAGES.day = (s, id) => ({ answer: "<h1>" + id + "</h1>" })`);
+    await press({ tab: "free" });
+    const shown = await js(`document.querySelector(".month b").textContent`);
+    await js(`document.querySelector('[aria-label="Next month"]').click()`);
+    assert.notEqual(await js(`document.querySelector(".month b").textContent`), shown);
+    assert.equal(await js(`document.querySelectorAll(".days i.taken").length`), 1);
+    await js(`document.querySelector('.days [aria-label="14, taken: Morning"]').click()`);
+    assert.match(await js(`document.querySelector("#answer").textContent`), /^\d{4}-\d\d-14$/);
+    await js(`store.change((s) => { s.entries = s.entries.filter((e) => e.id !== "less"); })`);
     await press({ do: "remove", id });
     s = await state();
     assert.deepEqual([s.stays.length, mine(s).length], [0, 0]);
@@ -111,7 +136,7 @@ test("putting something old right: a save without a change that changes somethin
   execFileSync(process.execPath, [start, dir], { stdio: "ignore" });
   const app = readFileSync(file, "utf8").replaceAll("\r", ""), screen = readFileSync(join(dir, "screen.js"), "utf8");
   const swap = (text, a, b) => { assert.ok(text.includes(a), a); return text.replace(a, b); };
-  const look = async () => (await smokeFindings(join(dir, "index.html"))).join("\n");
+  const look = () => past(dir);
   try {
     assert.doesNotMatch(await look(), /without changing anything|still belongs to it|can't be corrected/);
     writeFileSync(file, swap(app, 'value="${e.amount ?? ""}"', 'value="${e.amount ? e.amount + 1 : ""}"'));
@@ -122,5 +147,31 @@ test("putting something old right: a save without a change that changes somethin
     writeFileSync(join(dir, "screen.js"), screen);
     writeFileSync(file, swap(app, '<button class="open" data-do="edit" data-id="${esc(e.id)}"><b>${esc(e.note)}', '<button class="open" data-tab="month"><b>${esc(e.note)}'));
     assert.match(await look(), /"entries, kind "cost"" can't be corrected or deleted/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("a correction reaches the money written with the record, and the first screen shows who owes", { skip: !findBrowser() && "no Chrome or Edge" }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "dc-bill-")), file = join(dir, "app.js");
+  execFileSync(process.execPath, [start, dir], { stdio: "ignore" });
+  const swap = (text, a, b) => { assert.ok(text.includes(a), a); return text.replace(a, b); };
+  let app = readFileSync(file, "utf8").replaceAll("\r", "");
+  app = swap(app, "people: [], entries: [] });", "people: [], entries: [], stays: [] });");
+  app = swap(app, "    people: [\n", '    stays: [{ id: "s-b1", who: "s-p2", nights: 3, date: ago(4) }],\n    people: [\n');
+  app = swap(app, "    entries: [\n", '    entries: [\n      { id: "s-c1", of: "s-b1", who: "s-p2", date: ago(4), kind: "charge", amount: 1500, note: "Stay" },\n      { id: "s-c2", job: "s-b1", who: "s-p2", date: ago(4), kind: "paid", amount: 500, mode: "cash" },\n');
+  app = swap(app, "    people: list(", "    stays: list(data.stays),\n    people: list(");
+  app = swap(app, '<h2>Ask these first</h2>', '<h2>Ask these first</h2>${s.stays.map((b) => `<button data-do="edit" data-id="${b.id}">Stay of ${b.nights} nights</button>`).join("")}');
+  app = swap(app, "const DO = {};", `const DO = {};
+FORMS.stay = { title: "Stay", list: "stays", fields: (s, id, e) => who(s, e.who) + '<label>Nights<input name="nights" value="' + esc(e.nights) + '"></label>',
+  make: (s, f, old) => ({ who: f.who, nights: Number(f.nights), date: old?.date ?? Money.dayKey() }),
+  also: (s, f, r) => [{ kind: "charge", who: r.who, amount: r.nights * 500, note: "Stay" }] };`);
+  const look = async (text) => { writeFileSync(file, text); return past(dir); };
+  try {
+    assert.doesNotMatch(await look(app), /its bill stays|with the old one|shows no amount/);
+    assert.match(await look(swap(app, "amount: r.nights * 500", "amount: 1500")), /correcting "Nights" of one of "stays" from 3 to 4 is saved, but its bill stays as it was \(1500\)/);
+    const screen = readFileSync(join(dir, "screen.js"), "utf8");
+    writeFileSync(join(dir, "screen.js"), swap(screen, "if (before && record.who !== before)", "if (false)"));
+    assert.match(await look(app), /to another person leaves its money with the old one \(entries, kind "paid", 500\)/);
+    writeFileSync(join(dir, "screen.js"), screen);
+    assert.match(await look(swap(app, "today: todayView, people", 'today: () => ({ answer: "<h1>Hello</h1>", view: "<p>Nothing to do.</p>" }), money: todayView, people')), /owe money, but the first screen shows no amount/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

@@ -132,7 +132,7 @@ function owedSince(entries, who) {
     return { ...e, amount: paise(e.amount - cut) };
   };
   const adds = own.filter((e) => Math.sign(FLOWS[e.kind]) === way).map(rest).filter((e) => e.amount > 0).flatMap((e) => e.byDay ?? [e]).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-  for (const e of adds) { if (left <= 0) break; since = e.date; left = paise(left - e.amount); }
+  for (const e of adds) { if (left <= 0) break; since = e.counts <= dayKey() ? e.counts : e.date; left = paise(left - e.amount); }
   return since;
 }
 
@@ -172,10 +172,14 @@ function say(entries, who) {
 function ahead(entries) { return [...list(entries, false, -1), ...list(entries, false, 1)]; }
 
 // ---- one month, "2026-12". Profit is what was earned, paid or not. A deposit or an advance is never in it. ----
+// `counts` on a bill is the day it belongs to when it was written on another: a wedding in February booked in December is earned in February,
+// and what was spent on it (a "cost" with the same of or job) counts there too. Cash counts on the day it moved.
 function month(entries, key) {
-  const sum = (...kinds) => total(entries.filter((e) => e.date.startsWith(key) && kinds.includes(e.kind)), (e) => e.amount);
+  const days = new Map(entries.filter((e) => e.counts).flatMap((e) => [e.of, e.job].filter(Boolean).map((id) => [id, e.counts])));
+  const add = (when, kinds) => total(entries.filter((e) => kinds.includes(e.kind) && when(e).startsWith(key)), (e) => e.amount);
+  const sum = (...kinds) => add((e) => e.counts ?? days.get(e.of) ?? days.get(e.job) ?? e.date, kinds), cash = (...kinds) => add((e) => e.date, kinds);
   const billed = paise(sum("charge") - sum("less")), costs = paise(sum("cost", "earned") - sum("earnedLess"));
-  return { billed, costs, profit: paise(billed - costs), cashIn: sum("paid", "deposit", "returned"), cashOut: sum("gaveBack", "paidOut", "depositBack", "cost") };
+  return { billed, costs, profit: paise(billed - costs), cashIn: cash("paid", "deposit", "returned"), cashOut: cash("gaveBack", "paidOut", "depositBack", "cost") };
 }
 
 // ---- rent by the day: one charge for each month it touches, so every month gets its own days ----

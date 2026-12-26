@@ -13,6 +13,7 @@
 //   data-do="callOff" data-id="…"       a booking or order that doesn't happen: gives it off: "2026-12-25" (today) and takes its bill away. What was
 //                                       paid stays, shown as paid ahead, until you give it back (a form of kind "gaveBack"). Leave records with
 //                                       .off out of what is free, due and to do, and show them as called off
+//                                       The same button on one that is off brings it back, with its bill
 //   data-do="deliver" data-id="…"       does your own DO.deliver, only for what isn't a form: one tap that changes something
 //
 // `s` is everything that is stored, and it always comes first. In make, run and DO it is a copy: change it right there (s.stays.push(…)).
@@ -35,6 +36,9 @@
 //   run: (s, f) => { … },                            instead of all that, when one form changes several records. f.id is the data-id of its button
 // };
 // Also ready to use: esc(text) around every word a person typed, options(s.people, id) for the inside of a <select>, newId(), openForm(name, id).
+// Rooms, halls, dates that are booked weeks ahead: monthView(cell, "day") is a month to look at and to turn, the past and next year too.
+//   ${monthView((day) => [["Big hall, morning", !!taken(s, day, "big", "am")], ["Big hall, evening", !!taken(s, day, "big", "pm")]], "day")}
+//   One bar for each part of the day, dark when it is taken (true). A tap on a day opens PAGES.day(s, "2027-02-14"): who is there, and what is free.
 // A number a person typed is Money.parseAmount(f.grams), never parseFloat: that turns "10,000" into 10.
 // (Written as window.… = so that an app with its own esc or $ doesn't crash.)
 window.esc = (text) => String(text ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -44,7 +48,22 @@ window.options = (records, chosen, name = (r) => r.name) => `<option value="">Ch
 
 window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {}, FORMS = {}, DO = {} }) => {
   const el = (id) => document.getElementById(id), sheet = el("sheet");
-  let tab = Object.keys(TABS)[0], page = null, note = "";
+  let tab = Object.keys(TABS)[0], page = null, note = "", month = "";
+
+  window.monthView = (cell, opens = "day") => {
+    const first = `${month || Money.dayKey().slice(0, 7)}-01`, at = new Date(`${first}T12:00`), today = Money.dayKey();
+    const turn = (n) => Money.dayKey(new Date(at.getFullYear(), at.getMonth() + n, 1, 12)).slice(0, 7);
+    const size = new Date(at.getFullYear(), at.getMonth() + 1, 0).getDate(), days = Array.from({ length: size }, (_, i) => Money.addDays(first, i));
+    const one = (day) => {
+      const parts = cell(day), taken = parts.filter(([, is]) => is).map(([name]) => name);
+      return `<button data-page="${esc(opens)}" data-id="${day}"${day === today ? ' aria-current="date"' : ""} aria-label="${Number(day.slice(8))}, ${taken.length ? `taken: ${esc(taken.join(", "))}` : "all free"}">
+        ${Number(day.slice(8))}<span>${parts.map(([, is]) => `<i${is ? ' class="taken"' : ""}></i>`).join("")}</span></button>`;
+    };
+    return `<div class="month"><header><button data-do="month" data-id="${turn(-1)}" aria-label="Month before">‹</button><b>${at.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}</b>
+      <button data-do="month" data-id="${turn(1)}" aria-label="Next month">›</button></header><div class="days">${["M", "T", "W", "T", "F", "S", "S"].map((d) => `<small aria-hidden="true">${d}</small>`).join("")}
+      ${`<span></span>`.repeat((at.getDay() + 6) % 7)}${days.map(one).join("")}</div>
+      <p class="why"><i class="taken"></i> taken <i></i> free. In each day, from the top: ${esc(cell(today).map(([name]) => name).join("; "))}.</p></div>`;
+  };
 
   const invented = Object.entries(empty()).filter(([, v]) => Array.isArray(v) && v.some((r) => r?.id)).map(([k]) => k);
   if (invented.length && empty !== sampleBook) throw new Error(`empty() has records in ${invented.join(", ")}. It is the empty book after "Clear": put invented people and entries in sampleBook(), with sample: true`);
@@ -71,6 +90,7 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
     const text = note || store.undoLabel();
     el("bar").innerHTML = text ? `<span>${esc(text)}</span>${note ? `<button data-do="hide">Close</button>` : `<button data-do="undo">Undo</button>`}` : "";
   }
+  let heads = ""; // said after a save that leaves something for the person to look at
   const tell = (message) => { note = message; draw(); };
   const store = createStore({ key, clean, draw, tell });
 
@@ -100,6 +120,7 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
   // Returns "" when it is saved, or the sentence to show in the form.
   function save(name, f) {
     const form = FORMS[name], today = Money.dayKey();
+    heads = "";
     return store.change((s) => {
       if (form.run) return sentence(form.run(s, f));
       const old = f.id ? find(s, f.id)?.record : undefined, list = listOf(form);
@@ -130,9 +151,14 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
       const extra = (record.off ? [] : form.also?.(s, f, record) ?? []).map((e) => {
         const at = written.findIndex((w) => w.kind === e.kind), was = at < 0 ? {} : written.splice(at, 1)[0];
         const day = record.date ?? was.date ?? today;
-        return { date: day < today ? day : today, ...e, id: was.id ?? newId(), of: record.id };
+        const on = record.date ?? record.day ?? record.from; // a booking for February is earned in February
+        return { date: day < today ? day : today, ...(e.kind === "charge" && on && on !== (day < today ? day : today) && { counts: on }), ...e, id: was.id ?? newId(), of: record.id };
       });
       if (form.kind && f.paidNow?.trim()) extra.push({ id: newId(), of: record.id, date: record.date, kind: "paid", amount: Money.parseAmount(f.paidNow), who: record.who, mode: f.mode });
+      const bill = (list) => list.reduce((sum, e) => sum + (e.kind === "charge" && e.of === record.id ? e.amount : 0), 0);
+      const taken = s.entries?.filter((e) => e.of === record.id && e.kind === "less" && !extra.some((x) => x.kind === "less")) ?? [];
+      if (taken.length && extra.length && bill(s.entries) !== bill(extra)) heads = `Saved. ${Money.rupees(taken.reduce((sum, e) => sum + e.amount, 0))} was taken off this bill before, at the old price. Correct that too if it changes.`;
+      if (record.off && form.also) find(s, record.id).record.unbilled = form.also(s, f, record).filter((e) => e.kind === "charge").map((e) => ({ date: record.date < today ? record.date : today, ...e, id: newId(), of: record.id }));
       if (extra.length) s.entries = s.entries.filter((e) => e.of !== record.id || !extra.some((x) => x.kind === e.kind)); // the corrected bill takes the place of the old one
       for (const e of extra) {
         const refuse = Money.problem(s.entries, e, today);
@@ -172,11 +198,18 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
       const refused = store.change((s) => {
         const at = find(s, id);
         if (!at) throw new Error(`data-do="callOff" got the id "${id}", and no record has it`);
+        if (at.record.off) { // called off by mistake: it stands again, with its bill
+          s.entries.push(...(at.record.unbilled ?? []));
+          delete at.record.off; delete at.record.unbilled;
+          return;
+        }
         at.record.off = Money.dayKey();
-        s.entries = s.entries.filter((e) => e.of !== id || e.kind !== "charge");
-      }, "Called off");
+        at.record.unbilled = s.entries.filter((e) => e.of === id && e.kind === "charge");
+        s.entries = s.entries.filter((e) => !at.record.unbilled.includes(e));
+      }, find(store.get(), id)?.record.off ? "It stands again" : "Called off");
       if (refused) tell(refused);
     },
+    month: (key) => { month = key; draw(); },
     back: () => { page = null; draw(); scrollTo(0, 0); },
     close: () => sheet.close(),
     hide: () => { note = ""; draw(); },
@@ -210,7 +243,7 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
     error.textContent = "This couldn't be saved. Something in the app is broken.";  // stays when the next line throws
     const problem = save(name, typed());
     error.textContent = problem;
-    if (!problem) { note = ""; sheet.close(); draw(); }
+    if (!problem) { note = heads; sheet.close(); draw(); }
   });
 
   document.addEventListener("input", (event) => {
