@@ -21,7 +21,7 @@ Then run this again.`);
   process.exit(1);
 }
 const wrote = [], kept = [];
-for (const [from, to] of [["store.js", "store.js"], ["money.js", "money.js"], ["screen.js", "screen.js"], ["start/index.html", "index.html"], ["start/style.css", "style.css"], ["start/app.js", "app.js"]]) {
+for (const [from, to] of [["store.js", "store.js"], ["money.js", "money.js"], ["screen.js", "screen.js"], ["goods.js", "goods.js"], ["start/index.html", "index.html"], ["start/style.css", "style.css"], ["start/app.js", "app.js"]]) {
   if (existsSync(join(dir, to))) kept.push(to); else { copyFileSync(join(assets, from), join(dir, to)); wrote.push(to); }
 }
 if (existsSync(join(dir, "look.css"))) kept.push("look.css");
@@ -37,7 +37,8 @@ index.html opens and works now, as a small khata. Read app.js, then change it in
    Saving, correcting (data-do="edit"), deleting, Undo and the tabs already work, in screen.js: write no listener and no save code.
 2. In index.html: the name with its own mark, the tabs, and the "starter" comment out.
 3. In style.css: the main view, shaped like the thing itself (rooms, racks, a day's hours, a slip), not one more list.
-Leave store.js, money.js and screen.js as they are. No type="module": the browser blocks it in a page opened from a file.
+Does the app sell, order or stock things? Then goods.js has the order form, the stock, what is promised and what is free. If not, delete goods.js and its line in index.html.
+Leave store.js, money.js, screen.js and goods.js as they are. No type="module": the browser blocks it in a page opened from a file.
 The lead colour goes here: ${place}
 
 ---- screen.js: your views, forms and buttons ----
@@ -45,4 +46,6 @@ ${notes("screen.js").replace(/^"use strict";\n/, "")}
 ---- store.js: screen.js calls it for you, so you call nothing here ----
 ${notes("store.js")}
 ---- money.js ----
-${notes("money.js")}`);
+${notes("money.js")}
+---- goods.js: orders with several lines, stock, promised and free ----
+${notes("goods.js")}`);

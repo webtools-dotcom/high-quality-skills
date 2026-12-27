@@ -33,6 +33,7 @@
 //   also: (s, f, record) => [{ kind: "charge", who: record.who, date: record.date, amount: 1700 }],
 //                                                    money that belongs to this record, such as the bill of a booking. A correction writes it again.
 //                                                    An order that goes out in many trips over weeks can be billed trip by trip (also: of that form)
+//   mine: (record) => record.who === "counter",      only when two forms write into the same list: which of its records this one corrects
 //   live: (s, f) => "4 left on these days, 1,200 in all",   shown in the form while the person types
 //   run: (s, f) => { … },                            instead of all that, when one form changes several records. f.id is the data-id of its button
 // };
@@ -213,7 +214,7 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
       if (!at) throw new Error(`data-do="edit" got the id "${id}", and no record has it`);
       const parent = at.record.of && find(store.get(), at.record.of);
       if (parent && at.record.kind === "charge") return READY.edit(parent.record.id); // a bill is corrected in the booking it belongs to
-      const fits = Object.entries(FORMS).filter(([, form]) => !form.run && listOf(form) === at.list);
+      const fits = Object.entries(FORMS).filter(([, form]) => !form.run && listOf(form) === at.list && (!form.mine || form.mine(at.record))).sort(([, a], [, b]) => !!b.mine - !!a.mine);
       const name = (fits.find(([, form]) => form.kind && form.kind === at.record.kind) ?? fits.find(([, form]) => !form.kind))?.[0];
       if (!name && parent) return READY.edit(parent.record.id);
       if (!name) throw new Error(`no form corrects this record: write one in FORMS with ${at.record.kind ? `kind: "${at.record.kind}"` : `list: "${at.list}" and make`}`);
@@ -229,6 +230,8 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
           delete at.record.off; delete at.record.unbilled;
           return;
         }
+        const out = at.record.parts?.some?.((p) => p.lines?.length); // what somebody took home he still has to pay
+        if (out) return { refuse: "A part of this was handed over already. Correct it down to that part instead, so what was taken is still paid." };
         at.record.off = Money.dayKey();
         at.record.unbilled = s.entries.filter((e) => e.of === id && e.kind === "charge");
         s.entries = s.entries.filter((e) => !at.record.unbilled.includes(e));
@@ -236,6 +239,7 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
       if (refused) tell(refused);
     },
     month: (key) => { month = key; draw(); },
+    line: () => Goods.another(sheet.querySelector("form")),
     back: () => { page = null; draw(); scrollTo(0, 0); },
     close: () => sheet.close(),
     hide: () => { if (!note) return store.dismiss(); note = ""; draw(); },

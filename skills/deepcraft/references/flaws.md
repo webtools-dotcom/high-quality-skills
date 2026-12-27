@@ -6,6 +6,7 @@ Take the request apart. For **every** thing it says to write down, to change or 
 
 > 5. Sunita brings two blouses and a lehenga to stitch, ₹225 each and ₹2,600, and pays ₹1,000. → One slip says total ₹3,050, paid ₹1,000, to pay ₹2,050. She is on the list of who owes, with the day.
 > 6. She fetches the blouses on Friday and the lehenga stays. → The blouses are gone from "to stitch", the lehenga isn't, and she still owes ₹2,050.
+> 7. This month: her ₹3,050 and thread for ₹400. → Earned ₹2,650, although only ₹1,000 has come in. "Received ₹1,000" stands beside it under its own name.
 
 Usually 10 to 16 lines. What the request asks to see is there word for word: "which van is out, where and since when" is a line whose answer has the van, the place and the time. Then add the ones people forget to ask for, where they apply:
 
@@ -15,9 +16,12 @@ Usually 10 to 16 lines. What the request asks to see is there word for word: "wh
 - something is done in two parts, or paid in two parts
 - several of the same thing and one of another, in one go
 - 7 are on the shelf, 4 of them are promised, and somebody else wants 5
+- what a rule of the owner decides (how much of an advance is kept, a discount): the form fills it in and the owner can change it, because he makes exceptions
 - a price changes from today; what was agreed before stays
 - it was forgotten and gets written down a week later
 - the last day of a month, and the first of the next
+
+**Earned is what was agreed less what it cost, paid or not; received is the money that came in.** Two words, two numbers, for the month and for one job or tour too. Test apps that called the money received "earned" told their owner a wrong profit.
 
 **These lines decide.** When a rule below, or an example in this skill, would make one of them come out differently, the line wins. Where a sentence of the request can be read two ways, show both numbers with their names ("total ₹3,050, paid ₹1,000, to pay ₹2,050") instead of choosing in silence.
 

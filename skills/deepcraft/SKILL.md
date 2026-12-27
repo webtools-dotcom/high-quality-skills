@@ -17,7 +17,7 @@ node "<skill folder>/scripts/start.mjs"
 
 Keep the quotes and write the path with `/`, on Windows too: without them the slashes are lost and the file "doesn't exist". If it fails, fix the path; don't write your own version. It leaves files that are already there alone.
 
-It sets up a small khata that already works. Read its `app.js`, then change it part by part: writing a new `app.js` from memory is how test apps came to call functions that don't exist. Delete `money.js` when the app has no money in it. When it has, every amount on screen comes from `Money`: your own sums are where test apps went wrong.
+It sets up a small khata that already works. Read its `app.js`, then change it part by part: writing a new `app.js` from memory is how test apps came to call functions that don't exist. Delete `money.js` when the app has no money in it. When it has, every amount on screen comes from `Money`: your own sums are where test apps went wrong. When things are sold, ordered or kept in stock, the order form, what is promised and what is free come from `Goods` (`goods.js`), with the whole form written out at its top; otherwise delete that file.
 
 **The last thing you do before you report is run `node <skill folder>/scripts/ui-check.mjs index.html`**, once more after your last edit. It opens the page and presses the buttons. While it lists a crash or a missing file, the app isn't finished.
 

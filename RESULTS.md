@@ -910,6 +910,27 @@ Changed after it, only in the ready-made parts: a person who is named inside ano
 
 What still goes wrong with the skill: a booking doesn't show its whole price with the delivery charge from the start (both nurseries), a payment that isn't tied to an order leaves that order "to pay" while the person is settled, a line is priced again when only its day is changed, and the tile to order again is shown without its rack.
 
+## Round 44: a sweet shop and pilgrim bus tours, two builds each
+
+New in this version: `goods.js`, orders with several lines, stock, what is promised and what is free, because every shop app before it had written those itself and got the same things wrong.
+
+| | Sweets | Bus tours | Together | Design | Code |
+|---|---|---|---|---|---|
+| Opus 5.6, no skill (one build) | 8 of 8 | 7 of 8 | 15 of 16 | 7, 7 | 8, 8 |
+| Haiku 5.5, no skill | 14 of 16 | **16 of 16** | **30 of 32** | 5, 6, 5, 5 | 7, 7, 6, 7 |
+| Haiku 5.5, skill | **16 of 16** | 9 of 16 | 25 of 32 | 6, 6, 6, 6 | 6, 6, 6, 6 |
+
+**Behind no skill.** The shop, with `goods.js`, had every case right. The tours were far worse than without the skill, and the skill had a part in it: both builds wrote into their worked cases that "earned" is the money received, and the skill says that those cases decide over every rule. Both also fixed the share of an advance that is kept, with no way to change it.
+
+**What changed.** The worked example now has a line for the month, with earned and received as two numbers, and the list of what people forget has "a rule of the owner fills the form in, and he can change it". A sale over the counter has its own short form. An order of which a part was handed over can't be called off any more, because its whole bill went.
+
+**Trial on the bus tours again** (a known app, two builds): 16 of 16, design 6 and 6, code 7 and 6, page check clean. The new lines were written because of this very app, so that shows the cause was right, not that new apps will do better.
+
+| Rounds 41 to 44, eight new apps | Cases | Design | Code |
+|---|---|---|---|
+| Haiku 5.5, no skill | 101 of 128 | 5.2 | 6.1 |
+| Haiku 5.5, skill | 104 of 128 | 6.0 | 6.4 |
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.

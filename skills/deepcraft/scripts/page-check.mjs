@@ -169,8 +169,8 @@ export function deadNameFindings(files) {
   }
   // The skill's screen.js: data-form is FORMS, data-page is PAGES, data-tab is TABS, data-do is DO or one of its own jobs.
   if (/\bstartScreen\(\{/.test(code)) {
-    const own = files.filter((f) => f.name !== "screen.js").map((f) => f.text.replace(/^\s*\/\/.*$/gm, "")).join("\n");
-    for (const [attr, table, ready] of [["data-form", "FORMS", []], ["data-page", "PAGES", []], ["data-tab", "TABS", []], ["data-do", "DO", ["edit", "remove", "callOff", "month", "back", "close", "hide", "undo", "clear"]]]) {
+    const own = files.filter((f) => !/^(screen|goods)\.js$/.test(f.name)).map((f) => f.text.replace(/^\s*\/\/.*$/gm, "")).join("\n");
+    for (const [attr, table, ready] of [["data-form", "FORMS", []], ["data-page", "PAGES", []], ["data-tab", "TABS", []], ["data-do", "DO", ["edit", "remove", "callOff", "month", "line", "back", "close", "hide", "undo", "clear"]]]) {
       const keys = new RegExp(`\\b(?:const|let|var)\\s+${table}\\s*=\\s*\\{\\s*\\}`).test(code) ? new Set() : keysOf(table);
       if (keys) for (const [, used] of own.matchAll(new RegExp(`\\s${attr}=\\\\?["']([\\w-]+)\\\\?["']`, "g")))
         if (!keys.has(used) && !ready.includes(used)) found.add(`${attr}="${used}" is on the page, but ${table} has no "${used}", so pressing it does nothing. Write ${table}.${used}, or take it off the page`);
@@ -181,7 +181,7 @@ export function deadNameFindings(files) {
 
 // Ready-made parts used half: both mistakes look right on screen and give no error.
 export function readyMadeFindings(files) {
-  const own = files.filter((f) => !/^(store|money|screen)\.js$|\.html?$/.test(f.name)), all = own.map((f) => clean(f.text)).join("\n"), found = [];
+  const own = files.filter((f) => !/^(store|money|screen|goods)\.js$|\.html?$/.test(f.name)), all = own.map((f) => clean(f.text)).join("\n"), found = [];
   if (files.some((f) => f.name === "screen.js") && own.some((f) => /\bkind:\s*["']paid["']/.test(f.text)) && !own.some((f) => /kind:\s*["']gaveBack["']/.test(f.text)))
     found.push('money can be taken but never given back: someone who returns goods or calls off after paying stays "paid ahead" for ever. Keep the form from the starter, FORMS.giveBack with kind: "gaveBack", and show its button wherever a person is ahead');
   const booked = files.some((f) => f.name === "screen.js") && own.map((f) => f.text.match(/\blist:\s*["'](\w*(?:order|booking|stay|hire|reservation)\w*)["']/i)?.[1]).find(Boolean);
