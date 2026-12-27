@@ -156,7 +156,7 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
     const form = FORMS[name], today = Money.dayKey();
     heads = "";
     return store.change((s) => {
-      if ("newName" in f && !f.who) {
+      if ("newName" in f && (!f.who || f.newName.trim())) { // a new name that was typed counts, also when somebody was chosen before
         const name = f.newName.trim(), phone = (f.newPhone ?? "").trim(), people = s[form.people ?? "people"];
         if (!name) return { refuse: "Choose who it is, or write a new name." };
         const known = people.find((p) => p.name.toLowerCase() === name.toLowerCase() && (!phone || !p.phone || p.phone === phone));
@@ -202,7 +202,7 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
       const taken = s.entries?.filter((e) => e.of === record.id && e.kind === "less" && !extra.some((x) => x.kind === "less")) ?? [];
       if (taken.length && extra.length && bill(s.entries) !== bill(extra)) heads = `Saved. ${Money.rupees(taken.reduce((sum, e) => sum + e.amount, 0))} was taken off this bill before, at the old price. Correct that too if it changes.`;
       if (record.off && form.also) find(s, record.id).record.unbilled = form.also(s, f, record).filter((e) => e.kind === "charge").map((e) => ({ date: record.date < today ? record.date : today, ...e, id: newId(), of: record.id, auto: true }));
-      if (s.entries && (extra.length || mine.length)) s.entries = s.entries.filter((e) => !replaced(e)); // the corrected bill takes the place of the old one
+      if (s.entries && !record.off && (extra.length || mine.length)) s.entries = s.entries.filter((e) => !replaced(e)); // the corrected bill takes the place of the old one
       for (const e of extra) {
         const refuse = Money.problem(s.entries, e, today);
         if (refuse) return { refuse };
@@ -239,11 +239,12 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
     return name ? { name, record: at.record } : parent ? formOf(parent) : null;
   }
 
+  const dayOf = (r) => r.date ?? r.day ?? r.from; // a job for February is found in February
   window.written = (s, about = () => "") => {
-    const all = Object.entries(s).filter(([, v]) => Array.isArray(v)).flatMap(([list, v]) => v.filter((r) => r?.id && !r.auto && String(r.date).startsWith(monthShown())).map((record) => ({ list, record })));
-    const rows = all.sort((a, b) => b.record.date.localeCompare(a.record.date)).map((at) => {
+    const all = Object.entries(s).filter(([, v]) => Array.isArray(v)).flatMap(([list, v]) => v.filter((r) => r?.id && !(r.auto && !["paid", "gaveBack"].includes(r.kind)) && String(dayOf(r)).startsWith(monthShown())).map((record) => ({ list, record })));
+    const rows = all.sort((a, b) => dayOf(b.record).localeCompare(dayOf(a.record))).map((at) => {
       const r = at.record, fit = formOf(at), form = FORMS[fit?.name], name = Object.values(s).filter(Array.isArray).flat().find((p) => p?.id && p.id === r.who)?.name;
-      const what = /^(.+) saved$/i.exec(form?.done)?.[1] ?? form?.title ?? "Written down", small = [Money.day(r.date), name, r.note, about(r)].filter(Boolean).map(esc).join(", ");
+      const what = /^(.+) saved$/i.exec(form?.done)?.[1] ?? form?.title ?? "Written down", small = [Money.day(dayOf(r)), name, r.note, about(r)].filter(Boolean).map(esc).join(", ");
       const text = `<b>${esc(what)}</b><small>${small}</small>`, sum = r.amount ? `<strong>${Money.rupees(r.amount)}</strong>` : "";
       return `<li>${fit ? `<button class="open" data-do="edit" data-id="${esc(r.id)}">${text}</button>${sum}` : `<span>${text}</span>${sum}<button data-do="remove" data-id="${esc(r.id)}">Delete</button>`}</li>`;
     });

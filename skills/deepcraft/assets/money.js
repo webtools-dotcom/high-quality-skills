@@ -34,6 +34,7 @@
 //                                           Show this, in a message you share too: apps that read the sign themselves showed a debt as an advance
 //   Money.dueFor(s.entries, booking.id)     700, still to pay for this one booking or order. Money taken
 //                                           without saying what for is counted too, for the oldest bill first
+//                                           Never below 0: whether there is money to give back is Money.balance(…) < 0
 //   Money.owedSince(s.entries, "p1")        "2026-12-01", the oldest part not covered yet, or null
 //   Money.whoOwes(s.entries)                [{ who, amount, since }], the longest first.  Money.iOwe(s.entries): the same, the other way
 //   Money.ahead(s.entries)                  customers who paid too much, and workers or suppliers holding an advance: neither owes

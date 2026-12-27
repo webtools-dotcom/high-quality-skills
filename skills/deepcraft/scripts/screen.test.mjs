@@ -69,6 +69,24 @@ FORMS.stay = { title: "Stay", list: "stays", fields: (s, id, e) => who(s, id) + 
     await js(`document.querySelector('li [data-do="remove"]').click()`);
     assert.equal((await state()).stays.length, 0);
     await js(`FORMS.stay = window.stay`);
+    // A sale at the counter that was written twice goes, with the payment the app wrote itself; a new name typed after a choice is a new person.
+    await js(`FORMS.till = { title: "Counter", list: "stays", mine: (r) => "till" in r, fields: (s) => someone(s.people, s.people[0].id) + '<input name="till">', make: (s, f) => ({ who: f.who, till: 1, day: "2031-02-12" }), also: (s, f, r) => [{ kind: "charge", who: r.who, amount: 80 }, { kind: "paid", who: r.who, amount: 80 }] }`);
+    const before = (await state()).entries.length;
+    await press({ form: "till" }); assert.equal(await fill({ newName: "Geeta" }), "");
+    const till = await state();
+    assert.deepEqual([till.people.find((p) => p.id === till.stays[0].who).name, till.entries.length], ["Geeta", before + 2]);
+    assert.equal(await js(`(() => { const was = monthShown; document.querySelector('[data-do="month"]').dataset.id = "2031-02"; document.querySelector('[data-do="month"]').click(); return monthShown() + document.querySelectorAll('li [data-id="' + store.get().stays[0].id + '"]').length; })()`), "2031-021");
+    // Called off with a part kept: correcting the place leaves what was kept.
+    await js(`store.change((s) => { s.stays[0].off = "2026-12-26"; s.entries.find((e) => e.of === s.stays[0].id && e.kind === "charge").amount = 30; })`);
+    await press({ do: "edit", id: till.stays[0].id }); assert.equal(await fill({ till: "2" }), "");
+    assert.equal(await js(`store.get().entries.find((e) => e.of === store.get().stays[0].id && e.kind === "charge").amount`), 30);
+    await press({ do: "remove", id: till.stays[0].id });
+    assert.equal((await state()).stays.length, 1); // 80 was paid: that is deleted first, and it is in the list of the month
+    await js(`document.querySelector('[data-do="month"]').dataset.id = Money.dayKey().slice(0, 7); document.querySelector('[data-do="month"]').click();
+      document.querySelector('li [data-id="' + store.get().entries.find((e) => e.of === store.get().stays[0].id && e.kind === "paid").id + '"]').click(); document.querySelector('dialog [data-do="remove"]').click()`);
+    await press({ do: "remove", id: till.stays[0].id });
+    assert.deepEqual([(await state()).stays.length, (await state()).entries.length], [0, before]);
+    await js(`store.change((s) => { s.people = s.people.filter((p) => p.name !== "Geeta"); }); delete FORMS.till`);
     const earned = () => js(`document.querySelector("#answer .big").textContent`), now = await earned();
     await js(`document.querySelector('[aria-label="Next month"]').click()`);
     assert.deepEqual([await earned(), now !== "₹0"], ["₹0", true]); // another month has its own numbers

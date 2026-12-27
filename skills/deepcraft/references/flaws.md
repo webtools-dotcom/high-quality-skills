@@ -38,7 +38,7 @@ It types and taps like a person and stops at the first step that fails, with wha
 - Work balances out from the entries (`Money` does it). Every payment is its own entry with its own day and can be corrected.
 - An order shows total, paid and still to pay from the moment it is saved.
 - The price is copied onto the entry when it is written, so a new price never changes an old bill.
-- The form that promises something from stock says how many are free, counting everything already promised, and warns when it is too many. It lets the person go on after a clear yes: they may know that more is coming.
+- The form that promises something from stock, or people, rooms or seats for a day, says how many are free, counting everything already promised, and warns when it is too many. It lets the person go on after a clear yes: they may know that more is coming.
 - Money can be given back as well as taken. Somebody who has left or called off can still owe.
 - "Who owes" names the person, the amount and since when. The month shows earned, spent and what is left, also for earlier months and for the running one so far.
 - Read "1,500" and "₹1500" as people type them; refuse less than zero; accept 0 where nothing is a real answer (no fee, no food).

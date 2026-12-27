@@ -66,8 +66,8 @@ main > * { min-width: 0; }
 main section > * + * { margin-top: 12px; }
 .rows > li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 64px; padding-block: 8px; border-bottom: 1px solid var(--line); position: relative; }
 .rows > li:last-child { border-bottom: 0; }
-.rows > li[style*="--part"]::after { content: ""; position: absolute; left: 0; bottom: -1px; height: 3px; border-radius: 3px; width: calc(var(--part) * 100%); background: var(--lead); opacity: .8; }
-.rows .open { flex: 1 1 8em; min-width: 8em; display: block; text-align: left; background: none; color: inherit; padding: 6px 0; font-weight: 400; font-size: 16px; line-height: 1.35; }
+.rows > li[style*="--part"]::after { content: ""; position: absolute; left: 0; bottom: -1px; height: 3px; border-radius: 3px; width: calc(min(1, var(--part)) * 100%); background: var(--lead); opacity: .8; }
+.open { flex: 1 1 8em; min-width: 8em; display: block; justify-content: flex-start; text-align: left; background: none; color: inherit; padding: 6px 0; font-weight: 400; font-size: 16px; line-height: 1.35; }
 .rows b { display: block; font-weight: 600; overflow-wrap: anywhere; }
 .rows strong { font-size: 17px; white-space: nowrap; }
 .tag { display: inline-block; font-size: 14px; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: var(--tint); color: var(--text); }

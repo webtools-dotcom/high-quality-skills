@@ -952,6 +952,24 @@ New in this version: rows with an "add a person" button, choosing by tapping, an
 | Haiku 5.5, no skill | 128 of 160 | 5.3 | 6.1 |
 | Haiku 5.5, skill | 134 of 160 | 6.0 | 6.5 |
 
+## Round 46: a flour mill and a brass band, two builds each
+
+Opus wasn't built in this one. The first round with the faster check: a build with the skill took 12 to 17 minutes, against 20 to 29 in round 45, with four at once.
+
+| | Flour mill | Brass band | Together | Design | Code |
+|---|---|---|---|---|---|
+| Haiku 5.5, no skill | **16 of 16** | 14 of 16 | **30 of 32** | 5, 5, 5, 5 | 7, 7, 7, 7 |
+| Haiku 5.5, skill | 15 of 16 | 14 of 16 | 29 of 32 | 6, 5, 6, 6 | 7, 7, 6, 6 |
+
+**One behind no skill, and behind in code.** All four bands missed the same line: a second booking that wants more musicians than are free is saved without a word. One mill with the skill had a fixed list of grains without chana. The page check found nothing in the four skill apps, and something in two of the four without it.
+
+**Faults that came from the ready files, now fixed.** A new name typed after somebody was chosen was dropped, and the bill went to the wrong person. Correcting a called-off booking took away the part of the advance that was kept. A sale paid at once couldn't be deleted, because its payment was on no screen. A row button outside a list became a filled block with its text in the middle. A bar could run off the screen. A job was missing from the list of its month when its day had another field name.
+
+| Rounds 41 to 46, twelve new apps | Cases | Design | Code |
+|---|---|---|---|
+| Haiku 5.5, no skill | 158 of 192 | 5.2 | 6.3 |
+| Haiku 5.5, skill | 163 of 192 | 6.0 | 6.5 |
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.
