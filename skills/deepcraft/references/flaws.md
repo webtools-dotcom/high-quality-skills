@@ -18,7 +18,7 @@ Usually 10 to 16 lines. What the request asks to see is there word for word: "wh
 - 7 are on the shelf, 4 of them are promised, and somebody else wants 5
 - what a rule of the owner decides (how much of an advance is kept, a discount): the form fills it in and the owner can change it, because he makes exceptions
 - a price changes from today; what was agreed before stays
-- it was forgotten and gets written down a week later
+- it was forgotten and gets written down a week later, at the price of that day (`Money.rateOn`)
 - the last day of a month, and the first of the next
 
 **Earned is what was agreed less what it cost, paid or not; received is the money that came in.** Two words, two numbers, for the month and for one job or tour too. Test apps that called the money received "earned" told their owner a wrong profit.

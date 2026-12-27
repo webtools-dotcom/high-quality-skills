@@ -91,19 +91,13 @@ const fields = (s, lines, { anyway = true, now = false } = {}) => `<div class="l
 // Handed over in the same moment it was written: a typing mistake in it is corrected in both.
 const atOnce = (o) => o?.parts?.length === 1 && o.parts[0].date === o.date && list(o.lines).every((l) => sent(o, l.item) === l.qty);
 const parts = (old, lines, now) => (old ? (atOnce(old) ? [{ date: old.date, lines }] : list(old.parts)) : now ? [{ date: Money.dayKey(), lines }] : []);
-function another(form) { // the last row again, empty
-  const rows = form.querySelectorAll(".lines .line"), next = rows[rows.length - 1].cloneNode(true);
-  for (const e of next.querySelectorAll("select, input")) { e.name = e.name.replace(/\d+$/, rows.length); e.value = ""; }
-  rows[rows.length - 1].after(next);
-  next.querySelector("select").focus();
-}
-const typedRows = (f) => Object.keys(f).filter((k) => /^item\d+$/.test(k) && f[k]).map((k) => ({ item: f[k], qty: Money.parseAmount(f[k.replace("item", "qty")]) }));
+const rowsIn = (f) => Object.keys(f).filter((k) => /^item\d+$/.test(k) && f[k]).map((k) => ({ item: f[k], qty: Money.parseAmount(f[k.replace("item", "qty")]) }));
 
 // The typed rows as lines, or the sentence that says what is wrong. The same thing in two rows is added up. A corrected order keeps its prices:
 // only a line that is new, or whose quantity now reaches another bulk step, gets the price of today.
 function read(s, f, old) {
   const lines = [];
-  for (const r of typedRows(f)) {
+  for (const r of rowsIn(f)) {
     const it = item(s, r.item);
     if (!it) return "Choose what it is.";
     if (!(r.qty > 0)) return `Type how many ${it.name}.`;
@@ -142,7 +136,7 @@ function readOut(s, order, f) {
   return lines.length ? lines : "Type how many you hand over.";
 }
 
-return { total, parts, left, words, shelf, promised, free, low, short, priceFor, fields, another, read, live, outFields, readOut };
+return { total, parts, left, words, shelf, promised, free, low, short, priceFor, fields, read, live, outFields, readOut };
 })();
 
 globalThis.Goods = Goods;

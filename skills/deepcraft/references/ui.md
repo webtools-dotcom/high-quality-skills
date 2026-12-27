@@ -32,7 +32,7 @@ A big number is right when it **is** the answer, like 214 here. A row of big num
 | How did it change? | One chart, with the point that matters labelled in words |
 | Compare items | A list or table with aligned numbers, not cards |
 | How many of what, for whom? (papers by boy, boxes by size and day) | A cross table with totals at the edge |
-| The same thing for everybody (who came today, who went on the trip, Saturday's wages) | One screen with a line for each person, filled in as it was last time, one tap to change a line, saved once. Never a form for each person |
+| The same thing for everybody (who came today, who went on the trip, Saturday's wages) | One screen with a line for each person, filled in as it was last time, one tap to change a line, saved once. Never a form for each person (`picks` in `screen.js`) |
 | Do one task | One short form, smart defaults, the main button in thumb reach |
 
 Most apps have one main question per screen. Pick its row, and let the rest of the screen serve it.

@@ -180,3 +180,10 @@ test("a bill and its costs are earned in the month they are for, cash counts whe
   assert.deepEqual([jan.billed, jan.profit, jan.cashOut], [130000, 70000, 0]);
   assert.equal(Money.owedSince([{ ...book[0], counts: "2025-11-20" }], "p"), "2025-11-20"); // written down weeks after it happened
 });
+
+test("a price belongs to a day: written late it is the old one, and the same day again corrects it", () => {
+  let rates = $.newRate([{ from: "2026-12-01", shift: 1200 }], { from: "2026-12-16", shift: 1300 });
+  assert.deepEqual(["2026-11-20", "2026-12-15", "2026-12-16"].map((d) => $.rateOn(rates, d).shift), [1200, 1200, 1300]);
+  rates = $.newRate(rates, { from: "2026-12-16", shift: 1250 });
+  assert.deepEqual([rates.length, $.rateOn(rates, "2026-12-20").shift, $.rateOn([], "2026-12-20")], [2, 1250, undefined]);
+});

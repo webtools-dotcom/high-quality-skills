@@ -52,6 +52,12 @@
 // She stops after 2 visits: in one change a "less" and a "gaveBack" of the unused 3,000, and the package is closed. Neither
 // alone is right, and "she isn't ahead, so nothing to give back" is wrong here.
 //
+// A price or wage that changes belongs to a day, or a week written down late gets the new price. Keep all of them in the record, never one number:
+//
+//   family.rates: [{ from: "2026-12-01", shift: 1200 }, { from: "2026-12-16", shift: 1300 }]
+//   Money.rateOn(family.rates, r.date).shift             1200 for the 10th, also when it is written or corrected on the 20th
+//   family.rates = Money.newRate(family.rates, { from: f.from, shift })      from the day in the form, today filled in; the same day again corrects it
+//
 // Staff with a monthly salary, a share of their work, or both: store the terms with the day they start and the work, never
 // the pay. It is known on every day of the month, and a raise leaves the months before it alone:
 //
@@ -207,8 +213,11 @@ function rentCharges({ id, who, moves, rates, today = dayKey() }) {
 }
 
 // ---- staff: one "earned" for each month since they started, the running month too ----
+const rateOn = (rates, day = dayKey()) => { const all = [...(rates ?? [])].sort((a, b) => (a.from < b.from ? 1 : -1)); return all.find((r) => r.from <= day) ?? all.at(-1); };
+const newRate = (rates, rate) => [...(rates ?? []).filter((r) => r.from !== rate.from), rate].sort((a, b) => (a.from < b.from ? -1 : 1));
+
 function payCharges({ id, who, terms, work = [], until, today = dayKey() }) {
-  const byDate = [...terms].sort((a, b) => (a.from < b.from ? 1 : -1)), on = (day) => byDate.find((t) => t.from <= day) ?? byDate.at(-1);
+  const byDate = [...terms].sort((a, b) => (a.from < b.from ? 1 : -1)), on = (day) => rateOn(terms, day);
   const end = until && until < today ? until : today, pay = [];
   for (let first = `${byDate.at(-1).from.slice(0, 7)}-01`; first <= end; first = `${addDays(first, 31).slice(0, 7)}-01`) {
     const month = first.slice(0, 7), last = addDays(`${addDays(first, 31).slice(0, 7)}-01`, -1), date = last < end ? last : end;
@@ -267,7 +276,7 @@ function problem(entries, entry, today = dayKey()) {
   return "";
 }
 
-return { dayKey, day, addDays, daysBetween, balance, dueFor, depositHeld, owedSince, whoOwes, iOwe, ahead, month, piecesOut, outSince, rentCharges, payCharges, countAt, countSince, tooMany, say, parseAmount, rupees, problem };
+return { dayKey, day, addDays, daysBetween, balance, dueFor, depositHeld, owedSince, whoOwes, iOwe, ahead, month, piecesOut, outSince, rentCharges, rateOn, newRate, payCharges, countAt, countSince, tooMany, say, parseAmount, rupees, problem };
 })();
 
 globalThis.Money = Money; // for a test, whichever kind of module the project uses

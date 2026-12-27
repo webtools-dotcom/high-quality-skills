@@ -931,6 +931,27 @@ New in this version: `goods.js`, orders with several lines, stock, what is promi
 | Haiku 5.5, no skill | 101 of 128 | 5.2 | 6.1 |
 | Haiku 5.5, skill | 104 of 128 | 6.0 | 6.4 |
 
+## Round 45: a farm supply shop and a home nurse agency, two builds each
+
+New in this version: rows with an "add a person" button, choosing by tapping, and a month that can be turned.
+
+| | Farm shop | Nurses | Together | Design | Code |
+|---|---|---|---|---|---|
+| Opus 5.6, no skill (one build) | 7 of 8 | **8 of 8** | 15 of 16 | 6, 7 | 8, 7 |
+| Haiku 5.5, no skill | 14 of 16 | 13 of 16 | 27 of 32 | 6, 5, 6, 5 | 7, 6, 6, 6 |
+| Haiku 5.5, skill | **16 of 16** | 14 of 16 | **30 of 32** | 6, 6, 6, 6 | 7, 7, 6, 7 |
+
+**Ahead of no skill, and the same share right as Opus, but not a clean round.** On the farm shop both builds beat Opus. On the nurses both missed the same line: who has nobody today. One called every family without a night nurse a gap, the other left out a nurse who didn't come. The page check found nothing in the four skill apps and something in all four without it.
+
+**What the judges found that the skill had a part in.** Both farm shops could write off wet packs, and no screen showed them again, so 20 typed instead of 2 stayed for ever. One was told by a ready message to "call it off", with no such button in the app. Both nurse apps gave a day written down late the price of today, as one app without the skill did.
+
+**What changed after it.** `written()` lists everything written in a month, from every list, each opening its form, and the starter has it. `Money.rateOn` finds the price of a day. The message names the button only when it is there. The check of an app takes 12 to 28 seconds instead of 29 to 42 and found the same on three apps; `walk.mjs` takes 2.5 seconds instead of 9.
+
+| Rounds 41 to 45, ten new apps | Cases | Design | Code |
+|---|---|---|---|
+| Haiku 5.5, no skill | 128 of 160 | 5.3 | 6.1 |
+| Haiku 5.5, skill | 134 of 160 | 6.0 | 6.5 |
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.

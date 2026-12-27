@@ -10,7 +10,7 @@
 // page-check.mjs: missing element IDs, undefined functions, and a headless load-and-click run.
 // Never blocks work: if npx, the network or the detector fails, it stays silent.
 
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { createHash, randomUUID } from "node:crypto";
 import { tmpdir } from "node:os";
@@ -30,12 +30,15 @@ const isCheckedFile = (path) =>
   isUiFile(path) || (typeof path === "string" && SCRIPT_FILES.has(extname(path).toLowerCase()) &&
     !/[\\/]node_modules[\\/]|\.(test|spec)\.|[\\/]scripts[\\/]ui-check/.test(path));
 
-function detectorFindings(file) {
-  const run = spawnSync(`npx -y ${DETECTOR} detect --json --no-inline-ignores "${file}"`, {
-    shell: true, encoding: "utf8", timeout: 90_000, env: { ...process.env, DO_NOT_TRACK: "1" },
+async function detectorFindings(file) {
+  const run = spawn(`npx -y ${DETECTOR} detect --json --no-inline-ignores "${file}"`, {
+    shell: true, timeout: 90_000, stdio: ["ignore", "pipe", "ignore"], env: { ...process.env, DO_NOT_TRACK: "1" },
   });
+  let out = "";
+  run.stdout.setEncoding("utf8").on("data", (d) => { out += d; });
+  await new Promise((done) => run.on("close", done).on("error", done));
   try {
-    return designFindings(JSON.parse(run.stdout), missingFiles(file).some((f) => /\.css$/i.test(f)));
+    return designFindings(JSON.parse(out), missingFiles(file).some((f) => /\.css$/i.test(f)));
   } catch {
     return [];
   }
@@ -214,8 +217,9 @@ export async function checkFile(file, { openApp = true } = {}) {
   if (!isCheckedFile(file) || !existsSync(file)) return "";
   const text = readFileSync(file, "utf8");
   // Broken behaviour first, so it is never cut off by the line limit.
+  const drawn = isUiFile(file) ? detectorFindings(file) : []; // takes seconds, so it runs while the app is being tried out
   const findings = [...(openApp ? await appFindings(file) : []), ...storageFindings(text),
-    ...(isUiFile(file) ? [...(saidEnough(file, colourFindings(text).length) ? [] : colourFindings(text)), ...detectorFindings(file)] : []), ...emojiFindings(file), ...(openApp ? scriptFindings(file) : [])];
+    ...(isUiFile(file) ? [...(saidEnough(file, colourFindings(text).length) ? [] : colourFindings(text)), ...(await drawn)] : []), ...emojiFindings(file), ...(openApp ? scriptFindings(file) : [])];
   if (openApp && findings.length === 0 && /\.(html?|m?js|tsx?|jsx)$/i.test(file)) findings.push(...leftoverFindings(viteProject(file) ?? dirname(file))); // only once the app works: not while it is still testing
   if (findings.length === 0) return "";
   const shown = findings.slice(0, MAX_LINES);

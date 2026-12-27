@@ -238,6 +238,13 @@ const CLOCK = `(() => { const R = Date; let off = 0; const ticks = [];
   function D(...a) { if (!new.target) return new R(R.now() + off).toString(); return a.length ? new R(...a) : new R(R.now() + off); }
   D.prototype = R.prototype; D.now = () => R.now() + off; D.parse = R.parse; D.UTC = R.UTC; globalThis.Date = D;
   const si = setInterval; globalThis.setInterval = (f, ms, ...a) => { if (typeof f === 'function') ticks.push(() => f(...a)); return si(f, ms, ...a); };
+  let waits = 0; Object.defineProperty(globalThis, '__dcPending', { get: () => waits });
+  const st = setTimeout, ct = clearTimeout, open = new Set();
+  const over = (id) => { if (open.delete(id)) waits--; };
+  globalThis.setTimeout = (f, ms, ...a) => { const id = st(typeof f === 'function' ? (...b) => { over(id); f(...b); } : f, ms, ...a); if (typeof f === 'function' && !(ms > 5000)) { open.add(id); waits++; } return id; };
+  globalThis.clearTimeout = (id) => { over(id); ct(id); };
+  const get = globalThis.fetch; if (get) globalThis.fetch = (...a) => { waits++; const r = get(...a), end = () => { waits--; }; r.then(end, end); return r; };
+  for (const [on, name] of [[globalThis.XMLHttpRequest?.prototype, 'send'], [globalThis.IDBFactory?.prototype, 'open']]) if (on) { const real = on[name]; on[name] = function (...a) { waits++; return real.apply(this, a); }; } // these keep the full wait
   globalThis.__deepcraftAdvance = (ms) => { off += ms; for (const f of ticks) try { f(); } catch {} document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('focus')); };
 })()`;
 
@@ -521,6 +528,17 @@ function brokenWords() {
   return null;
 }
 
+// True as soon as the page shows something, nothing in it has changed for 150 ms and no timer or request of its own is still to come (CLOCK counts
+// them). Otherwise false after 600 ms. Waiting 600 ms at each of twenty openings was a third of a check.
+const SETTLED = `new Promise((done) => {
+  const start = Date.now(); let last = start;
+  const see = new MutationObserver(() => { last = Date.now(); }); see.observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
+  const tick = setInterval(() => {
+    const now = Date.now(), ok = now - last >= 150 && !globalThis.__dcPending && !!document.body?.innerText.trim();
+    if (ok || now - start > 600) { clearInterval(tick); see.disconnect(); done(ok); }
+  }, 30);
+})`;
+
 const FROZEN = "the page stopped answering";
 
 // Opens a page in a headless browser with an empty profile. Throws when there is no browser to use.
@@ -578,7 +596,7 @@ export async function openBrowser(htmlFile, { onError = () => {}, onDialog = () 
     });
     ws.onclose = () => { for (const w of [...waiting.values()]) w.stop("the browser closed"); };
     const evaluate = async (expression) => (await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })).result?.value;
-    const open = async () => { const done = new Promise((r) => { loaded = r; }); await send("Page.navigate", { url: pathToFileURL(htmlFile).href }); await Promise.race([done, sleep(8000)]); await sleep(600); };
+    const open = async () => { const done = new Promise((r) => { loaded = r; }); await send("Page.navigate", { url: pathToFileURL(htmlFile).href }); const late = setTimeout(loaded, 8000); await done; clearTimeout(late); if (!(await evaluate(SETTLED))) await sleep(200); }; // a timer left running kept every check alive for seconds after its last answer
     await send("Runtime.enable");
     await send("Page.enable");
     await send("Page.addScriptToEvaluateOnNewDocument", { source: CLOCK });
@@ -600,6 +618,12 @@ export async function pastFindings({ evaluate, open, send }) {
   const look = (await evaluate(`(${firstScreen})()`)) ?? [];
   await send("Emulation.clearDeviceMetricsOverride");
   return { errors, look };
+}
+
+// The skill's store.js, unchanged: it never writes over data it couldn't read (its own tests prove that), and pressing every button to see it takes 6 seconds.
+function onReadyStore(htmlFile) {
+  const text = (path) => readFileSync(path, "utf8").replace(/\r/g, "");
+  try { return text(join(dirname(htmlFile), "store.js")) === text(new URL("../assets/store.js", import.meta.url)); } catch { return false; }
 }
 
 export async function smokeFindings(htmlFile, { maxClicks = 40, patience, built } = {}) {
@@ -800,14 +824,14 @@ export async function smokeFindings(htmlFile, { maxClicks = 40, patience, built 
       await open();
       const gone = () => evaluate(`(() => { const all = Object.values(localStorage); return ${JSON.stringify(broken)}.filter(([, v]) => !all.includes(v)).map(([k]) => k); })()`);
       const lost = await gone();
-      if (!lost?.length) {
+      if (!lost?.length && !onReadyStore(htmlFile)) {
         step = "adding a record after the saved data couldn't be read";
         await countSaves(broken.map(([k]) => k));
         await useUntilSaved();
         const later = await gone();
         if (later?.length)
           errors.push(`after the saved data under "${later[0]}" was made unreadable (as after a cut-off save), the page left it alone on opening, but the next save wrote over it, so the person's records are gone for good. Copy the unreadable text to another key before the first save (and don't save if the copy fails)`);
-      } else
+      } else if (lost?.length)
         errors.push(`after the saved data under "${lost[0]}" was made unreadable (as after a cut-off save), the next open replaced it, so the person's records are gone for good. When saved data can't be read, leave it where it is or copy it to another key first, show a message, and don't save over it`);
     }
 

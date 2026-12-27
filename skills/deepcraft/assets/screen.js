@@ -39,6 +39,14 @@
 // };
 // The person may be new: ${someone(s.people, id, "Customer")} is the list, with a name and a phone for somebody who isn't in it yet. They are added to
 // s.people when the form is saved (or to another list: people: "schools" in the form), and f.who is their id. Nobody leaves a half filled form to add a name.
+// Several people, rooms or things in one form, one row each and a button for the next one, never eight empty blocks:
+//   ${rows(e.people, (p, n) => `<label>Name<input name="name${n}" value="${esc(p.name)}"></label><label>Age<input name="age${n}" value="${esc(p.age)}"></label>`, "Add a person")}
+//   typedRows(f, ["name", "age"]) gives [{ name: "Asha", age: "9" }], without the rows whose first field is empty
+// Choose by tapping instead of typing, one or many (seats, who came today, hours). Who has it already can't be tapped:
+//   ${picks("seat", [1, 2, 3], { chosen: e.seats, taken: [2], name: (v) => v })}          picked(f, "seat") gives ["1", "3"], always as text
+// Any month, not only this one: monthTurn() is ‹ December 2026 ›, and monthShown() is the "2026-12" it stands at. See the month in app.js.
+// Every record can be found again and put right: written(s, (r) => "what it is about") lists all that has a day in the month shown, from every list,
+//   newest first, each opening its own form. Leave it at the end of the month: stock written off with a typo was on no screen in half of the test apps.
 // Also ready to use: esc(text) around every word a person typed, options(s.people, id) for the inside of a <select>, newId(), openForm(name, id).
 // Rooms, halls, dates that are booked weeks ahead: monthView(cell, "day") is a month to look at and to turn, the past and next year too.
 //   ${monthView((day) => [["Big hall, morning", !!taken(s, day, "big", "am")], ["Big hall, evening", !!taken(s, day, "big", "pm")]], "day")}
@@ -58,10 +66,24 @@ window.options = (records, chosen, name = (r) => r.name) => `<option value="">Ch
 window.someone = (records, chosen, label = "Customer") => `<label>${esc(label)}<select name="who">${options([...records].sort((a, b) => a.name.localeCompare(b.name)), chosen)}</select></label>
   <details${records.length ? "" : " open"}><summary>Somebody new</summary><label>New name<input name="newName"></label><label>Phone (if you have it)<input name="newPhone" type="tel"></label></details>`;
 
+window.rows = (records, one, more = "Another one") => `<div class="lines">${(records?.length ? records : [{}]).map((r, n) => `<div class="line">${one(r, n)}</div>`).join("")}<button type="button" data-do="line">${esc(more)}</button></div>`;
+window.typedRows = (f, names) => Object.keys(f).filter((k) => k.startsWith(names[0]) && /^\d+$/.test(k.slice(names[0].length)) && String(f[k]).trim())
+  .map((k) => Object.fromEntries(names.map((name) => [name, String(f[name + k.slice(names[0].length)] ?? "").trim()])));
+window.picks = (name, values, { chosen = [], taken = [], name: say = (v) => v } = {}) => {
+  const has = (list, v) => (list ?? []).map(String).includes(String(v));
+  return `<fieldset class="chips many">${values.map((v) => `<label><input type="checkbox" name="${esc(name)}:${esc(v)}"${has(chosen, v) ? " checked" : has(taken, v) ? " disabled" : ""}>${esc(say(v))}</label>`).join("")}</fieldset>`;
+};
+window.picked = (f, name) => Object.keys(f).filter((k) => k.startsWith(`${name}:`)).map((k) => k.slice(name.length + 1));
+
 window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {}, FORMS = {}, DO = {} }) => {
   const el = (id) => document.getElementById(id), sheet = el("sheet");
   let tab = Object.keys(TABS)[0], page = null, note = "", month = "";
 
+  window.monthShown = () => month || Money.dayKey().slice(0, 7);
+  window.monthTurn = () => {
+    const [y, m] = monthShown().split("-").map(Number), to = (n) => Money.dayKey(new Date(y, m - 1 + n, 1, 12)).slice(0, 7);
+    return `<div class="turn"><button data-do="month" data-id="${to(-1)}" aria-label="Month before">‹</button><b>${new Date(y, m - 1, 1).toLocaleDateString("en-IN", { month: "long", year: "numeric" })}</b><button data-do="month" data-id="${to(1)}" aria-label="Next month">›</button></div>`;
+  };
   window.monthView = (cell, opens = "day") => {
     const first = `${month || Money.dayKey().slice(0, 7)}-01`, at = new Date(`${first}T12:00`), today = Money.dayKey();
     const turn = (n) => Money.dayKey(new Date(at.getFullYear(), at.getMonth() + n, 1, 12)).slice(0, 7);
@@ -202,23 +224,39 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
       const users = lists.flat().filter((r) => r && r.id !== id && r.of !== id && uses(r, id)).length;
       if (users) return { refuse: `This is still used in ${users} other ${users === 1 ? "record" : "records"}. Delete or change ${users === 1 ? "that one" : "those"} first.` };
       const paid = (s.entries ?? []).filter((e) => e.of === id && ["paid", "gaveBack"].includes(e.kind) && !s.entries.some((b) => b.id === id)).reduce((sum, e) => sum + e.amount, 0);
-      if (paid) return { refuse: `${Money.rupees(paid)} was paid for this, and that would vanish too. Call it off instead, or delete the payment first if it was never made.` };
+      if (paid) return { refuse: `${Money.rupees(paid)} was paid for this, and that would vanish too. ${document.querySelector('[data-do="callOff"]') ? "Call it off instead, or delete" : "Delete"} the payment first if it was never made.` };
       for (const [k, v] of Object.entries(s)) if (Array.isArray(v)) s[k] = v.filter((r) => r?.id !== id && r?.of !== id);
     }, own ? `Deleted, with ${own} ${own === 1 ? "entry" : "entries"} that belonged to it` : "Deleted");
     if (refused) tell(refused);
   }
 
+  // The form that made a record, or the record it belongs to: { name, record }, or null.
+  function formOf(at) {
+    const parent = at.record.of && find(store.get(), at.record.of);
+    if (parent && at.record.kind === "charge") return formOf(parent); // a bill is corrected in the booking it belongs to
+    const fits = Object.entries(FORMS).filter(([, form]) => !form.run && listOf(form) === at.list && (!form.mine || form.mine(at.record))).sort(([, a], [, b]) => !!b.mine - !!a.mine);
+    const name = (fits.find(([, form]) => form.kind && form.kind === at.record.kind) ?? fits.find(([, form]) => !form.kind))?.[0];
+    return name ? { name, record: at.record } : parent ? formOf(parent) : null;
+  }
+
+  window.written = (s, about = () => "") => {
+    const all = Object.entries(s).filter(([, v]) => Array.isArray(v)).flatMap(([list, v]) => v.filter((r) => r?.id && !r.auto && String(r.date).startsWith(monthShown())).map((record) => ({ list, record })));
+    const rows = all.sort((a, b) => b.record.date.localeCompare(a.record.date)).map((at) => {
+      const r = at.record, fit = formOf(at), form = FORMS[fit?.name], name = Object.values(s).filter(Array.isArray).flat().find((p) => p?.id && p.id === r.who)?.name;
+      const what = /^(.+) saved$/i.exec(form?.done)?.[1] ?? form?.title ?? "Written down", small = [Money.day(r.date), name, r.note, about(r)].filter(Boolean).map(esc).join(", ");
+      const text = `<b>${esc(what)}</b><small>${small}</small>`, sum = r.amount ? `<strong>${Money.rupees(r.amount)}</strong>` : "";
+      return `<li>${fit ? `<button class="open" data-do="edit" data-id="${esc(r.id)}">${text}</button>${sum}` : `<span>${text}</span>${sum}<button data-do="remove" data-id="${esc(r.id)}">Delete</button>`}</li>`;
+    });
+    return rows.length ? `<ul class="rows">${rows.join("")}</ul>` : `<p class="empty">Nothing was written down in this month.</p>`;
+  };
+
   const READY = {
     edit: (id) => {
       const at = find(store.get(), id);
       if (!at) throw new Error(`data-do="edit" got the id "${id}", and no record has it`);
-      const parent = at.record.of && find(store.get(), at.record.of);
-      if (parent && at.record.kind === "charge") return READY.edit(parent.record.id); // a bill is corrected in the booking it belongs to
-      const fits = Object.entries(FORMS).filter(([, form]) => !form.run && listOf(form) === at.list && (!form.mine || form.mine(at.record))).sort(([, a], [, b]) => !!b.mine - !!a.mine);
-      const name = (fits.find(([, form]) => form.kind && form.kind === at.record.kind) ?? fits.find(([, form]) => !form.kind))?.[0];
-      if (!name && parent) return READY.edit(parent.record.id);
-      if (!name) throw new Error(`no form corrects this record: write one in FORMS with ${at.record.kind ? `kind: "${at.record.kind}"` : `list: "${at.list}" and make`}`);
-      openForm(name, at.record.who ?? id, at.record);
+      const fit = formOf(at);
+      if (!fit) throw new Error(`no form corrects this record: write one in FORMS with ${at.record.kind ? `kind: "${at.record.kind}"` : `list: "${at.list}" and make`}`);
+      openForm(fit.name, fit.record.who ?? fit.record.id, fit.record);
     },
     remove,
     callOff: (id) => {
@@ -239,7 +277,15 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
       if (refused) tell(refused);
     },
     month: (key) => { month = key; draw(); },
-    line: () => Goods.another(sheet.querySelector("form")),
+    line: () => { // the last row again, empty
+      const rows = sheet.querySelectorAll(".lines .line"), next = rows[rows.length - 1].cloneNode(true);
+      for (const e of next.querySelectorAll("select, input, textarea")) {
+        e.name = e.name.replace(/\d+$/, rows.length);
+        if (/^(checkbox|radio)$/.test(e.type)) e.checked = e.defaultChecked; else if (e.tagName === "SELECT") e.selectedIndex = 0; else e.value = "";
+      }
+      rows[rows.length - 1].after(next);
+      next.querySelector("select, input, textarea").focus();
+    },
     back: () => { page = null; draw(); scrollTo(0, 0); },
     close: () => sheet.close(),
     hide: () => { if (!note) return store.dismiss(); note = ""; draw(); },

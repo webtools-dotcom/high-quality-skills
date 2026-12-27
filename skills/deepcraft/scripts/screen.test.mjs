@@ -46,6 +46,36 @@ FORMS.stay = { title: "Stay", list: "stays", fields: (s, id, e) => who(s, id) + 
     assert.equal((await state()).people.length, 4);
     await js(`store.change((s) => { s.people.pop(); s.entries.splice(-2); })`);
 
+    await js(`FORMS.crew = { title: "Crew", list: "stays",
+      fields: (s, id, e) => rows(e.people, (p, n) => '<label>Name<input name="name' + n + '" value="' + esc(p.name) + '"></label><label>Kind<select name="kind' + n + '"><option>adult</option><option>child</option></select></label>', "Add a person") + picks("seat", [1, 2, 3], { chosen: e.seats, taken: [2] }),
+      make: (s, f) => ({ people: typedRows(f, ["name", "kind"]), seats: picked(f, "seat") }) }`);
+    await press({ form: "crew" });
+    for (let n = 0; n < 2; n++) await js(`document.querySelector('dialog [data-do="line"]').click()`);
+    assert.equal(await js(`document.querySelector('[name="seat:2"]').disabled`), true);
+    await js(`document.querySelector('[name="seat:3"]').click()`);
+    assert.equal(await fill({ name0: "Asha", name2: "Ravi", kind2: "child" }), "");
+    const crew = (await state()).stays[0];
+    assert.deepEqual([crew.people, crew.seats], [[{ name: "Asha", kind: "adult" }, { name: "Ravi", kind: "child" }], ["3"]]); // the empty row is no person
+    await js(`store.change((s) => { s.stays = []; }); delete FORMS.crew`);
+    await press({ tab: "month" });
+    // What was written down on a form that no screen lists is still found, corrected and deleted.
+    await js(`FORMS.torn = { title: "Wet or torn packs", list: "stays", mine: (r) => "qty" in r, fields: (s, id, e) => '<input name="date" value="' + (e.date ?? Money.dayKey()) + '"><input name="qty" value="' + (e.qty ?? "") + '">', make: (s, f) => ({ date: f.date, qty: Money.parseAmount(f.qty) }) }`);
+    await press({ form: "torn" }); assert.equal(await fill({ qty: "20" }), "");
+    await js(`[...document.querySelectorAll("#app li button, li button")].find((b) => b.textContent.includes("Wet or torn")).click()`);
+    assert.equal(await fill({ qty: "2" }), "");
+    assert.deepEqual((await state()).stays.map((r) => r.qty), [2]);
+    await js(`delete FORMS.torn; window.stay = FORMS.stay; delete FORMS.stay; store.change((s) => { s.stays[0].note = "<b>x"; })`); // no form at all: it can be deleted, and typed text stays text
+    assert.equal(await js(`[...document.querySelectorAll("li")].some((l) => l.textContent.includes("<b>x"))`), true);
+    await js(`document.querySelector('li [data-do="remove"]').click()`);
+    assert.equal((await state()).stays.length, 0);
+    await js(`FORMS.stay = window.stay`);
+    const earned = () => js(`document.querySelector("#answer .big").textContent`), now = await earned();
+    await js(`document.querySelector('[aria-label="Next month"]').click()`);
+    assert.deepEqual([await earned(), now !== "₹0"], ["₹0", true]); // another month has its own numbers
+    await js(`document.querySelector('[aria-label="Month before"]').click()`);
+    assert.equal(await earned(), now);
+    await press({ tab: "today" });
+
     await press({ do: "edit", id: "s-p3" });
     assert.equal(await js(`document.querySelector("dialog [name=name]").value`), "Lata Deshpande");
     assert.equal(await fill({ name: "Lata D" }), "");
@@ -186,12 +216,12 @@ test("putting something old right: a save without a change that changes somethin
   try {
     assert.doesNotMatch(await look(), /without changing anything|still belongs to it|can't be corrected/);
     writeFileSync(file, swap(app, 'value="${e.amount ?? ""}"', 'value="${e.amount ? e.amount + 1 : ""}"'));
-    assert.match(await look(), /without changing anything turns amount of it from 2400 into 2401/);
+    assert.match(await look(), /without changing anything turns amount of it from (2400 into 2401|480 into 481)/);
     writeFileSync(file, swap(swap(app, 'note: "Delivery" },\n', 'note: "Delivery" },\n      { id: "s-e9", who: "s-p1", date: ago(15), kind: "less", amount: 50, sale: "s-e1" },\n'), "const DO = {};", "const DO = {};"));
     writeFileSync(join(dir, "screen.js"), swap(screen, "if (users)", "if (false)"));
     assert.match(await look(), /leaves a record that still belongs to it \(entries, kind "less"/);
     writeFileSync(join(dir, "screen.js"), screen);
-    writeFileSync(file, swap(app, '<button class="open" data-do="edit" data-id="${esc(e.id)}"><b>${esc(e.note)}', '<button class="open" data-tab="month"><b>${esc(e.note)}'));
+    writeFileSync(file, swap(swap(app, "${written(s)}", ""), '<button class="open" data-do="edit" data-id="${esc(e.id)}"><b>${esc(e.note)}', '<button class="open" data-tab="month"><b>${esc(e.note)}'));
     assert.match(await look(), /"entries, kind "cost"" can't be corrected or deleted/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

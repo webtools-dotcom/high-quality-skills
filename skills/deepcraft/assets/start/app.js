@@ -87,13 +87,12 @@ function personView(s, id) {
 }
 
 function monthView(s) {
-  const key = Money.dayKey().slice(0, 7), m = Money.month(s.entries, key), costs = s.entries.filter((e) => e.kind === "cost" && e.date.startsWith(key));
-  const moved = s.entries.filter((e) => ["paid", "gaveBack"].includes(e.kind) && e.date.startsWith(key)).sort((a, b) => b.date.localeCompare(a.date)); // every payment is found here, also of somebody who owes nothing
+  const key = monthShown(), m = Money.month(s.entries, key), costs = s.entries.filter((e) => e.kind === "cost" && e.date.startsWith(key));
   return {
-    answer: `<p>Earned this month</p><p class="big">${Money.rupees(m.profit)}</p><p class="why">Sales of ${Money.rupees(m.billed)}, less ${Money.rupees(m.costs)} of costs. Sales count when written, not when paid.</p>
+    answer: `${monthTurn()}<p>Earned</p><p class="big">${Money.rupees(m.profit)}</p><p class="why">Sales of ${Money.rupees(m.billed)}, less ${Money.rupees(m.costs)} of costs. Sales count when written, not when paid.</p>
       <div class="actions"><button class="main" data-form="spend">Write a cost</button></div>`,
-    view: `<section class="wide"><h2>Costs <span>${Money.rupees(m.costs)}</span></h2>${costs.length ? `<ul class="rows">${costs.map((e) => `<li><button class="open" data-do="edit" data-id="${esc(e.id)}"><b>${esc(e.note)}</b><small>${Money.day(e.date)}</small></button><strong>${Money.rupees(e.amount)}</strong></li>`).join("")}</ul>` : `<p class="empty">No costs written this month.</p>`}</section>
-      <section class="wide"><h2>Money taken and given back <span>${Money.rupees(m.cashIn)}</span></h2>${moved.length ? `<ul class="rows">${moved.map((e) => `<li><button class="open" data-do="edit" data-id="${esc(e.id)}"><b>${esc(nameOf(e.who))}</b><small>${KINDS[e.kind]}, ${Money.day(e.date)}</small></button><strong>${Money.rupees(e.amount)}</strong></li>`).join("")}</ul>` : `<p class="empty">No money moved this month.</p>`}</section>`,
+    view: `<section class="wide"><h2>Costs <span>${Money.rupees(m.costs)}</span></h2>${costs.length ? `<ul class="rows">${costs.map((e) => `<li><button class="open" data-do="edit" data-id="${esc(e.id)}"><b>${esc(e.note)}</b><small>${Money.day(e.date)}</small></button><strong>${Money.rupees(e.amount)}</strong></li>`).join("")}</ul>` : `<p class="empty">No costs written in this month.</p>`}</section>
+      <section class="wide"><h2>Everything written <span>${Money.rupees(m.cashIn)} came in</span></h2>${written(s)}</section>`,
   };
 }
 
