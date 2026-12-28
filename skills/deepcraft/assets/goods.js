@@ -35,6 +35,18 @@
 //     },
 //     also: (s, f, o) => [{ kind: "charge", who: o.who, amount: Goods.total(o) }, { kind: "paid", who: o.who, amount: Goods.total(o), mode: o.mode }],
 //   },
+// Counted, for the first day, what spoiled and what is missing: nothing is bought and nobody is owed. <button data-form="count" data-id="${esc(item.id)}">
+//   count: {
+//     title: "Count the shelf", save: "Save count", done: "Count saved", list: "stock", mine: (m) => m.counted != null,
+//     fields: (s, id, e) => `<label>What<select name="item" required>${options(s.items, e.item ?? id)}</select></label><label>There are now<input name="counted" inputmode="decimal" required value="${e.counted ?? ""}"></label>
+//       <label>Why (first day, spoiled, missing)<input name="note" value="${esc(e.note)}"></label>`,
+//     live: (s, f) => (f.item && !f.id ? `The book says ${Goods.shelf(s, f.item)}` : ""),
+//     make: (s, f, old) => {
+//       const counted = Money.parseAmount(f.counted);
+//       if (counted == null) return "Type how many are there.";
+//       return { date: old?.date ?? Money.dayKey(), item: f.item, counted, qty: counted - Goods.shelf(s, f.item) + (old?.item === f.item ? old.qty : 0), note: f.note.trim() };
+//     },
+//   },
 // Things made fresh every few days: give Goods.short { except, until: Money.addDays(Money.dayKey(), 2) }, or a wedding in three weeks blocks every sale today.
 // Handing over, whole or in parts: <button data-form="handOver" data-id="${esc(o.id)}">
 //   handOver: {

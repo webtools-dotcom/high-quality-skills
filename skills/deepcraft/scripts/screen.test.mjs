@@ -76,6 +76,15 @@ FORMS.stay = { title: "Stay", list: "stays", fields: (s, id, e) => who(s, id) + 
     const till = await state();
     assert.deepEqual([till.people.find((p) => p.id === till.stays[0].who).name, till.entries.length], ["Geeta", before + 2]);
     assert.equal(await js(`(() => { const was = monthShown; document.querySelector('[data-do="month"]').dataset.id = "2031-02"; document.querySelector('[data-do="month"]').click(); return monthShown() + document.querySelectorAll('li [data-id="' + store.get().stays[0].id + '"]').length; })()`), "2031-021");
+    // "Paid now" emptied on a correction takes the payment along.
+    await js(`FORMS.buy = { title: "Buy", list: "stays", mine: (r) => "bags" in r, fields: (s, id, e) => '<input name="bags" value="' + (e.bags ?? "") + '"><input name="paidNow">', make: (s, f) => ({ who: "s-p2", bags: f.bags }),
+      also: (s, f, r) => [{ kind: "earned", who: r.who, amount: 8400 }, ...(f.paidNow ? [{ kind: "paidOut", who: r.who, amount: Number(f.paidNow) }] : [])] }`);
+    await press({ form: "buy" }); await fill({ bags: "30", paidNow: "5000" });
+    const buy = (await state()).stays.at(-1).id, bought = async () => (await state()).entries.filter((e) => e.of === buy).map((e) => e.kind);
+    assert.deepEqual(await bought(), ["earned", "paidOut"]);
+    await press({ do: "edit", id: buy }); await fill({ paidNow: "" });
+    assert.deepEqual(await bought(), ["earned"]);
+    await press({ do: "remove", id: buy }); await js(`delete FORMS.buy`);
     // Called off with a part kept: correcting the place leaves what was kept.
     await js(`store.change((s) => { s.stays[0].off = "2026-12-26"; s.entries.find((e) => e.of === s.stays[0].id && e.kind === "charge").amount = 30; })`);
     await press({ do: "edit", id: till.stays[0].id }); assert.equal(await fill({ till: "2" }), "");
@@ -189,10 +198,10 @@ FORMS.stay = { title: "Stay", list: "stays", fields: (s, id, e) => who(s, id) + 
     s = await state();
     assert.deepEqual([s.stays.length, mine(s).length], [0, 0]);
     assert.deepEqual(errors, []);
-    await js(`(() => { window.confirm = () => true; store.change((s) => { s.prices = { rice: 70 }; s.pick = s.people[0].id; }); })()`);
+    await js(`(() => { window.confirm = () => true; store.change((s) => { s.prices = { rice: 70, hour: [{ from: "2026-01-01", price: 250 }, { from: "2026-02-01", price: 300 }] }; s.pick = s.people[0].id; }); })()`);
     await press({ do: "clear" });
     s = await state();
-    assert.deepEqual([s.people.length, s.prices, s.pick, s.sample], [0, { rice: 70 }, undefined, false]); // the invented records go, the prices stay
+    assert.deepEqual([s.people.length, s.prices, s.pick, s.sample], [0, { rice: 70, hour: [{ from: "2026-01-01", price: 300 }] }, undefined, false]); // the invented records go, the prices of today stay
     await press({ form: "nowhere" });
     assert.match(errors.join(), /FORMS\.nowhere is asked for/);
   } finally { await b.close(); rmSync(dir, { recursive: true, force: true }); }

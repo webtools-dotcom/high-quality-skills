@@ -196,7 +196,7 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
         const on = record.date ?? record.day ?? record.from; // a booking for February is earned in February
         return { date: day < today ? day : today, ...(e.kind === "charge" && on && on !== (day < today ? day : today) && { counts: on }), ...e, id: was.id ?? newId(), of: record.id, auto: true };
       });
-      const replaced = (e) => e.of === record.id && (mine.length ? e.auto : true) && (extra.some((x) => x.kind === e.kind) || (form.also && e.auto && stale.includes(e.kind)));
+      const replaced = (e) => e.of === record.id && (mine.length ? e.auto : true) && (extra.some((x) => x.kind === e.kind) || (form.also && e.auto && (stale.includes(e.kind) || ("paidNow" in f && ["paid", "paidOut"].includes(e.kind)))));
       if (form.kind && f.paidNow?.trim()) extra.push({ id: newId(), of: record.id, date: record.date, kind: "paid", amount: Money.parseAmount(f.paidNow), who: record.who, mode: f.mode });
       const bill = (list) => list.reduce((sum, e) => sum + (e.kind === "charge" && e.of === record.id ? e.amount : 0), 0);
       const taken = s.entries?.filter((e) => e.of === record.id && e.kind === "less" && !extra.some((x) => x.kind === "less")) ?? [];
@@ -241,7 +241,7 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
 
   const dayOf = (r) => r.date ?? r.day ?? r.from; // a job for February is found in February
   window.written = (s, about = () => "") => {
-    const all = Object.entries(s).filter(([, v]) => Array.isArray(v)).flatMap(([list, v]) => v.filter((r) => r?.id && !(r.auto && !["paid", "gaveBack"].includes(r.kind)) && String(dayOf(r)).startsWith(monthShown())).map((record) => ({ list, record })));
+    const all = Object.entries(s).filter(([, v]) => Array.isArray(v)).flatMap(([list, v]) => v.filter((r) => r?.id && !(r.auto && ["charge", "cost", "earned", "less"].includes(r.kind)) && String(dayOf(r)).startsWith(monthShown())).map((record) => ({ list, record })));
     const rows = all.sort((a, b) => dayOf(b.record).localeCompare(dayOf(a.record))).map((at) => {
       const r = at.record, fit = formOf(at), form = FORMS[fit?.name], name = Object.values(s).filter(Array.isArray).flat().find((p) => p?.id && p.id === r.who)?.name;
       const what = /^(.+) saved$/i.exec(form?.done)?.[1] ?? form?.title ?? "Written down", small = [Money.day(dayOf(r)), name, r.note, about(r)].filter(Boolean).map(esc).join(", ");
@@ -292,6 +292,9 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
     hide: () => { if (!note) return store.dismiss(); note = ""; draw(); },
     undo: () => store.undo(),
     clear: () => {
+      // Of prices with a day (Money.newRate) the one of today stays, for every day: the invented ones before it would bill the person's own work.
+      const lastPrice = (v) => Array.isArray(v) ? (v.length && v.every((r) => typeof r?.from === "string") ? [{ ...Money.rateOn(v), from: v.map((r) => r.from).sort()[0] }] : v)
+        : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, lastPrice(x)])) : v;
       const own = store.added();
       if (own && !confirm(`This also removes the ${own} records you added yourself. Clear everything?`)) return;
       page = null;
@@ -300,7 +303,7 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
         const gone = Object.values(s).filter(Array.isArray).flat().map((r) => r?.id).filter(Boolean), was = { ...s };
         Object.keys(s).forEach((k) => delete s[k]);
         Object.assign(s, empty());
-        for (const k in was) if (k !== "sample" && !Array.isArray(was[k]) && !gone.some((id) => uses(was[k], id))) s[k] = was[k];
+        for (const k in was) if (k !== "sample" && !Array.isArray(was[k]) && !gone.some((id) => uses(was[k], id))) s[k] = lastPrice(was[k]);
       }, "Sample book cleared");
     },
   };

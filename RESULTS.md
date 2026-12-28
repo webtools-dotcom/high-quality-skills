@@ -970,6 +970,23 @@ Opus wasn't built in this one. The first round with the faster check: a build wi
 | Haiku 5.5, no skill | 158 of 192 | 5.2 | 6.3 |
 | Haiku 5.5, skill | 163 of 192 | 6.0 | 6.5 |
 
+## Round 47: a cloth seller at weekly markets and water sold by the hour, two builds each
+
+| | Markets | Water | Together | Design | Code |
+|---|---|---|---|---|---|
+| Opus 5.6, no skill (one build) | **8 of 8** | **8 of 8** | **16 of 16** | 7, 7 | 8, 8 |
+| Haiku 5.5, no skill | **16 of 16** | 13 of 16 | 29 of 32 | 5, 6, 6, 5 | 6, 7, 6, 6 |
+| Haiku 5.5, skill | **16 of 16** | 14 of 16 | 30 of 32 | 6, 6, 6, 5 | 7, 7, 6, 7 |
+
+**One ahead of no skill, two short of what Opus would have, so not a clean round.** All four Haiku builds of the water app missed the same line: there is one pump, and a second farmer could be started while it ran. It is the mistake of the brass band in round 46, where two jobs wanted the same musicians. The page check found nothing in the four skill apps and something in three of the four without it.
+
+**What changed after it.** The list of what people forget now has "the one pump, van or hall is wanted by two at the same time" and "the first day: goods are on the shelf already, and somebody owes from before". For three rounds shop apps could only take in such goods as a false purchase, so `goods.js` has a form that counts the shelf, for what spoiled or is missing too. From the ready files: "Clear" kept the invented prices of earlier days, and a payment emptied on a correction stayed. The notes say now that a person's own price has days as well.
+
+| Rounds 41 to 47, fourteen new apps | Cases | Design | Code |
+|---|---|---|---|
+| Haiku 5.5, no skill | 187 of 224 | 5.3 | 6.3 |
+| Haiku 5.5, skill | 193 of 224 | 5.9 | 6.5 |
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.

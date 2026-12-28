@@ -59,7 +59,7 @@ test("the form at the top of goods.js works as it is written there", { skip: !fi
   execFileSync(process.execPath, [join(here, "start.mjs"), dir], { stdio: "ignore" });
   const notes = readFileSync(join(here, "../assets/goods.js"), "utf8").replaceAll("\r", "").split("\n").filter((l) => l.startsWith("//   ")).map((l) => l.slice(3));
   const part = (name) => { const at = notes.findIndex((l) => l.startsWith(`  ${name}: {`)), end = notes.findIndex((l, i) => i > at && l === "  },"); return notes.slice(at, end + 1).join("\n").replace(/ {8,}(a sentence|"Only|the tick|"₹|every line|"Hand it all).*$/gm, ""); };
-  const app = readFileSync(join(dir, "app.js"), "utf8").replaceAll("\r", "").replace("const FORMS = {", `const FORMS = {\n${part("order")}\n${part("sale")}\n${part("handOver")}`)
+  const app = readFileSync(join(dir, "app.js"), "utf8").replaceAll("\r", "").replace("const FORMS = {", `const FORMS = {\n${part("order")}\n${part("sale")}\n${part("count")}\n${part("handOver")}`)
     .replace("people: [], entries: [] });", "people: [], entries: [], items: [], stock: [], orders: [] });")
     .replace("    people: [\n", "    ...GOODS,\n    people: [\n").replace("    people: list(", "    items: list(data.items), stock: list(data.stock), orders: list(data.orders),\n    people: list(")
     .replace('"use strict";', `"use strict"; const GOODS = ${JSON.stringify({ ...book(), orders: [] })};`);
@@ -94,6 +94,15 @@ test("the form at the top of goods.js works as it is written there", { skip: !fi
     assert.equal(await save(), "");
     await press({ do: "callOff", id: o.id });
     assert.match(await js(`document.querySelector("#bar").textContent`), /handed over already/); // 400 Chilli went home and are still to be paid
+    // What is on the shelf without a purchase: counted, corrected, counted down to nothing. No money moves.
+    const shelf = () => js(`Goods.shelf(store.get(), "m")`), had = await shelf(), entries = (await state()).entries.length;
+    await press({ form: "count", id: "m" });
+    assert.equal(await type({ counted: "45", note: "first day" }), `The book says ${had}`);
+    assert.equal(await save(), ""); assert.equal(await shelf(), 45);
+    await press({ do: "edit", id: (await state()).stock.at(-1).id });
+    await type({ counted: "0" }); assert.equal(await save(), ""); assert.equal(await shelf(), 0);
+    await press({ do: "remove", id: (await state()).stock.at(-1).id });
+    assert.deepEqual([await shelf(), (await state()).entries.length], [had, entries]);
     await press({ form: "sale" });
     await type({ item0: "m", qty0: "9" });
     assert.equal(await save(), "");

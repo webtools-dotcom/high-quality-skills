@@ -57,7 +57,9 @@
 //
 //   family.rates: [{ from: "2026-12-01", shift: 1200 }, { from: "2026-12-16", shift: 1300 }]
 //   Money.rateOn(family.rates, r.date).shift             1200 for the 10th, also when it is written or corrected on the 20th
+//                                                        Ask it in live and in make, for a correction too, so both show the price of the day typed in
 //   family.rates = Money.newRate(family.rates, { from: f.from, shift })      from the day in the form, today filled in; the same day again corrects it
+//   One person with a price of his own has rates of his own, not a number beside the dated ones: Money.rateOn(farmer.rates ?? s.settings.rates, r.date)
 //
 // Staff with a monthly salary, a share of their work, or both: store the terms with the day they start and the work, never
 // the pay. It is known on every day of the month, and a raise leaves the months before it alone:

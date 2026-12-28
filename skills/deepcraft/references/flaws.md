@@ -16,6 +16,8 @@ Usually 10 to 16 lines. What the request asks to see is there word for word: "wh
 - something is done in two parts, or paid in two parts
 - several of the same thing and one of another, in one go
 - 7 are on the shelf, 4 of them are promised, and somebody else wants 5
+- the one pump, van or hall, or the last 10 people, are wanted by two at the same time
+- the first day: 40 are on the shelf already, paid for long ago, and somebody owes from before
 - what a rule of the owner decides (how much of an advance is kept, a discount): the form fills it in and the owner can change it, because he makes exceptions
 - a price changes from today; what was agreed before stays
 - it was forgotten and gets written down a week later, at the price of that day (`Money.rateOn`)
