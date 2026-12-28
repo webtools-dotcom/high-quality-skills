@@ -1004,6 +1004,23 @@ Opus wasn't built in this one. The first round with the faster check: a build wi
 | Haiku 5.5, no skill | 214 of 256 | 5.2 | 6.2 |
 | Haiku 5.5, skill | 224 of 256 | 5.9 | 6.5 |
 
+## Round 49: a dairy and a cycle rental, two builds each
+
+| | Dairy | Cycles | Together | Design | Code |
+|---|---|---|---|---|---|
+| Opus 5.6, no skill (one build) | 7 of 8 | **8 of 8** | 15 of 16 | 7, 7 | 7, 8 |
+| Haiku 5.5, no skill | 12 of 16 | **16 of 16** | **28 of 32** | 5, 5, 5, 6 | 6, 6, 6, 7 |
+| Haiku 5.5, skill | 9 of 16 | 9 of 16 | 18 of 32 | 5, 6, 7, 6 | 5, 6, 6, 6 |
+
+**The worst round for the skill so far, ten cases behind no skill at all.** The cause is in its own method. It has the model write its cases first and prove the app against them, and those cases carried its wrong ideas: "a home takes buffalo milk", when a home may take cow milk in the evening; "the deposit pays the damage", when it was to pay the rent too; three cycles billed to one time, though they come back one by one. One app passed all 145 of its own steps and 4 of the 8 cases here. The apps without the skill had no such list to hold on to. The page check was clean for all four skill apps and found something in all four without it, so a clean check says nothing about this.
+
+**What changed after it.** `start.mjs` refuses to begin until the cases have been doubted once, under "What if", with questions that fit the app: what was made the same for everybody, what comes back earlier, how many taps for 40 homes. New in `money.js`: `settle` (the deposit against everything owed) and `bill` (a month's message that adds up when it is paid later). Two faults of the ready files: a page left open did not show what had become late, and Clear threw away dated prices kept in a list. None of this has been tried on a new app yet.
+
+| Rounds 41 to 49, eighteen new apps | Cases | Design | Code |
+|---|---|---|---|
+| Haiku 5.5, no skill | 242 of 288 | 5.2 | 6.2 |
+| Haiku 5.5, skill | 242 of 288 | 5.9 | 6.4 |
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.

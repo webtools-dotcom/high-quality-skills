@@ -301,15 +301,16 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
       // Of prices with a day (Money.newRate) the one of today stays, for every day: the invented ones before it would bill the person's own work.
       const lastPrice = (v) => Array.isArray(v) ? (v.length && v.every((r) => typeof r?.from === "string") ? [{ ...Money.rateOn(v), from: v.map((r) => r.from).sort()[0] }] : v)
         : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, lastPrice(x)])) : v;
+      const isPrices = (v) => v.length > 0 && v.every((r) => typeof r?.from === "string" && !r.who && !r.to && Object.entries(r).some(([k, x]) => typeof x === "number" && (!r.id || /price|rate|^per/i.test(k))));
       const own = store.added();
       if (own && !confirm(`This also removes the ${own} records you added yourself. Clear everything?`)) return;
       page = null;
       store.change((s) => {
         // The records go. Prices and settings stay, the person may have set them already, unless they name a record that goes.
-        const gone = Object.values(s).filter(Array.isArray).flat().map((r) => r?.id).filter(Boolean), was = { ...s };
+        const gone = Object.values(s).filter((v) => Array.isArray(v) && !isPrices(v)).flat().map((r) => r?.id).filter(Boolean), was = { ...s };
         Object.keys(s).forEach((k) => delete s[k]);
         Object.assign(s, empty());
-        for (const k in was) if (k !== "sample" && !Array.isArray(was[k]) && !gone.some((id) => uses(was[k], id))) s[k] = lastPrice(was[k]);
+        for (const k in was) if (k !== "sample" && (!Array.isArray(was[k]) || isPrices(was[k])) && !gone.some((id) => uses(was[k], id))) s[k] = lastPrice(was[k]);
       }, "Sample book cleared");
     },
   };

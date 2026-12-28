@@ -55,7 +55,7 @@ test("lines: added up, priced by the step they reach, and an agreed price stays"
 
 test("the form at the top of goods.js works as it is written there", { skip: !findBrowser() && "no Chrome or Edge" }, async () => {
   const dir = mkdtempSync(join(tmpdir(), "dc-goods-")), errors = [];
-  writeFileSync(join(dir, "cases.md"), "1. A sale. → It is owed.\n".repeat(8));
+  writeFileSync(join(dir, "cases.md"), "1. A sale. → It is owed.\n".repeat(8) + "## What if\n" + "9. Less. → Less.\n".repeat(3));
   execFileSync(process.execPath, [join(here, "start.mjs"), dir], { stdio: "ignore" });
   const notes = readFileSync(join(here, "../assets/goods.js"), "utf8").replaceAll("\r", "").split("\n").filter((l) => l.startsWith("//   ")).map((l) => l.slice(3));
   const part = (name) => { const at = notes.findIndex((l) => l.startsWith(`  ${name}: {`)), end = notes.findIndex((l, i) => i > at && l === "  },"); return notes.slice(at, end + 1).join("\n").replace(/ {8,}(a sentence|"Only|the tick|"₹|every line|"Hand it all).*$/gm, ""); };

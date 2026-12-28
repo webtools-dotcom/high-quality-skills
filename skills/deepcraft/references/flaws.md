@@ -25,7 +25,9 @@ Usually 10 to 16 lines. What the request asks to see is there word for word: "wh
 
 **Earned is what was agreed less what it cost, paid or not; received is the money that came in.** Two words, two numbers, for the month and for one job or tour too. Test apps that called the money received "earned" told their owner a wrong profit.
 
-**These lines decide.** When a rule below, or an example in this skill, would make one of them come out differently, the line wins. Where a sentence of the request can be read two ways, show both numbers with their names ("total ₹3,050, paid ₹1,000, to pay ₹2,050") instead of choosing in silence.
+**Then doubt them once**, under "## What if" at the end of the file; `start.mjs` asks the questions. You prove the app against these lines, so what they assume wrongly stays wrong: "a home takes buffalo milk", when it was morning and evening, each its own. The request decides over a line, always.
+
+**After that the lines decide.** When a rule below, or an example in this skill, would make one of them come out differently, the line wins. Where a sentence of the request can be read two ways, show both numbers with their names ("total ₹3,050, paid ₹1,000, to pay ₹2,050") instead of choosing in silence.
 
 At the end play every line through the real page and fix what comes out differently:
 

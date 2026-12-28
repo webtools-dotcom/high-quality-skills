@@ -40,6 +40,10 @@
 //   Money.ahead(s.entries)                  customers who paid too much, and workers or suppliers holding an advance: neither owes
 //                                           nor is owed now. Show them apart ("Paid ahead"), never in the two lists above
 //   Money.depositHeld(s.entries, "p1")      3000
+//   Money.settle(s.entries, "p1", today)    what to save when a deposit is settled, give each an id: "depositUsed" for all they owe, rent and price too, not
+//                                           only the damage, and "depositBack" for the rest. If they owe more than it holds, the difference stays owed
+//   Money.bill(s.entries, "p1", "2026-12")  { before, rows, later, left } for the message of a month: owed from before, the entries of that month, what was paid
+//                                           for it since (a list, with days), and what is left. These add up: show all four. What was bought after it isn't in it
 //   Money.month(s.entries, "2026-12")       { billed, costs, profit, cashIn, cashOut }
 //                                           What you buy to sell is "earned" by the supplier and counts in the month you bought it,
 //                                           sold or not (say so on the screen). Don't work out a cost of the goods sold beside it
@@ -180,6 +184,22 @@ function say(entries, who) {
 }
 function ahead(entries) { return [...list(entries, false, -1), ...list(entries, false, 1)]; }
 
+function settle(entries, who, date = dayKey()) {
+  const held = depositHeld(entries, who), used = Math.min(held, Math.max(0, balance(entries, who)));
+  return [["depositUsed", used], ["depositBack", paise(held - used)]].filter(([, amount]) => amount > 0).map(([kind, amount]) => ({ who, date, kind, amount }));
+}
+function bill(entries, who, key) {
+  const own = entries.filter((e) => e.who === who && e.kind in FLOWS).sort((a, b) => a.date.localeCompare(b.date)), at = (e) => e.date.slice(0, 7);
+  const before = balance(own.filter((e) => at(e) < key), who), rows = own.filter((e) => at(e) === key);
+  let open = paise(before + balance(rows, who));
+  const later = [];
+  for (const e of own.filter((x) => at(x) > key && FLOWS[x.kind] < 0)) { // the oldest bill is paid first, so no more of it than this bill still needs
+    const amount = Math.min(e.amount, open);
+    if (amount > 0) { later.push({ ...e, amount }); open = paise(open - amount); }
+  }
+  return { before, rows, later, left: open };
+}
+
 // ---- one month, "2026-12". Profit is what was earned, paid or not. A deposit or an advance is never in it. ----
 // `counts` on a bill is the day it belongs to when it was written on another: a wedding in February booked in December is earned in February,
 // and what was spent on it (a "cost" with the same of or job) counts there too. Cash counts on the day it moved.
@@ -279,7 +299,7 @@ function problem(entries, entry, today = dayKey()) {
   return "";
 }
 
-return { dayKey, day, addDays, daysBetween, balance, dueFor, depositHeld, owedSince, whoOwes, iOwe, ahead, month, piecesOut, outSince, rentCharges, rateOn, newRate, payCharges, countAt, countSince, tooMany, say, parseAmount, rupees, problem };
+return { dayKey, day, addDays, daysBetween, balance, dueFor, depositHeld, settle, bill, owedSince, whoOwes, iOwe, ahead, month, piecesOut, outSince, rentCharges, rateOn, newRate, payCharges, countAt, countSince, tooMany, say, parseAmount, rupees, problem };
 })();
 
 globalThis.Money = Money; // for a test, whichever kind of module the project uses

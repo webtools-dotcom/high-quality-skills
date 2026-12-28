@@ -61,7 +61,14 @@ function createStore({ key, clean, draw, tell }) {
   const message = load();
   if (message) setTimeout(() => tell(message)); // after the page is drawn
   addEventListener("storage", (e) => { if (e.key === key || e.key === null) { load(); draw(); } }); // saved in another tab
-  const newDay = () => { const now = new Date().toDateString(); if (now !== day) { day = now; draw(); } };
+  // A new day, and every minute what is late by now: in both rental apps of one test "Nothing is late" stood there until something was tapped.
+  let drawn = Date.now();
+  const busy = () => document.querySelector("dialog[open], details[open]") || document.activeElement?.matches("input, select, textarea") || [...document.querySelectorAll("input, textarea")].some((e) => e.getClientRects().length && e.value !== e.defaultValue);
+  const newDay = () => {
+    const now = new Date().toDateString();
+    if (now === day && (document.hidden || Date.now() - drawn < 60_000 || busy())) return;
+    day = now; drawn = Date.now(); draw();
+  };
   document.addEventListener("visibilitychange", newDay);
   setInterval(newDay, 30_000);
   // The first drawing. Left to the app, it was forgotten and the page opened empty.

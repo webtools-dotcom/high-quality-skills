@@ -269,7 +269,10 @@ test("the starter app works as it is, and only its own comment is reported", { t
   const run = () => execFileSync(process.execPath, [fileURLToPath(new URL("./start.mjs", import.meta.url)), dir], { encoding: "utf8" });
   assert.throws(run, (e) => /First write .*cases\.md/.test(e.stdout)); // the cases come before any code
   assert.equal(existsSync(join(dir, "app.js")), false);
-  writeFileSync(join(dir, "cases.md"), "1. A sale. → It is owed.\n".repeat(8));
+  writeFileSync(join(dir, "cases.md"), "1. A cycle goes out, deposit 500. → Held.\n".repeat(8));
+  assert.throws(run, (e) => /## What if[\s\S]*more than the deposit/.test(e.stdout) && !/It is evening/.test(e.stdout)); // doubted once, with what fits this app
+  assert.equal(existsSync(join(dir, "app.js")), false);
+  writeFileSync(join(dir, "cases.md"), "1. A sale. → It is owed.\n".repeat(8) + "## What if\n" + "9. Less. → Less.\n".repeat(3));
   assert.match(run(), /createStore\(\{[\s\S]*Money\.balance/);
   const page = join(dir, "index.html");
   assert.match(moduleFindings(page).join(), /still the starter/);

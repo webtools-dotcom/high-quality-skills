@@ -187,3 +187,16 @@ test("a price belongs to a day: written late it is the old one, and the same day
   rates = $.newRate(rates, { from: "2026-12-16", shift: 1250 });
   assert.deepEqual([rates.length, $.rateOn(rates, "2026-12-20").shift, $.rateOn([], "2026-12-20")], [2, 1250, undefined]);
 });
+
+test("a deposit is settled against everything owed, and a month's bill adds up when it is paid later", () => {
+  const e = (kind, amount, date = "2026-12-05", who = "a") => ({ who, kind, amount, date });
+  const less = [e("deposit", 1000), e("charge", 250), e("charge", 300)];
+  assert.deepEqual(Money.settle(less, "a", "2026-12-06").map((x) => [x.kind, x.amount]), [["depositUsed", 550], ["depositBack", 450]]);
+  const more = [e("deposit", 1000), e("charge", 600), e("charge", 900)], after = [...more, ...Money.settle(more, "a", "2026-12-06")];
+  assert.equal(Money.balance(after, "a"), 500); assert.equal(Money.depositHeld(after, "a"), 0); assert.equal(Money.owedSince(after, "a"), "2026-12-05");
+  const book = [e("charge", 100, "2026-10-09"), e("charge", 2625, "2026-11-30"), e("paid", 2100, "2026-12-03"), e("charge", 700, "2026-12-20"), e("charge", 9, "2026-11-02", "b")];
+  const bill = Money.bill(book, "a", "2026-11");
+  assert.deepEqual([bill.before, bill.rows.length, bill.later.map((x) => x.amount), bill.left], [100, 1, [2100], 625]);
+  assert.deepEqual(Money.bill([...book, e("paid", 2000, "2026-12-28")], "a", "2026-11").later.map((x) => x.amount), [2100, 625]);
+  assert.equal(Money.bill(book, "a", "2026-12").left, Money.balance(book, "a"));
+});

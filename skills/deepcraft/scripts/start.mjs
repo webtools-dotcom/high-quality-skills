@@ -20,6 +20,25 @@ each with names and numbers and with what the screen must say afterwards. How, w
 Then run this again.`);
   process.exit(1);
 }
+// The cases carry the wrong ideas of whoever wrote them: a dairy app had "a home takes buffalo milk", a rental "the deposit pays the damage", and both were
+// then proven right against their own cases, 145 steps in one of them, and failed what the owner had asked for. So they are doubted once, before any code.
+const text = existsSync(cases) ? readFileSync(cases, "utf8") : "", doubts = text.split(/^#+\s*what if\b.*$/im)[1];
+if (!existsSync(join(dir, "app.js")) && (doubts?.match(/^\s*\d+[.)]\s/gm) ?? []).length < 3) {
+  const ask = [
+    [/./, "What did you make the same for a whole person, order or day, although the request doesn't say so? One home may take buffalo milk in the morning and cow milk in the evening; of three things handed out together each comes back at its own time, and is charged for its own time."],
+    [/./, "Where does everything go as planned? Take one such line and let it be less or earlier, then more or later. What does the bill say now?"],
+    [/./, "What is done for 20 or 40 in a row? One button for all who are as usual, and only the exceptions one by one. Write how many taps it takes."],
+    [/deposit|advance/i, "They owe more than the deposit or advance, and it is all taken from it, the rent or price too, not only the damage: what do they still owe? And when they owe less: what goes back, and what was earned?"],
+    [/whatsapp|message|month/i, "Last month's bill is paid in part this month. What does the message for last month say, line by line, and does it add up?"],
+    [/morning|evening|shift|round|every day|daily/i, "It is evening: what does the first screen say then? And yesterday's was forgotten, or typed wrong and noticed today: where is it written or corrected?"],
+    [/\blate\b|\bback\b|\bdue\b|overdue/i, "The page lies open and the time passes: who is late, by how much, and is the number to call on that line?"],
+  ].filter(([when]) => when.test(text)).map(([, question], i) => `${i + 1}. ${question}`);
+  console.log(`Nothing written yet. Your cases come from your first idea of the request, and the app will be proven against them, so doubt them once. Read the request again, word for word, then add
+"## What if" at the end of ${cases}, with a numbered line for each of these that can happen here, with names and numbers like the others:
+${ask.join("\n")}
+Where an answer contradicts a line above, correct that line. Then run this again.`);
+  process.exit(1);
+}
 const wrote = [], kept = [];
 for (const [from, to] of [["store.js", "store.js"], ["money.js", "money.js"], ["screen.js", "screen.js"], ["goods.js", "goods.js"], ["start/index.html", "index.html"], ["start/style.css", "style.css"], ["start/app.js", "app.js"]]) {
   if (existsSync(join(dir, to))) kept.push(to); else { copyFileSync(join(assets, from), join(dir, to)); wrote.push(to); }
