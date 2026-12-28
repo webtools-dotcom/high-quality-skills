@@ -987,6 +987,23 @@ Opus wasn't built in this one. The first round with the faster check: a build wi
 | Haiku 5.5, no skill | 187 of 224 | 5.3 | 6.3 |
 | Haiku 5.5, skill | 193 of 224 | 5.9 | 6.5 |
 
+## Round 48: a fish seller and a recording studio, two builds each
+
+| | Fish | Studio | Together | Design | Code |
+|---|---|---|---|---|---|
+| Opus 5.6, no skill (one build) | **8 of 8** | **8 of 8** | **16 of 16** | 7, 7 | 8, 8 |
+| Haiku 5.5, no skill | 13 of 16 | 14 of 16 | 27 of 32 | 5, 5, 5, 5 | 6, 6, 6, 6 |
+| Haiku 5.5, skill | 15 of 16 | **16 of 16** | **31 of 32** | 6, 6, 6, 6 | 6, 7, 6, 7 |
+
+**The most cases right with the skill in any of these rounds, and one short of a clean one there.** The line missed: a hotel's message for the month had the sums and not the bills. The one studio room was kept apart in both builds, the point where the pump and the band had failed in the two rounds before. Code stays more than a point behind Opus. The page check, made stricter while this ran, found a fault in one of the four skill apps and in all four without it.
+
+**What changed after it.** 19 of the 28 skill apps of rounds 41 to 47 opened on what people owe, because the starter is a khata. The page check now says so when an app has other work to show, and the starter does too. From the ready files: a line with a weight and a price but no name was dropped without a word, and is refused now. A called-off booking could be brought back into a room that was taken since, so a form can have one `check`, asked on saving and on bringing back. Both fish apps worked with the average price of all purchases ever made, which changes days that are over; `Goods.costs` takes the first bought as the first sold.
+
+| Rounds 41 to 48, sixteen new apps | Cases | Design | Code |
+|---|---|---|---|
+| Haiku 5.5, no skill | 214 of 256 | 5.2 | 6.2 |
+| Haiku 5.5, skill | 224 of 256 | 5.9 | 6.5 |
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.

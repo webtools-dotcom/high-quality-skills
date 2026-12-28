@@ -62,6 +62,11 @@
 //   Goods.free(s, item)         shelf less promised, below 0 when too much is promised. With a day, Goods.free(s, item, { day }), it counts what comes in until then
 //   Goods.low(s)                [{ item, free }] at or under its min, or promised more than there is: what to order or make again
 // Stock that is ready only later (a batch, a delivery on the way) has that later date, and isn't on the shelf before.
+//
+// What the goods of a sale cost, when prices change from day to day: first bought, first sold. The average of all purchases ever made changes days that are
+// long over, and one app showed ₹2,018 earned on a day that brought 200. Works without the lists above too: give it everything that came in and went out.
+//   Goods.costs([{ date, item, qty: 30, price: 180 }, { id: "bill1", date, item, qty: -8.5 }, { id: "spoiled1", date, item, qty: -3 }])       { bill1: 1530, spoiled1: 540 }
+//   Several lines of one bill have the same id and are added up. Take either this off the sales or the purchases themselves, never both
 "use strict";
 const Goods = (() => {
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -148,7 +153,19 @@ function readOut(s, order, f) {
   return lines.length ? lines : "Type how many you hand over.";
 }
 
-return { total, parts, left, words, shelf, promised, free, low, short, priceFor, fields, read, live, outFields, readOut };
+function costs(moves) {
+  const lots = {}, last = {}, out = {};
+  for (const m of [...moves].sort((a, b) => a.date.localeCompare(b.date) || b.qty - a.qty)) { // on one day what came in is first
+    const open = (lots[m.item] ??= []);
+    if (m.qty > 0) { open.push({ qty: m.qty, price: m.price ?? last[m.item] ?? 0 }); last[m.item] = open.at(-1).price; continue; }
+    let need = -m.qty, sum = 0;
+    while (need > 1e-9 && open.length) { const take = Math.min(need, open[0].qty); sum += take * open[0].price; need -= take; if ((open[0].qty -= take) < 1e-9) open.shift(); }
+    out[m.id] = Math.round(((out[m.id] ?? 0) + sum + need * (last[m.item] ?? 0)) * 100) / 100; // more went out than ever came in: the last price known
+  }
+  return out;
+}
+
+return { total, costs, parts, left, words, shelf, promised, free, low, short, priceFor, fields, read, live, outFields, readOut };
 })();
 
 globalThis.Goods = Goods;

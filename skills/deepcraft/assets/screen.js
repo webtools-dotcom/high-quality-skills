@@ -34,6 +34,8 @@
 //                                                    money that belongs to this record, such as the bill of a booking. A correction writes it again.
 //                                                    An order that goes out in many trips over weeks can be billed trip by trip (also: of that form)
 //   mine: (record) => record.who === "counter",      only when two forms write into the same list: which of its records this one corrects
+//   check: (s, record) => "Asha has the room from 14:00",   a sentence when it can't be: the room, the pump or the man is taken (record.id itself left out).
+//                                                    Asked when it is saved or moved, and when a called-off one is brought back
 //   live: (s, f) => "4 left on these days, 1,200 in all",   shown in the form while the person types
 //   run: (s, f) => { … },                            instead of all that, when one form changes several records. f.id is the data-id of its button
 // };
@@ -181,6 +183,8 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
         made = { ...made, ...more };
       } else if (!form.kind) throw new Error(`FORMS.${name} needs kind (for money) or make (for any other record)`);
       const before = old?.who, record = { ...old, ...made, id: old?.id ?? newId() };
+      const stop = !record.off && form.check?.(s, record);
+      if (stop) return { refuse: stop };
       if (list === "entries") {
         const refuse = Money.problem(s.entries, record, today);
         if (refuse) return { refuse };
@@ -245,7 +249,7 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
     const rows = all.sort((a, b) => dayOf(b.record).localeCompare(dayOf(a.record))).map((at) => {
       const r = at.record, fit = formOf(at), form = FORMS[fit?.name], name = Object.values(s).filter(Array.isArray).flat().find((p) => p?.id && p.id === r.who)?.name;
       const what = /^(.+) saved$/i.exec(form?.done)?.[1] ?? form?.title ?? "Written down", small = [Money.day(dayOf(r)), name, r.note, about(r)].filter(Boolean).map(esc).join(", ");
-      const text = `<b>${esc(what)}</b><small>${small}</small>`, sum = r.amount ? `<strong>${Money.rupees(r.amount)}</strong>` : "";
+      const text = `<b>${esc(what)}</b><small>${small}</small>`, of = r.amount ?? s.entries?.filter((e) => e.of === r.id && ["charge", "earned", "cost"].includes(e.kind)).reduce((n, e) => n + e.amount, 0), sum = of ? `<strong>${Money.rupees(of)}</strong>` : "";
       return `<li>${fit ? `<button class="open" data-do="edit" data-id="${esc(r.id)}">${text}</button>${sum}` : `<span>${text}</span>${sum}<button data-do="remove" data-id="${esc(r.id)}">Delete</button>`}</li>`;
     });
     return rows.length ? `<ul class="rows">${rows.join("")}</ul>` : `<p class="empty">Nothing was written down in this month.</p>`;
@@ -265,6 +269,8 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
         const at = find(s, id);
         if (!at) throw new Error(`data-do="callOff" got the id "${id}", and no record has it`);
         if (at.record.off) { // called off by mistake: it stands again, with its bill
+          const stop = FORMS[formOf(at)?.name]?.check?.(s, at.record);
+          if (stop) return { refuse: stop };
           s.entries.push(...(at.record.unbilled ?? []));
           delete at.record.off; delete at.record.unbilled;
           return;
@@ -282,7 +288,7 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
       const rows = sheet.querySelectorAll(".lines .line"), next = rows[rows.length - 1].cloneNode(true);
       for (const e of next.querySelectorAll("select, input, textarea")) {
         e.name = e.name.replace(/\d+$/, rows.length);
-        if (/^(checkbox|radio)$/.test(e.type)) e.checked = e.defaultChecked; else if (e.tagName === "SELECT") e.selectedIndex = 0; else e.value = "";
+        if (/^(checkbox|radio)$/.test(e.type)) e.checked = e.defaultChecked; else if (e.tagName === "SELECT") e.selectedIndex = 0; else e.value = e.defaultValue = "";
       }
       rows[rows.length - 1].after(next);
       next.querySelector("select, input, textarea").focus();
@@ -328,7 +334,9 @@ window.startScreen = ({ key, empty, sampleBook = empty, clean, TABS, PAGES = {},
     if (!name) return;
     const error = event.target.querySelector(".error");
     error.textContent = "This couldn't be saved. Something in the app is broken.";  // stays when the next line throws
-    const problem = save(name, typed());
+    // A row with a weight and a price but no fish was left out without a word, and 2,400 rupees with it.
+    const half = [...event.target.querySelectorAll(".lines .line")].findIndex((row) => { const [first, ...rest] = row.querySelectorAll("select, input, textarea"); return first && !first.value.trim() && rest.some((e) => e.matches("input:not([type=checkbox], [type=radio], [type=date]), textarea") && e.value.trim() && e.value !== e.defaultValue); });
+    const problem = half < 0 ? save(name, typed()) : `Line ${half + 1} isn't complete: fill in its first field, or empty the rest.`;
     error.textContent = problem;
     if (!problem) { note = heads; sheet.close(); draw(); }
   });

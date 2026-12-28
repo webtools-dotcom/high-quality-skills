@@ -41,6 +41,8 @@ const nameOf = (id) => store.get().people.find((p) => p.id === id)?.name ?? "";
 const KINDS = { charge: "Given", paid: "Paid", cost: "Bought", less: "Taken off", gaveBack: "Given back" }; // how each kind is called on screen
 
 // ---- the views. A button says what it does with data-form, data-page, data-tab or data-do: the list is at the top of screen.js ----
+// A khata is opened to see who owes, so that is large here. An app with orders, jobs, turns or a stall is opened for today's work: put that at the top,
+// large, with the button pressed most, each thing late or missing by its name, and the debts under it as this list.
 function todayView(s) {
   const owing = Money.whoOwes(s.entries), sum = owing.reduce((a, o) => a + o.amount, 0), today = Money.dayKey();
   const most = Math.max(...owing.map((o) => o.amount), 1), m = Money.month(s.entries, today.slice(0, 7));

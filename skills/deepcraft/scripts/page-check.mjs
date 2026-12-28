@@ -390,6 +390,11 @@ function firstScreen() {
   const found = [], main = document.querySelector("main"), owing = globalThis.Money?.whoOwes(store.get().entries ?? []) ?? [];
   if (owing.length && main && !/₹|\bRs\b/.test((document.querySelector("#answer")?.innerText ?? "") + main.innerText))
     found.push(`${owing.length} ${owing.length === 1 ? "person owes" : "people owe"} money, but the first screen shows no amount at all. Put a short list there: who, how much, since when, with the button that takes the money`);
+  // 19 of 28 test apps kept the khata's headline, for a market stall, a band and a pump: the day's work stood under the debts.
+  const big = document.querySelector("#answer .big"), said = (document.querySelector("#answer")?.innerText ?? "").replace(/\s+/g, " "), at = big ? said.indexOf(big.innerText.replace(/\s+/g, " ").trim()) : -1;
+  const work = Object.entries(store.get()).filter(([k, v]) => Array.isArray(v) && !["people", "entries"].includes(k) && v.some((r) => /^\d{4}-\d\d-\d\d/.test(r?.day ?? r?.date ?? r?.from ?? r?.start ?? ""))).map(([k]) => k);
+  if (at >= 0 && work.length && /₹|\bRs\b/.test(big.innerText) && /\bow(e|es|ed|ing)\b|\bcollect\b|udhaa?r/i.test(said.slice(0, at + big.innerText.length + 40)))
+    found.push(`the first screen opens with what people owe, as the starter khata does, but this app also has ${work.slice(0, 3).join(", ")}. Put at the top, large, what goes on now or has to be done today (the job that runs, what goes out, who is missing), with the button this person presses most, and the debts under it as a short list`);
   const wall = main && [...main.querySelectorAll("*")].find((e) => e.children.length >= 8 && e.getBoundingClientRect().height > 520
     && new Set([...e.children].map((c) => Math.round(c.getBoundingClientRect().left))).size > 1 && [...e.children].every((c) => c.tagName === e.children[0].tagName && c.innerText.length < 40));
   if (wall) found.push(`${wall.children.length} tiles fill ${Math.round(wall.getBoundingClientRect().height)} pixels of the first screen, most of them saying little, and push today's work and the money out of sight. Make them small (four or five in a row, the free ones only a number) so that all of them fit in a third of the screen`);

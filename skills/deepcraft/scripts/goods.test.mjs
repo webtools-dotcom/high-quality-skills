@@ -118,3 +118,11 @@ test("the form at the top of goods.js works as it is written there", { skip: !fi
     assert.deepEqual(errors, []);
   } finally { await b.close(); rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("what a sale cost: first bought, first sold, and a later purchase changes no day that is over", () => {
+  const day = (n) => `2026-12-0${n}`, first = [{ date: day(1), item: "m", qty: 30, price: 180 }, { id: "a", date: day(1), item: "m", qty: -8.5 }, { id: "bad", date: day(1), item: "m", qty: -3 }];
+  assert.deepEqual(Goods.costs(first), { a: 1530, bad: 540 });
+  const later = Goods.costs([{ id: "b", date: day(2), item: "m", qty: -20.5 }, { date: day(2), item: "m", qty: 10, price: 300 }, ...first]);
+  assert.deepEqual(later, { a: 1530, bad: 540, b: 18.5 * 180 + 2 * 300 });
+  assert.deepEqual(Goods.costs([{ id: "x", date: day(1), item: "n", qty: -2 }]), { x: 0 });
+});

@@ -76,6 +76,19 @@ FORMS.stay = { title: "Stay", list: "stays", fields: (s, id, e) => who(s, id) + 
     const till = await state();
     assert.deepEqual([till.people.find((p) => p.id === till.stays[0].who).name, till.entries.length], ["Geeta", before + 2]);
     assert.equal(await js(`(() => { const was = monthShown; document.querySelector('[data-do="month"]').dataset.id = "2031-02"; document.querySelector('[data-do="month"]').click(); return monthShown() + document.querySelectorAll('li [data-id="' + store.get().stays[0].id + '"]').length; })()`), "2031-021");
+    // One room: refused when it is saved, and when a called-off booking is brought back. A line without its name is not dropped.
+    await js(`FORMS.room = { title: "Room", list: "stays", mine: (r) => "hour" in r, fields: () => '<input name="hour">' + rows([], (r, n) => '<input name="fish' + n + '"><input name="kg' + n + '"><input name="rate' + n + '" value="600">'), make: (s, f) => ({ who: "s-p2", hour: f.hour, fish: typedRows(f, ["fish", "kg"]) }),
+      check: (s, r) => (s.stays.some((x) => x.id !== r.id && !x.off && x.hour === r.hour) ? "The room is taken." : "") }`);
+    await press({ form: "room" }); assert.match(await fill({ hour: "14", kg0: "4" }), /Line 1 isn't complete/);
+    assert.equal(await fill({ hour: "14", fish0: "Prawns", kg0: "4" }), "");
+    const room = (await state()).stays.at(-1).id;
+    await press({ form: "room" }); assert.equal(await fill({ hour: "14" }), "The room is taken.");
+    await press({ do: "close" }); await press({ do: "callOff", id: room });
+    await press({ form: "room" }); assert.equal(await fill({ hour: "14" }), "");
+    await press({ do: "callOff", id: room });
+    assert.match(await js(`document.querySelector("#bar").textContent`), /The room is taken/);
+    assert.ok((await state()).stays.find((r) => r.id === room).off);
+    await js(`store.change((s) => { s.stays = s.stays.filter((r) => !("hour" in r)); }); delete FORMS.room`);
     // "Paid now" emptied on a correction takes the payment along.
     await js(`FORMS.buy = { title: "Buy", list: "stays", mine: (r) => "bags" in r, fields: (s, id, e) => '<input name="bags" value="' + (e.bags ?? "") + '"><input name="paidNow">', make: (s, f) => ({ who: "s-p2", bags: f.bags }),
       also: (s, f, r) => [{ kind: "earned", who: r.who, amount: 8400 }, ...(f.paidNow ? [{ kind: "paidOut", who: r.who, amount: Number(f.paidNow) }] : [])] }`);
@@ -241,7 +254,7 @@ test("putting something old right: a save without a change that changes somethin
   const swap = (text, a, b) => { assert.ok(text.includes(a), a); return text.replace(a, b); };
   const look = () => past(dir);
   try {
-    assert.doesNotMatch(await look(), /without changing anything|still belongs to it|can't be corrected/);
+    assert.doesNotMatch(await look(), /without changing anything|still belongs to it|can't be corrected|as the starter khata does/);
     writeFileSync(file, swap(app, 'value="${e.amount ?? ""}"', 'value="${e.amount ? e.amount + 1 : ""}"'));
     assert.match(await look(), /without changing anything turns amount of it from (2400 into 2401|480 into 481)/);
     writeFileSync(file, swap(swap(app, 'note: "Delivery" },\n', 'note: "Delivery" },\n      { id: "s-e9", who: "s-p1", date: ago(15), kind: "less", amount: 50, sale: "s-e1" },\n'), "const DO = {};", "const DO = {};"));
@@ -271,6 +284,8 @@ FORMS.stay = { title: "Stay", list: "stays", fields: (s, id, e) => who(s, e.who)
   const look = async (text) => { writeFileSync(file, text); return past(dir); };
   try {
     assert.doesNotMatch(await look(app), /its bill stays|with the old one|shows no amount/);
+    assert.match(await look(app), /opens with what people owe, as the starter khata does, but this app also has stays/);
+    assert.doesNotMatch(await look(swap(app, "<p>Customers owe you</p>", "<p>Goes out today</p>").replace('<p class="big">${Money.rupees(sum)}</p>', '<p class="big">3 rooms</p>')), /as the starter khata does/);
     assert.match(await look(swap(app, "amount: r.nights * 500", "amount: 1500")), /correcting "Nights" of one of "stays" from 3 to 4 is saved, but its bill stays as it was \(1500\)/);
     const screen = readFileSync(join(dir, "screen.js"), "utf8");
     writeFileSync(join(dir, "screen.js"), swap(screen, "if (before && record.who !== before)", "if (false)"));
