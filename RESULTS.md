@@ -1036,6 +1036,23 @@ A home pickle maker, a swimming pool and a gate welding workshop, built once eac
 - The large gains Gemini Flash showed in earlier rounds (code 3.9 to 6.4 over 12 apps) did not come back. Those apps were ranked side by side and these were scored alone, so the two sets can't be compared directly.
 - Every app had wrong money or a blocked task outside the fixed cases, with and without the skill.
 
+## A short repair pass in place of the long skill. It failed its last test
+
+An experiment that isn't in this repository: a 1,100 to 1,300 word skill that lets the model build freely and then repairs the finished app in a new conversation. Gemini Flash repaired plain apps in Antigravity with it, and with one sentence for comparison: "Check this app carefully against the request, find what is wrong or missing, fix it, and make the first screen look better and clearer." The mistakes to fix were on record before any repair. Opus 5.6 judged blind. The pass mark was set beforehand: at least half of the known mistakes fixed and more than with the sentence, no fewer cases right, a better first screen on most apps, and at most one new serious fault.
+
+| | Known mistakes fixed | New serious faults | Cases | Design | Code |
+|---|---|---|---|---|---|
+| Three Gemini apps, before | | | 22 of 24 | 6.0 | 6.0 |
+| One sentence | 2 of 14 | 6 | 22 of 24 | 6.3 | 5.7 |
+| Short skill, first version | 14 of 14 | 10 | 24 of 24 | 6.3 | 7.0 |
+| Four Haiku apps, before | | | 30 of 32 | 5.0 | 6.3 |
+| One sentence | 8 of 18 | 2 | 31 of 32 | 6.5 | 6.8 |
+| Short skill, corrected | 12 of 18 | 7 | 32 of 32 | 6.0 | 7.0 |
+
+- **It failed both times on the same point:** it fixes more than the sentence and breaks more too. The first version was written with those 14 mistakes known, so 14 of 14 says little; the four Haiku apps were new to it.
+- **On the new apps the one sentence did nearly as well for nothing:** design from 5.0 to 6.5, two new faults, no skill to install.
+- One repair per app and method, so single numbers can be chance.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.
