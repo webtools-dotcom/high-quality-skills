@@ -1021,6 +1021,21 @@ Opus wasn't built in this one. The first round with the faster check: a build wi
 | Haiku 5.5, no skill | 242 of 288 | 5.2 | 6.2 |
 | Haiku 5.5, skill | 242 of 288 | 5.9 | 6.4 |
 
+## Gemini Flash on three new apps: no skill, today's skill, an older version. Nicer screens, not more correct
+
+A home pickle maker, a swimming pool and a gate welding workshop, built once each by Gemini Flash in Antigravity without the skill, with the current one (`5424138`) and with an older, lighter one (`5c4aea8`). 8 fixed cases per app written before any build, Opus 5.6 reading each app alone and blind.
+
+| Gemini Flash | Cases | Design | Code | Page check |
+|---|---|---|---|---|
+| No skill | 22 of 24 | 6.0 | 6.0 | faults in 3 of 3 |
+| Today's skill | 22 of 24 | 6.7 | 6.0 | clean in 3 of 3 |
+| Older skill | 15 of 24 | 4.7 | 4.7 | one app dead, one fault in another |
+
+- **Today's skill gained in design on two of three apps and nothing in cases or code.** One build per cell, so a difference this small can be chance.
+- **The older version's pool app never starts:** five files use `import` but are loaded as plain scripts. It scored 0 of 8. Its other two apps score the same as the ones without the skill.
+- The large gains Gemini Flash showed in earlier rounds (code 3.9 to 6.4 over 12 apps) did not come back. Those apps were ranked side by side and these were scored alone, so the two sets can't be compared directly.
+- Every app had wrong money or a blocked task outside the fixed cases, with and without the skill.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.
