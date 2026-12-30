@@ -1053,6 +1053,30 @@ An experiment that isn't in this repository: a 1,100 to 1,300 word skill that le
 - **On the new apps the one sentence did nearly as well for nothing:** design from 5.0 to 6.5, two new faults, no skill to install.
 - One repair per app and method, so single numbers can be chance.
 
+## An all-round test on nine small jobs. The skill helped in one kind of work
+
+Haiku 5.5 at medium effort, 2 runs of every version. New jobs the skill was never tuned on. Hidden checks for code, then blind scores from Opus 5.6. "Sentence" is the same request plus one line asking for careful checking and good security. Impeccable (another skill, by Paul Bakaus) was run on the two designs only. Everything is out of 100.
+
+| Work | No skill | Sentence | deepcraft | Impeccable |
+|---|---|---|---|---|
+| Fixing three bugs | 87.5 | 65 | 80 | |
+| Adding a feature | 80 | 65 | 75.5 | |
+| Server with login, attacked by hidden checks | 74 | 82.5 | 82.5 | |
+| Cleaning up messy code | 85 | 77.5 | 85 | |
+| Money logic | 82.5 | 72.5 | 85 | |
+| Reviewing code | 89.5 | 90 | 84 | |
+| Planning | 61.5 | 63 | 68.5 | |
+| Designing two screens | 51 | 50 | 46 | 64 |
+
+The rule written before the runs: keep the skill for a kind of work only if it beats both other columns by 5 points, and keep it on for everything only if that happens in 4 of 8 kinds with none 5 points below no skill. It happened in 1 (planning, by a hair), and it was 5 or more below in bug fixing, review and design. **It failed.**
+
+- Code scores are half hidden checks, half judged code quality. Almost everything passed the checks without any skill, so these jobs were too easy to separate correctness.
+- With the skill, one bug fix crashed on loans saved earlier, which the request said must keep working. One feature run refused a reservation while the book was being kept for somebody; the request can be read either way, and leaving that check out does not change the result.
+- The security gain over no skill came as easily from the one sentence.
+- The skill took about 1.6 times as long and cost about 3 times as much as no skill, most of it on one screen.
+- Two runs a side is few: gaps under about 10 points can be luck.
+- Two money checks were changed after the runs: one treated minus zero as an error, the other tested something the request never asked for. All six solutions had failed both.
+
 ## Screens
 
 Task: a "who owes who" page for four flatmates, as one HTML file.
