@@ -1068,7 +1068,7 @@ Haiku 5.5 at medium effort, 2 runs of every version. New jobs the skill was neve
 | Planning | 61.5 | 63 | 68.5 | |
 | Designing two screens | 51 | 50 | 46 | 64 |
 
-The rule written before the runs: keep the skill for a kind of work only if it beats both other columns by 5 points, and keep it on for everything only if that happens in 4 of 8 kinds with none 5 points below no skill. It happened in 1 (planning, by a hair), and it was 5 or more below in bug fixing, review and design. **It failed.**
+The rule written before the runs: keep the skill for a kind of work only if it beats both other columns by 5 points, and keep it on for everything only if that happens in 4 of 8 kinds with none 5 points below no skill. It happened in 1 (planning, by a hair), and it was 5 or more below in bug fixing and review (4.5 below in design). **It failed.**
 
 - Code scores are half hidden checks, half judged code quality. Almost everything passed the checks without any skill, so these jobs were too easy to separate correctness.
 - With the skill, one bug fix crashed on loans saved earlier, which the request said must keep working. One feature run refused a reservation while the book was being kept for somebody; the request can be read either way, and leaving that check out does not change the result.
